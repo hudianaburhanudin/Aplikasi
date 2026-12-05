@@ -3,6 +3,8 @@ on:
   push:
     paths: ['suara-pegon/**', '.github/workflows/build-dmg.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   dmg:
     runs-on: macos-latest
@@ -13,3 +15,10 @@ jobs:
         with:
           name: SuaraPegon-dmg
           path: suara-pegon/mac/build/SuaraPegon.dmg
+      - name: Simpan DMG ke repo (dist/)
+        run: |
+          mkdir -p dist && cp suara-pegon/mac/build/SuaraPegon.dmg dist/SuaraPegon.dmg
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add dist/SuaraPegon.dmg
+          git commit -m "Build DMG Suara Pegon" || exit 0
+          git push
