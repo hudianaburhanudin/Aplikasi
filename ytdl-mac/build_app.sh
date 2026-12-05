@@ -7,14 +7,22 @@ set -euo pipefail
 cd "$(dirname "$0")"
 NAME="YouTube Downloader"
 APP="dist/$NAME.app"
-rm -rf dist && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p dist; rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp server.py index.html "$APP/Contents/Resources/"
 
+# Opsional: sertakan yt-dlp/ffmpeg/ffprobe (BUNDLE_DIR) agar DMG berdiri sendiri tanpa Homebrew.
+if [ -n "${BUNDLE_DIR:-}" ]; then
+  mkdir -p "$APP/Contents/Resources/bin"
+  cp "$BUNDLE_DIR"/yt-dlp "$BUNDLE_DIR"/ffmpeg "$BUNDLE_DIR"/ffprobe "$APP/Contents/Resources/bin/"
+  chmod +x "$APP/Contents/Resources/bin/"*
+  codesign --force -s - "$APP/Contents/Resources/bin/"* 2>/dev/null || true
+fi
+
 cat > "$APP/Contents/MacOS/launcher" <<'LAUNCH'
 #!/bin/bash
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
+export PATH="$DIR/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 for PY in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
   [ -x "$PY" ] && exec "$PY" "$DIR/server.py" --open
 done
@@ -48,12 +56,13 @@ for s in 16 32 64 128 256 512; do
 done
 iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$TMP"
+codesign --force --deep -s - "$APP" 2>/dev/null || true
 echo "✔ Dibuat: $APP"
 
 if [[ " $* " == *" --dmg "* ]]; then
   STAGE="$(mktemp -d)"; cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
-  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "dist/YouTube-Downloader.dmg" >/dev/null
-  rm -rf "$STAGE"; echo "✔ Dibuat: dist/YouTube-Downloader.dmg"
+  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "dist/${DMG_NAME:-YouTube-Downloader}.dmg" >/dev/null
+  rm -rf "$STAGE"; echo "✔ Dibuat: dist/${DMG_NAME:-YouTube-Downloader}.dmg"
 fi
 if [[ " $* " == *" --install "* ]]; then
   rm -rf "/Applications/$NAME.app"; cp -R "$APP" /Applications/

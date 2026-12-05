@@ -24,7 +24,7 @@ DEFAULT_OUT = str(Path.home() / "Downloads" / "YouTube Downloader")
 
 # Aplikasi GUI di macOS tidak mewarisi PATH Homebrew.
 os.environ["PATH"] = os.pathsep.join(
-    ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", os.environ.get("PATH", "")]
+    [str(HERE / "bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", os.environ.get("PATH", "")]
 )
 
 # ---------------------------------------------------------------- format

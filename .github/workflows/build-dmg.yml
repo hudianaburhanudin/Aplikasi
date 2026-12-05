@@ -1,0 +1,33 @@
+name: Build DMG (YouTube Downloader)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/ecstatic-pasteur-3bb5tk]
+    paths: ["ytdl-mac/**", ".github/workflows/build-dmg.yml"]
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build DMG (Apple Silicon + Intel)
+        working-directory: ytdl-mac
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos
+          chmod +x /tmp/yt-dlp
+          for ARCH in arm64 x64; do
+            W=$(mktemp -d); (cd "$W" && npm init -y >/dev/null && npm_config_arch=$ARCH npm_config_platform=darwin npm i ffmpeg-static ffprobe-static >/dev/null)
+            B=$(mktemp -d)
+            cp /tmp/yt-dlp "$B/yt-dlp"
+            cp "$W/node_modules/ffmpeg-static/ffmpeg" "$B/ffmpeg"
+            cp "$W/node_modules/ffprobe-static/bin/darwin/$ARCH/ffprobe" "$B/ffprobe"
+            file "$B/ffmpeg" "$B/ffprobe"
+            BUNDLE_DIR="$B" DMG_NAME="YouTube-Downloader-$ARCH" ./build_app.sh --dmg
+          done
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YouTube-Downloader-dmg
+          path: ytdl-mac/dist/*.dmg
