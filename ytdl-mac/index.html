@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YouTube Downloader</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--acc:#ff3b30;--acc2:#d62d23;--ok:#1a9b4b;--chip:#f0f0f3}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--fg:#f5f5f7;--mut:#98989d;--line:#48484a;--chip:#3a3a3c}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px}
+input[type=text],select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--acc);color:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:var(--acc2)}button:disabled{opacity:.45;cursor:not-allowed}
+button.sec{background:var(--chip);color:var(--fg)}button.sec:hover{background:var(--line)}
+.preview{display:flex;gap:12px;align-items:center}.preview img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--chip)}
+.preview b{display:block}.mut{color:var(--mut);font-size:13px}
+.tabs{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;margin-bottom:12px}
+.tabs button{background:transparent;color:var(--mut);padding:7px 18px}.tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chip{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card)}
+.chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.chip.off{opacity:.4;cursor:not-allowed}.chip small{display:block;color:var(--mut);font-size:11.5px}
+label.l{display:block;font-weight:600;margin:14px 0 6px}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.job .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.job .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.done .bar i{background:var(--ok)}.err{color:var(--acc)}
+.warn{background:#fff4d6;color:#5a4300;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+code{background:var(--chip);padding:1px 6px;border-radius:5px;font-size:13px}
+footer{color:var(--mut);font-size:12.5px;margin-top:22px}
+.check{display:flex;align-items:center;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>YouTube Downloader</h1>
+  <p class="sub">Unduh video atau audio dalam berbagai format &amp; kualitas — berjalan lokal di Mac Anda.</p>
+
+  <div id="warn" class="warn" hidden></div>
+
+  <div class="card">
+    <div class="row">
+      <input id="url" type="text" placeholder="Tempel tautan YouTube (https://youtu.be/…)" autocomplete="off" spellcheck="false">
+      <button id="btnInfo" class="sec">Cek</button>
+    </div>
+    <div id="preview" class="preview" hidden style="margin-top:14px">
+      <img id="thumb" alt=""><div><b id="pTitle"></b><span class="mut" id="pMeta"></span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs"><button id="tabV" class="on">Video</button><button id="tabA">Audio</button></div>
+    <label class="l" style="margin-top:0">Format</label>
+    <div id="formats" class="grid"></div>
+    <label class="l" id="qLabel">Kualitas</label>
+    <select id="quality"></select>
+    <div class="mut" id="qNote" style="margin-top:6px"></div>
+    <label class="check"><input type="checkbox" id="playlist"> Unduh seluruh playlist bila tautan berisi playlist</label>
+    <label class="l">Simpan di folder</label>
+    <div class="row"><input id="out" type="text" spellcheck="false"><button id="btnOpen" class="sec">Buka</button></div>
+    <div style="margin-top:16px"><button id="btnGo" style="width:100%;padding:13px">Unduh</button></div>
+  </div>
+
+  <div id="jobs"></div>
+
+  <footer>
+    Gunakan hanya untuk konten milik Anda, berlisensi bebas, atau yang diizinkan pemiliknya; Anda bertanggung jawab atas kepatuhan pada
+    ketentuan layanan YouTube dan hukum hak cipta setempat. Jika unduhan tiba-tiba gagal, perbarui mesin unduh:
+    <a href="#" id="upd">Perbarui yt-dlp</a> <span id="ver"></span>
+  </footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j});
+let D=null,mode='video',fmt={video:'mp4',audio:'mp3'},heights=[];
+const store={get:(k,d)=>localStorage.getItem('ytdl.'+k)??d,set:(k,v)=>localStorage.setItem('ytdl.'+k,v)};
+
+setInterval(()=>fetch('/api/ping').catch(()=>{}),4000);fetch('/api/ping');
+
+async function init(){
+  D=await api('deps');
+  $('#out').value=store.get('out',D.default_dir);
+  mode=store.get('mode','video');fmt.video=store.get('fv','mp4');fmt.audio=store.get('fa','mp3');
+  $('#ver').textContent=D.ytdlp_version?'(v'+D.ytdlp_version+')':'';
+  const miss=[];if(!D.ytdlp)miss.push('yt-dlp');if(!D.ffmpeg)miss.push('ffmpeg');
+  if(miss.length){const w=$('#warn');w.hidden=false;w.innerHTML='Belum terpasang: <b>'+miss.join(', ')+'</b>. Jalankan di Terminal: <code>brew install '+miss.join(' ')+'</code> lalu buka ulang aplikasi.'}
+  render();
+}
+function render(){
+  $('#tabV').classList.toggle('on',mode==='video');$('#tabA').classList.toggle('on',mode==='audio');
+  const list=mode==='video'?D.video:D.audio;
+  if(!list.find(f=>f.id===fmt[mode]&&f.ok))fmt[mode]=(list.find(f=>f.ok)||list[0]).id;
+  $('#formats').innerHTML=list.map(f=>`<div class="chip ${f.id===fmt[mode]?'on':''} ${f.ok?'':'off'}" data-id="${f.id}" title="${f.ok?'':'Encoder ffmpeg tidak tersedia'}"><b>${f.label}</b><small>.${f.ext}${f.note?' · '+f.note:''}</small></div>`).join('');
+  const q=$('#quality');let opts;
+  if(mode==='video'){
+    opts=D.video_qualities.filter(x=>x==='best'||!heights.length||+x<=Math.max(...heights));
+    q.innerHTML=opts.map(x=>`<option value="${x}">${x==='best'?'Terbaik yang tersedia':x+'p'}</option>`).join('');
+    q.value=store.get('qv','best');if(!opts.includes(q.value))q.value='best';
+    $('#qLabel').textContent='Resolusi';
+    $('#qNote').textContent=heights.length?'Tersedia hingga '+Math.max(...heights)+'p. Di MP4, resolusi di atas 1080p memakai VP9/AV1 yang tidak diputar QuickTime — pilih MKV/WebM atau ≤1080p.':'Klik “Cek” untuk melihat resolusi yang tersedia.';
+  }else{
+    const spec=D.audio.find(f=>f.id===fmt.audio);
+    q.innerHTML=D.audio_qualities.map(x=>`<option value="${x}">${x} kbps</option>`).join('');
+    q.value=store.get('qa','192');q.disabled=!!(spec&&spec.lossless);
+    $('#qLabel').textContent='Bitrate';$('#qNote').textContent=spec&&spec.lossless?'Format lossless — bitrate tidak berlaku (file besar).':'';
+  }
+  if(mode==='video')q.disabled=false;
+}
+$('#formats').onclick=e=>{const c=e.target.closest('.chip');if(!c||c.classList.contains('off'))return;fmt[mode]=c.dataset.id;store.set(mode==='video'?'fv':'fa',c.dataset.id);render()};
+$('#tabV').onclick=()=>{mode='video';store.set('mode',mode);render()};
+$('#tabA').onclick=()=>{mode='audio';store.set('mode',mode);render()};
+$('#quality').onchange=e=>store.set(mode==='video'?'qv':'qa',e.target.value);
+$('#out').onchange=e=>store.set('out',e.target.value);
+$('#btnOpen').onclick=()=>api('open',{path:$('#out').value}).catch(e=>alert(e.message));
+
+async function check(){
+  const url=$('#url').value.trim();if(!url)return;
+  $('#btnInfo').disabled=true;$('#btnInfo').textContent='Memeriksa…';
+  try{
+    const i=await api('info',{url,playlist:$('#playlist').checked});
+    heights=i.heights;$('#preview').hidden=false;$('#thumb').src=i.thumbnail||'';
+    $('#pTitle').textContent=i.title;
+    $('#pMeta').textContent=[i.uploader,i.duration,i.is_playlist?i.count+' video dalam playlist':''].filter(Boolean).join(' · ');
+    render();
+  }catch(e){alert('Gagal: '+e.message)}
+  $('#btnInfo').disabled=false;$('#btnInfo').textContent='Cek';
+}
+$('#btnInfo').onclick=check;
+$('#url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+$('#url').addEventListener('paste',()=>setTimeout(check,50));
+
+$('#btnGo').onclick=async()=>{
+  const url=$('#url').value.trim();if(!url)return $('#url').focus();
+  try{
+    const {id}=await api('download',{url,mode,format:fmt[mode],quality:$('#quality').value,playlist:$('#playlist').checked,out:$('#out').value});
+    addJob(id);
+  }catch(e){alert(e.message)}
+};
+function addJob(id){
+  const el=document.createElement('div');el.className='card job';
+  el.innerHTML=`<div class="top"><div class="t">Menyiapkan…</div><div><button class="sec c">Batal</button><button class="sec f" hidden>Tampilkan</button></div></div><div class="bar"><i></i></div><div class="mut m"></div>`;
+  $('#jobs').prepend(el);
+  el.querySelector('.c').onclick=()=>api('cancel',{id});
+  const timer=setInterval(async()=>{
+    try{
+      const j=await api('job/'+id);
+      el.querySelector('.t').textContent=j.title||$('#pTitle').textContent||'Unduhan';
+      el.querySelector('i').style.width=j.percent+'%';
+      const m=el.querySelector('.m');m.textContent=j.status==='error'?j.error:j.message;m.classList.toggle('err',j.status==='error');
+      if(['done','error','cancelled'].includes(j.status)){
+        clearInterval(timer);el.querySelector('.c').hidden=true;
+        if(j.status==='done'){el.classList.add('done');const f=el.querySelector('.f');f.hidden=false;f.onclick=()=>api('open',{path:j.files[0]})}
+      }
+    }catch(e){clearInterval(timer)}
+  },700);
+}
+$('#upd').onclick=async e=>{e.preventDefault();$('#ver').textContent='memperbarui…';
+  try{const r=await api('update',{});$('#ver').textContent=r.ok?'(berhasil)':'(gagal)';if(!r.ok)alert(r.output);D=await api('deps');$('#ver').textContent=D.ytdlp_version?'(v'+D.ytdlp_version+')':''}catch(x){$('#ver').textContent='(gagal)'}};
+init();
+</script>
+</body>
+</html>
