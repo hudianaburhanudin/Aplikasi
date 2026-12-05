@@ -75,6 +75,7 @@
       <button class="btn" data-p="\n">↵ baris</button>
     </div>
     <label class="opt"><input type="checkbox" id="mark" checked> Sertakan tanda «؟» pada kata ragu saat disalin</label>
+    <label class="opt" id="liveRow" style="display:none"><input type="checkbox" id="live"> Ketik langsung ke aplikasi aktif (Word, dll.) sesuai tab yang dipilih</label>
     <div class="msg" id="msg"></div>
   </div>
 
@@ -125,12 +126,16 @@
   var NATIVE=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.native;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(NATIVE){
+    $('liveRow').style.display='flex';
+    try{$('live').checked=localStorage.getItem('sp-live')==='1'}catch(e){}
+    $('live').onchange=function(){try{localStorage.setItem('sp-live',$('live').checked?'1':'0')}catch(e){}};
     window.nativeSpeech={on:function(m){
       if(m.type==='partial'){interim=m.text;render();}
-      else if(m.type==='final'){interim='';append(m.text);render();}
+      else if(m.type==='final'){interim='';append(m.text);render();
+        if($('live').checked&&m.text.trim()){NATIVE.postMessage({cmd:'insert',text:(mode==='pegon'?pegonPlain(m.text.trim(),$('mark').checked):m.text.trim())+' '});}}
       else if(m.type==='state'){listening=m.on;ui(m.on);}
       else if(m.type==='error'){
-        var t={'not-allowed':'Izin ditolak. Buka Pengaturan Sistem › Privasi & Keamanan › Mikrofon dan Pengenalan Ucapan, lalu aktifkan Suara Pegon.','service-not-allowed':'Pengenalan suara Indonesia tidak tersedia. Aktifkan Dikte di Pengaturan Sistem › Papan Ketik, dan pastikan terhubung internet.','audio-capture':'Mikrofon tidak ditemukan.'}[m.code]||('Kesalahan: '+m.code);
+        var t={'not-allowed':'Izin ditolak. Buka Pengaturan Sistem › Privasi & Keamanan › Mikrofon dan Pengenalan Ucapan, lalu aktifkan Suara Pegon.','service-not-allowed':'Pengenalan suara Indonesia tidak tersedia. Aktifkan Dikte di Pengaturan Sistem › Papan Ketik, dan pastikan terhubung internet.','audio-capture':'Mikrofon tidak ditemukan.','accessibility':'Izinkan Suara Pegon di Pengaturan Sistem › Privasi & Keamanan › Aksesibilitas (untuk mengetik ke aplikasi lain), lalu coba lagi.'}[m.code]||('Kesalahan: '+m.code);
         msg.className='msg err';msg.textContent=t;
       }
     }};

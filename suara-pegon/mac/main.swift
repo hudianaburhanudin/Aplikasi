@@ -19,12 +19,33 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
         switch cmd {
         case "start": start()
         case "stop": stop()
+        case "insert":
+            if let t = body["text"] as? String { insertIntoFrontApp(t) }
         case "copy":
             if let t = body["text"] as? String {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(t, forType: .string)
             }
         default: break
+        }
+    }
+
+    /// Menempelkan teks ke aplikasi yang sedang aktif (mis. Word) lewat Cmd+V. Butuh izin Aksesibilitas.
+    private func insertIntoFrontApp(_ text: String) {
+        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        guard AXIsProcessTrustedWithOptions(opts) else { send(["type": "error", "code": "accessibility"]); return }
+        let pb = NSPasteboard.general
+        let old = pb.string(forType: .string)
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        let src = CGEventSource(stateID: .combinedSessionState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: down) // tombol V
+            e?.flags = .maskCommand
+            e?.post(tap: .cghidEventTap)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            if let o = old { pb.clearContents(); pb.setString(o, forType: .string) }
         }
     }
 
@@ -122,8 +143,14 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// Panel melayang: tetap di atas Word dan tidak merebut fokus saat tombolnya diklik.
+final class FloatPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var window: NSWindow!
+    var window: FloatPanel!
     let bridge = SpeechBridge()
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -133,19 +160,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let web = WKWebView(frame: .zero, configuration: cfg)
         bridge.web = web
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 820),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                          backing: .buffered, defer: false)
+        window = FloatPanel(contentRect: NSRect(x: 0, y: 0, width: 400, height: 640),
+                            styleMask: [.titled, .closable, .resizable, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        window.isFloatingPanel = true
+        window.level = .floating
+        window.becomesKeyOnlyIfNeeded = true
+        window.hidesOnDeactivate = false
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.title = "Suara Pegon"
         window.contentView = web
-        window.minSize = NSSize(width: 380, height: 520)
+        window.minSize = NSSize(width: 320, height: 420)
         window.center()
-        window.setFrameAutosaveName("SuaraPegonMain")
+        window.setFrameAutosaveName("SuaraPegonPanel")
         window.makeKeyAndOrderFront(nil)
 
         let dir = Bundle.main.resourceURL!.appendingPathComponent("web")
         web.loadFileURL(dir.appendingPathComponent("index.html"), allowingReadAccessTo: dir)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
