@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suara Pegon – Input Suara Indonesia / Pegon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2418;--mut:#7a6f5c;--acc:#1f6b4f;--acc2:#16503b;--rec:#c0392b;--line:#e2d9c6;--warn:#fff0c2}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  main{max-width:760px;margin:0 auto;padding:16px}
+  h1{font-size:1.25rem;margin:.2em 0 .1em}
+  .sub{color:var(--mut);font-size:.9rem;margin:0 0 14px}
+  .tabs{display:flex;background:#e9e1cf;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+  .tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-size:1rem;color:var(--mut);cursor:pointer}
+  .tabs button.on{background:var(--acc);color:#fff;font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:6px}
+  textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff;color:inherit;resize:vertical}
+  #pegon{font-family:'Amiri','Noto Naskh Arabic','Scheherazade New',serif;font-size:2rem;line-height:2.1;direction:rtl;text-align:right;
+         min-height:140px;white-space:pre-wrap;word-wrap:break-word}
+  #pegon .ragu{background:var(--warn);border-bottom:2px dotted #d49a00;border-radius:3px}
+  .interim{color:var(--mut);font-style:italic;min-height:1.4em;margin-top:6px}
+  #pegon .interim{font-style:normal;opacity:.55;display:inline}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .mic{flex:1;min-width:150px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:1.1rem;padding:14px;cursor:pointer;font-weight:600}
+  .mic:active{background:var(--acc2)}
+  .mic.rec{background:var(--rec);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(192,57,43,.2)}}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.95rem;cursor:pointer}
+  .opt{font-size:.85rem;color:var(--mut);display:flex;gap:6px;align-items:center;margin-top:10px}
+  .msg{font-size:.85rem;color:var(--mut);margin-top:8px}
+  .msg.err{color:var(--rec)}
+  .note{font-size:.78rem;color:var(--mut);line-height:1.5}
+  body.m-indo #card-pegon{display:none}
+  body.m-pegon textarea{min-height:90px}
+  select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:#fff}
+</style>
+</head>
+<body class="m-indo">
+<main>
+  <h1>Suara Pegon</h1>
+  <p class="sub">Ucapkan kalimat dalam bahasa Indonesia, tampil sebagai teks Indonesia atau Pegon.</p>
+
+  <div class="tabs" role="tablist">
+    <button id="t-indo" class="on" role="tab">Indonesia</button>
+    <button id="t-pegon" role="tab">Pegon</button>
+  </div>
+
+  <div class="card" id="card-pegon">
+    <label>Tulisan Pegon (kaidah Terjemah Imrithi)</label>
+    <div id="pegon" dir="rtl" aria-live="polite"></div>
+    <div class="note" style="margin-top:8px">Kata bergaris kuning = perlu ditashih (pepet awal, serapan Arab). Hasil wajib ditashih musyrif.</div>
+  </div>
+
+  <div class="card">
+    <label for="src">Teks Indonesia (hasil suara, bisa diedit)</label>
+    <textarea id="src" placeholder="Tekan mikrofon lalu bicara…" spellcheck="false"></textarea>
+    <div class="interim" id="interim"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="mic" id="mic">🎤 Mulai bicara</button>
+      <button class="btn" id="copy">Salin</button>
+      <button class="btn" id="clear">Hapus</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-p=",">، koma</button>
+      <button class="btn" data-p=".">. titik</button>
+      <button class="btn" data-p="?">؟ tanya</button>
+      <button class="btn" data-p="\n">↵ baris</button>
+    </div>
+    <label class="opt"><input type="checkbox" id="mark" checked> Sertakan tanda «؟» pada kata ragu saat disalin</label>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <p class="note">Pengenalan suara memakai mikrofon peramban (Chrome / Edge / Safari). Bahasa: Indonesia (id-ID).
+  Jika peramban tidak mendukung, ketik atau pakai dikte keyboard pada kolom teks.</p>
+</main>
+
+<script src="pegon.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var src=$('src'), pegon=$('pegon'), interimEl=$('interim'), msg=$('msg'), mic=$('mic');
+  var mode='indo', interim='', listening=false, rec=null;
+
+  function setMode(m){
+    mode=m; document.body.className='m-'+m;
+    $('t-indo').classList.toggle('on',m==='indo'); $('t-pegon').classList.toggle('on',m==='pegon');
+    try{localStorage.setItem('sp-mode',m)}catch(e){}
+    render();
+  }
+  $('t-indo').onclick=function(){setMode('indo')};
+  $('t-pegon').onclick=function(){setMode('pegon')};
+
+  function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+  function pegonHTML(text,cls){
+    return Pegon.convert(text).map(function(x){
+      return x.flag?'<span class="ragu" title="perlu ditashih">'+esc(x.t)+'</span>':esc(x.t);
+    }).join('');
+  }
+  function pegonPlain(text,mark){
+    return Pegon.convert(text).map(function(x){return x.t+(mark&&x.flag?' ؟':'')}).join('');
+  }
+  function render(){
+    interimEl.textContent=interim?('… '+interim):'';
+    if(mode==='pegon'){
+      pegon.innerHTML=pegonHTML(src.value)+(interim?'<span class="interim">'+esc(pegonPlain(' '+interim))+'</span>':'');
+      if(!src.value&&!interim) pegon.innerHTML='<span style="color:#aaa;font-size:1rem;font-family:system-ui">Pegon akan tampil di sini…</span>';
+    }
+  }
+  src.addEventListener('input',render);
+
+  function append(t){
+    var v=src.value;
+    if(v&&!/\s$/.test(v)) v+=' ';
+    src.value=v+t.trim(); src.scrollTop=src.scrollHeight;
+  }
+
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ mic.disabled=true; mic.textContent='Mikrofon tidak didukung'; msg.textContent='Peramban ini belum mendukung pengenalan suara. Ketik manual atau gunakan dikte keyboard.'; }
+  else{
+    rec=new SR(); rec.lang='id-ID'; rec.continuous=true; rec.interimResults=true;
+    rec.onresult=function(e){
+      var fin='',tmp='';
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var r=e.results[i];
+        if(r.isFinal) fin+=r[0].transcript; else tmp+=r[0].transcript;
+      }
+      if(fin) append(fin);
+      interim=tmp; render();
+    };
+    rec.onerror=function(e){
+      var m={'not-allowed':'Izin mikrofon ditolak. Aktifkan izin mikrofon pada peramban.','service-not-allowed':'Layanan suara tidak diizinkan.','no-speech':'Tidak ada suara terdengar.','audio-capture':'Mikrofon tidak ditemukan.','network':'Butuh koneksi internet untuk pengenalan suara.'}[e.error]||('Kesalahan: '+e.error);
+      msg.className='msg err'; msg.textContent=m;
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture') listening=false;
+    };
+    rec.onend=function(){
+      interim=''; render();
+      if(listening){ try{rec.start()}catch(e){} } else ui(false);
+    };
+    mic.onclick=function(){
+      if(listening){ listening=false; rec.stop(); ui(false); return; }
+      msg.className='msg'; msg.textContent='';
+      try{ rec.start(); listening=true; ui(true); }catch(e){ msg.className='msg err'; msg.textContent=String(e); }
+    };
+  }
+  function ui(on){ mic.classList.toggle('rec',on); mic.textContent=on?'⏹ Berhenti':'🎤 Mulai bicara'; if(on){msg.className='msg';msg.textContent='Mendengarkan… (bahasa Indonesia)';} else if(!msg.classList.contains('err')) msg.textContent=''; }
+
+  document.querySelectorAll('[data-p]').forEach(function(b){
+    b.onclick=function(){
+      var p=b.getAttribute('data-p'); if(p==='\\n') p='\n';
+      src.value=src.value.replace(/[ ]+$/,'')+p+(p==='\n'?'':' '); render(); src.focus();
+    };
+  });
+  $('clear').onclick=function(){ src.value=''; interim=''; render(); };
+  $('copy').onclick=function(){
+    var t=mode==='pegon'?pegonPlain(src.value,$('mark').checked):src.value;
+    var done=function(){msg.className='msg';msg.textContent='Tersalin.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,function(){msg.textContent='Gagal menyalin.'});
+    else{ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done()}catch(e){} ta.remove(); }
+  };
+
+  var saved=null; try{saved=localStorage.getItem('sp-mode')}catch(e){}
+  setMode(saved==='pegon'?'pegon':'indo');
+})();
+</script>
+</body>
+</html>
