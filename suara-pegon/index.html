@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Suara Pegon – Input Suara Indonesia / Pegon</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:Amiri;src:url(fonts/Amiri-Regular.ttf);font-weight:400}
+  @font-face{font-family:Amiri;src:url(fonts/Amiri-Bold.ttf);font-weight:700}
   :root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2418;--mut:#7a6f5c;--acc:#1f6b4f;--acc2:#16503b;--rec:#c0392b;--line:#e2d9c6;--warn:#fff0c2}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -123,9 +122,24 @@
     src.value=v+t.trim(); src.scrollTop=src.scrollHeight;
   }
 
+  var NATIVE=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.native;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ mic.disabled=true; mic.textContent='Mikrofon tidak didukung'; msg.textContent='Peramban ini belum mendukung pengenalan suara. Ketik manual atau gunakan dikte keyboard.'; }
-  else{
+  if(NATIVE){
+    window.nativeSpeech={on:function(m){
+      if(m.type==='partial'){interim=m.text;render();}
+      else if(m.type==='final'){interim='';append(m.text);render();}
+      else if(m.type==='state'){listening=m.on;ui(m.on);}
+      else if(m.type==='error'){
+        var t={'not-allowed':'Izin ditolak. Buka Pengaturan Sistem › Privasi & Keamanan › Mikrofon dan Pengenalan Ucapan, lalu aktifkan Suara Pegon.','service-not-allowed':'Pengenalan suara Indonesia tidak tersedia. Aktifkan Dikte di Pengaturan Sistem › Papan Ketik, dan pastikan terhubung internet.','audio-capture':'Mikrofon tidak ditemukan.'}[m.code]||('Kesalahan: '+m.code);
+        msg.className='msg err';msg.textContent=t;
+      }
+    }};
+    mic.onclick=function(){
+      msg.className='msg';msg.textContent='';
+      NATIVE.postMessage({cmd:listening?'stop':'start'});
+    };
+  }else if(!SR){ mic.disabled=true; mic.textContent='Mikrofon tidak didukung'; msg.textContent='Peramban ini belum mendukung pengenalan suara. Ketik manual atau gunakan dikte keyboard.'; }
+  else if(SR){
     rec=new SR(); rec.lang='id-ID'; rec.continuous=true; rec.interimResults=true;
     rec.onresult=function(e){
       var fin='',tmp='';
@@ -163,6 +177,7 @@
   $('copy').onclick=function(){
     var t=mode==='pegon'?pegonPlain(src.value,$('mark').checked):src.value;
     var done=function(){msg.className='msg';msg.textContent='Tersalin.'};
+    if(NATIVE){NATIVE.postMessage({cmd:'copy',text:t});done();return;}
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,function(){msg.textContent='Gagal menyalin.'});
     else{ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done()}catch(e){} ta.remove(); }
   };
