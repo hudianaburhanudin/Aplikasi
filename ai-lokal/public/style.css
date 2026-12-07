@@ -317,3 +317,15 @@ button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{displa
 .knote{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:#9a5b00;margin-top:4px}
 .ktnotes{border:1px solid var(--line);border-left:3px solid #d97706;border-radius:10px;padding:10px 14px;margin-bottom:14px}
 .ktnotes pre{white-space:pre-wrap;font-size:13px;line-height:1.55;margin:6px 0}
+
+/* Terjemah Kitab: tampilan seperti obrolan */
+.kchat{max-width:780px;margin:0 auto}
+.kchat .msg{max-width:100%;margin-bottom:18px}
+.kchat .bubble.md p{margin:0 0 8px}
+.ktacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ktrep{margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.ktrep ul{margin:6px 0 0;padding-left:20px}.ktrep li.bad{color:#b3261e}
+.ktrep .kiss{font-size:13.5px;color:var(--muted);margin-top:4px}
+.ktrep details summary{cursor:pointer;color:var(--muted);font-size:13.5px;margin-top:4px}
+.ktreview{margin-top:14px;width:100%}.ktreview summary{cursor:pointer;color:var(--muted);font-size:14px}
+.ktreview[open] summary{margin-bottom:10px}

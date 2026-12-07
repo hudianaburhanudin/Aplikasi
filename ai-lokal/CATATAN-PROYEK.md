@@ -68,3 +68,8 @@
 - Hasil tersimpan di IndexedDB (store `works`, DB v4) sehingga bisa dilanjutkan; teks Arab/terjemah bisa disunting, per alinea bisa "Ulangi".
 - Keluaran Word B5 (`DOCS.kitab`): 9979×14173 twips, margin L1247 R1021 T/B1134, mirrorMargins, footer nomor halaman Georgia 9; Arab Amiri tebal 12 (RTL, spasi 1,6), terjemah Georgia 10 (spasi 1,25), h1 16 + halaman baru, h2 13, catatan kaki Arab 9 tanpa terjemah. Bisa diunduh atau disimpan ke folder proyek (+ `catatan-cek.md`).
 - Belum: daftar isi bernomor, angka Arab-Indic untuk nomor halaman, seksi romawi, OCR untuk PDF scan.
+
+## v3.1 — Terjemah Kitab tampil seperti obrolan
+- Setelah dimulai, halaman berupa percakapan: pesan pengguna (ringkasan permintaan) + pesan asisten berisi progres (bar + "n/total · %") dan laporan ringkas. Isi terjemahan TIDAK ditampilkan selama proses.
+- Kendala (model berhenti, format gagal, harakat tidak diterapkan, bacaan meragukan) dirangkum di "Laporan": 5 catatan pertama tampil, sisanya dilipat; kendala yang menghentikan proses disimpan di `work.lastError` dan ada tombol Lanjutkan.
+- "Tinjau dan sunting hasil" (dilipat, dibuat saat dibuka) untuk menyunting Arab/terjemah dan Ulangi per alinea.
