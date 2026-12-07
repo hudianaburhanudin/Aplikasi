@@ -67,9 +67,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
         if (url.pathname === '/fs/browse' && req.method === 'GET') return send(200, await browse(url.searchParams.get('path') || ''));
         const body = JSON.parse((await readBody(req, 5 * 1024 * 1024)).toString() || '{}');
         if (url.pathname === '/fs/root' && req.method === 'POST') return send(200, { path: await setRoot(body.path) });
-        if (url.pathname === '/fs/tool' && req.method === 'POST') return send(200, { ok: true, result: await runTool(body.name, body.args) });
+        if (url.pathname === '/fs/tool' && req.method === 'POST') {
+          if (body.root && body.root !== getRoot()) await setRoot(body.root); // server di-restart? pulihkan folder kerja dari klien
+          return send(200, { ok: true, result: await runTool(body.name, body.args) });
+        }
         return send(404, { error: 'Tidak ditemukan' });
-      } catch (e) { return send(200, { ok: false, error: e.code === 'ENOENT' ? 'Berkas/folder tidak ditemukan' : e.message }); }
+      } catch (e) { return send(200, { ok: false, error: e.message }); }
     }
     if (url.pathname === '/search') {
       const q = (url.searchParams.get('q') || '').trim().slice(0, 300);

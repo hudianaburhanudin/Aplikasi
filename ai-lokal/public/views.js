@@ -30,7 +30,7 @@ const projUpdated = p => Math.max(p.updated || 0, p.created || 0, ...chats.filte
 
 /* ---------- Riwayat navigasi (tombol ‹ ›) ---------- */
 function go(v, id = null, push = true) {
-  view = v; viewProj = id; closePop();
+  view = v; viewProj = id; closePop(); if (narrow()) $('#sidebar').classList.remove('open');
   if (push) { hist.splice(hi + 1); hist.push({ v, id, chat: current?.id }); hi = hist.length - 1; }
   if (v === 'project') { if (!current || current.messages.length || current.projectId !== id || current.temp) current = mkChat(id); }
   if (v === 'chat' && current) ensureFolderFor(current);

@@ -37,6 +37,7 @@
       <button id="themeBtn" class="ghost icon" title="Ganti tema">◐</button>
     </div>
   </aside>
+  <div id="scrim"></div>
 
   <main id="main">
     <header>
@@ -127,6 +128,7 @@
         <label class="col"><b>Folder kerja</b><div class="muted">Model boleh membaca, mencari, dan menulis (dengan persetujuan Anda) di sini</div>
           <div class="row"><input id="rootInput" placeholder="~/Documents/kitab"><button type="button" id="setRootBtn">Atur</button><button type="button" id="pickFolder">Pilih…</button></div></label>
         <div id="rootInfo" class="muted"></div><div id="rootErr" class="err"></div>
+        <div class="row" style="margin-top:8px"><button type="button" id="testFolder">Tes akses folder</button></div><div id="testOut" class="muted" style="margin-top:6px;word-break:break-word"></div>
       </section>
       <section data-p="model" hidden><h4>Model</h4>
         <div class="srow"><div><b>Suhu (kreativitas)</b> <span id="tempVal"></span></div><input id="setTemp" type="range" min="0" max="1.5" step="0.05"></div>

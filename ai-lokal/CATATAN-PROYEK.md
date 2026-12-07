@@ -11,6 +11,7 @@
 - v1.6: favorit, grup tanggal, obrolan sementara, tombol berpikir, sapaan, pintasan keyboard. Layout Claude asli belum dipelajari (tidak ada akses ke browser pengguna); minta tangkapan layar untuk penyesuaian.
 - v2.0: ganti nama jadi Open Mind (logo/warna sendiri); layout halaman (Proyek, detail proyek, Artefak, Terjadwal, Skill), menu profil, menu folder, Pengaturan dua kolom, riwayat navigasi. Layout mengacu pada tangkapan layar dari pengguna; tanpa aset/nama pihak lain. `public/views.js` baru.
 - v2.1: panel sesi kanan (konteks = perkiraan chars/4, perubahan dihitung server dari diff baris saat write_file), menu judul obrolan, sidebar per proyek.
+- v2.2: perbaikan sidebar (tutup di layar sempit: tombol, latar, Escape; status diingat di layar lebar) dan akses folder (alias argumen/path longgar dari model, path berkutip/escape Terminal, pesan galat macOS EPERM, folder kerja pulih setelah server restart, tombol “Tes akses folder”).
 
 ## Keputusan
 - Tanpa dependensi npm; server hanya menyajikan UI dan meneruskan /api/* ke Ollama.

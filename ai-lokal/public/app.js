@@ -498,9 +498,18 @@ function collectArtifacts() {
       out.push({ chat: c, code: mm[2], t: c.updated, title: (mm[2].match(/<title>([^<]+)/i) || mm[2].match(/<h1[^>]*>([^<]+)/i) || [])[1] || c.title });
   return out.sort((a, b) => b.t - a.t);
 }
-function showSearch() { $('#sidebar').classList.add('open'); $('#app').classList.remove('collapsed'); $('#searchWrap').hidden = false; $('#search').focus(); }
+function showSearch() { setSide(true); $('#searchWrap').hidden = false; $('#search').focus(); }
 $('#navSearch').onclick = showSearch;
-$('#collapseSide').onclick = () => $('#app').classList.add('collapsed');
+const narrow = () => matchMedia('(max-width:860px)').matches;
+const setSide = open => { // open: true/false; di layar lebar = tampil/sembunyi, di layar sempit = geser masuk/keluar
+  if (narrow()) $('#sidebar').classList.toggle('open', open);
+  else { $('#app').classList.toggle('collapsed', !open); localStorage.setItem('om-side', open ? '1' : '0'); }
+};
+const sideOpen = () => narrow() ? $('#sidebar').classList.contains('open') : !$('#app').classList.contains('collapsed');
+$('#collapseSide').onclick = () => setSide(false);
+$('#scrim').onclick = () => setSide(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && narrow() && sideOpen()) setSide(false); });
+if (!narrow() && localStorage.getItem('om-side') === '0') $('#app').classList.add('collapsed');
 const updateProfile = () => { const n = settings.name || 'Pengguna'; $('#pname').textContent = n; $('#avatar').textContent = n.trim()[0]?.toUpperCase() || 'P'; };
 $('#themeBtn').onclick = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; const cur = settings.theme === 'auto' ? (dark ? 'dark' : 'light') : settings.theme; settings.theme = cur === 'dark' ? 'light' : 'dark'; saveSettings(); applyTheme(); };
 
@@ -552,7 +561,7 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'k') { e.preventDefault(); showSearch(); }
   else if (e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
 });
-$('#toggleSide').onclick = () => { if (matchMedia('(max-width:860px)').matches) $('#sidebar').classList.toggle('open'); else $('#app').classList.remove('collapsed'); };
+$('#toggleSide').onclick = () => setSide(!sideOpen());
 $('#search').oninput = renderSidebar;
 $('#exportChat').onclick = () => {
   if (!current?.messages.length) return;
@@ -613,6 +622,11 @@ $('#folderBtn').onclick = () => {
   folderOn = !folderOn; localStorage.setItem('ai-lokal-folder', folderOn ? '1' : '0'); syncFolder();
 };
 $('#pickFolder').onclick = () => openBrowse();
+$('#testFolder').onclick = async () => {
+  const o = $('#testOut'); o.textContent = 'Menguji…';
+  try { if (!rootPath) throw new Error('Belum ada folder kerja. Pilih atau ketik path-nya dulu.'); const j = await fsCall('/fs/tool', { name: 'list_files', args: { path: '.' }, root: rootPath }); o.textContent = '✓ Berhasil. ' + j.result.split('\n').slice(0, 6).join(' · '); }
+  catch (e) { o.textContent = '✗ ' + e.message; }
+};
 $('#setRootBtn').onclick = async () => { const v = $('#rootInput').value.trim(); if (!v) return; try { await setFolder(v); $('#rootInput').value = ''; $('#rootErr').textContent = ''; } catch (e) { $('#rootErr').textContent = e.message; } };
 const bd = $('#browseDlg'); let browsePath = '';
 async function openBrowse(p = '') {
@@ -649,9 +663,9 @@ async function runTool(call) {
   let text;
   if (!folderOn) text = 'Akses folder tidak aktif.';
   else if (name === 'write_file' && !(await askWrite(args))) text = 'Pengguna menolak penulisan berkas ini.';
-  else { try { text = (await fsCall('/fs/tool', { name, args })).result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
+  else { try { const j = await fsCall('/fs/tool', { name, args, root: rootPath }); if (j.ok === false) throw new Error(j.error); text = j.result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
   step.path = args.path; const dm = text.match(/\[\+(\d+) −(\d+)\]/); if (dm) step.diff = { a: +dm[1], r: +dm[2] };
-  step.note = step.ok ? `${text.length} karakter` : text.slice(0, 120);
+  step.note = step.ok ? `${text.length} karakter` : text.slice(0, 400);
   return { step, text };
 }
 

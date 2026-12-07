@@ -12,9 +12,11 @@ const SKIP = new Set(['node_modules', '__pycache__', 'Library']);
 const FORBIDDEN_DIRS = new Set(['.ssh', '.gnupg', '.aws', 'Keychains']);
 const inside = (p, base) => p === base || p.startsWith(base + path.sep);
 
-export async function setRoot(p) {
+export async function setRoot(p) { try { return await setRoot0(p); } catch (e) { throw new Error(friendly(e, p)); } }
+async function setRoot0(p) {
   if (!p || typeof p !== 'string') throw new Error('Path folder kosong');
-  p = p.trim().replace(/^~(?=$|[\\/])/, os.homedir());
+  p = p.trim().replace(/^['"]|['"]$/g, '').replace(/\\(?=[ ()&'])/g, '').replace(/^file:\/\//i, '').replace(/[\\/]+$/, '') || p;
+  p = p.replace(/^~(?=$|[\\/])/, os.homedir());
   const real = await fs.realpath(path.resolve(p));
   if (!(await fs.stat(real)).isDirectory()) throw new Error('Itu bukan folder');
   if (real === path.parse(real).root || real === os.homedir()) throw new Error('Pilih subfolder tertentu, bukan folder root atau home.');
@@ -22,9 +24,17 @@ export async function setRoot(p) {
   return ROOT = real;
 }
 
+// Model sering memberi path "/bab/satu.txt" atau path absolut; anggap relatif terhadap folder kerja bila tidak ada di dalamnya.
+function lenient(rel) {
+  let p = String(rel ?? '.').trim().replace(/^['"`]|['"`]$/g, '') || '.';
+  if (/^file:\/\//i.test(p)) p = decodeURIComponent(p.replace(/^file:\/\//i, ''));
+  if (path.isAbsolute(p)) return inside(path.resolve(p), ROOT) ? path.resolve(p) : p.replace(/^[\\/]+/, '') || '.';
+  return p;
+}
+const pick = (a, ...keys) => { for (const k of keys) if (a && a[k] != null && a[k] !== '') return a[k]; };
 async function safe(rel, mustExist = true) {
   if (!ROOT) throw new Error('Folder kerja belum dipilih');
-  const abs = path.resolve(ROOT, String(rel || '.'));
+  const abs = path.resolve(ROOT, lenient(rel));
   if (!inside(abs, ROOT)) throw new Error('Path di luar folder kerja');
   if (path.relative(ROOT, abs).split(path.sep).some(s => s.startsWith('.'))) throw new Error('Berkas/folder tersembunyi (diawali titik) tidak boleh diakses');
   let probe = abs;
@@ -52,13 +62,15 @@ function diffStat(oldT, newT) {
   let rem = 0; for (const v of cnt.values()) rem += v; return { add, rem };
 }
 const tools = {
-  async list_files({ path: p = '.' } = {}) {
+  async list_files(a = {}) {
+    const p = pick(a, 'path', 'dir', 'directory', 'folder', 'dir_path') ?? '.';
     const abs = await safe(p); const ents = (await fs.readdir(abs, { withFileTypes: true })).filter(e => !e.name.startsWith('.') && !SKIP.has(e.name));
     ents.sort((a, b) => (b.isDirectory() - a.isDirectory()) || a.name.localeCompare(b.name));
     const lines = await Promise.all(ents.slice(0, 200).map(async e => e.isDirectory() ? e.name + '/' : `${e.name}  (${(await fs.stat(path.join(abs, e.name)).catch(() => ({ size: 0 }))).size} byte)`));
     return `Isi ${rel(abs)}:\n` + (lines.join('\n') || '(kosong)') + (ents.length > 200 ? `\n… dan ${ents.length - 200} lainnya` : '');
   },
-  async read_file({ path: p, start = 0 } = {}) {
+  async read_file(a = {}) {
+    const p = pick(a, 'path', 'file_path', 'filepath', 'filename', 'file', 'name'), start = a.start ?? a.offset ?? 0;
     const abs = await safe(p); const st = await fs.stat(abs);
     if (!st.isFile()) throw new Error('Itu bukan berkas');
     if (st.size > 5e6) throw new Error('Berkas terlalu besar (>5 MB)');
@@ -67,7 +79,8 @@ const tools = {
     const text = buf.toString('utf8'), s = Math.max(0, +start || 0), LIM = 20000, part = text.slice(s, s + LIM);
     return part + (s + LIM < text.length ? `\n\n[… terpotong. Total ${text.length} karakter; lanjutkan dengan start=${s + LIM}]` : '');
   },
-  async search_files({ query, path: p = '.' } = {}) {
+  async search_files(a = {}) {
+    const query = pick(a, 'query', 'q', 'text', 'pattern', 'keyword', 'search'), p = pick(a, 'path', 'dir', 'directory', 'folder') ?? '.';
     if (!query || String(query).length < 2) throw new Error('query minimal 2 karakter');
     const q = String(query).toLowerCase(), base = await safe(p), hits = []; let n = 0;
     for await (const f of walk(base)) {
@@ -80,7 +93,9 @@ const tools = {
     }
     return hits.length ? hits.join('\n') : 'Tidak ada hasil.';
   },
-  async write_file({ path: p, content } = {}) {
+  async write_file(a = {}) {
+    const p = pick(a, 'path', 'file_path', 'filepath', 'filename', 'file', 'name'); let content = pick(a, 'content', 'text', 'data', 'contents', 'body');
+    if (!p) throw new Error('path wajib diisi');
     if (typeof content !== 'string') throw new Error('content harus berupa teks');
     if (content.length > 1e6) throw new Error('Isi terlalu besar (>1 MB)');
     const abs = await safe(p, false); let note = 'berkas baru';
@@ -93,16 +108,29 @@ const tools = {
     const d = diffStat(old ? old.toString('utf8') : '', content);
     return `Berhasil menulis ${content.length} karakter ke ${rel(abs)} (${note}). [+${d.add} −${d.rem}]`;
   },
-  async _exists({ path: p } = {}) { try { return String((await fs.stat(await safe(p, false))).isFile()); } catch { return 'false'; } },
+  async _exists(a = {}) { const p = pick(a, 'path', 'file_path', 'filepath', 'filename', 'file', 'name'); try { return String((await fs.stat(await safe(p, false))).isFile()); } catch { return 'false'; } },
 };
 
+export function friendly(e, p = '') {
+  const where = p ? ` (${p})` : '';
+  if (e?.code === 'EPERM' || e?.code === 'EACCES') return `Akses ditolak oleh sistem${where}. Di macOS: Pengaturan Sistem → Privasi & Keamanan → Berkas dan Folder (atau Akses Disk Penuh), lalu izinkan aplikasi Terminal/iTerm yang menjalankan Open Mind, dan jalankan ulang.`;
+  if (e?.code === 'ENOENT') return `Berkas/folder tidak ditemukan${where}`;
+  if (e?.code === 'ENOTDIR') return `Itu bukan folder${where}`;
+  if (e?.code === 'EISDIR') return `Itu folder, bukan berkas${where}`;
+  return e?.message || String(e);
+}
+const ALIAS = { list_dir: 'list_files', ls: 'list_files', list_directory: 'list_files', read: 'read_file', cat: 'read_file', open_file: 'read_file', search: 'search_files', grep: 'search_files', find_files: 'search_files', write: 'write_file', create_file: 'write_file', save_file: 'write_file' };
 export async function runTool(name, args) {
-  if (!Object.hasOwn(tools, name)) throw new Error('Tool tidak dikenal: ' + name);
-  return tools[name](args && typeof args === 'object' ? args : {});
+  name = ALIAS[name] || name;
+  if (!Object.hasOwn(tools, name)) throw new Error('Tool tidak dikenal: ' + name + '. Yang tersedia: list_files, read_file, search_files, write_file.');
+  if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = { path: args }; } }
+  try { return await tools[name](args && typeof args === 'object' ? args : {}); }
+  catch (e) { throw new Error(friendly(e, args?.path)); }
 }
 
 // Penjelajah folder untuk pemilih folder di UI (hanya di bawah folder home, tanpa folder tersembunyi/Library).
-export async function browse(p) {
+export async function browse(p) { try { return await browse0(p); } catch (e) { throw new Error(friendly(e, p)); } }
+async function browse0(p) {
   const home = os.homedir(); const abs = p ? await fs.realpath(path.resolve(p.replace(/^~(?=$|[\\/])/, home))) : home;
   if (!inside(abs, home)) throw new Error('Hanya folder di dalam home yang bisa dijelajahi');
   const ents = (await fs.readdir(abs, { withFileTypes: true })).filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'Library' && !SKIP.has(e.name));

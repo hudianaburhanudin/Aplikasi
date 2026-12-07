@@ -266,3 +266,8 @@ dialog.big[open]{display:flex;flex-direction:column}
 .meter.hot i{background:#d98200}
 .add{color:#1a7f37}.rem{color:#b3261e}
 @media(max-width:1100px){#sessionPanel{display:none!important}}
+
+#scrim{display:none}
+@media(max-width:860px){
+  #sidebar.open+#scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:19}
+}
