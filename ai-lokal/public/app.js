@@ -6,24 +6,24 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DB = (() => {
   let db;
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('ai-lokal', 2);
-    r.onupgradeneeded = () => ['chats', 'projects', 'skills'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
+    const r = indexedDB.open('ai-lokal', 3);
+    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   const tx = async (s, mode, fn) => {
     db ??= await open();
     return new Promise((res, rej) => { const t = db.transaction(s, mode); const r = fn(t.objectStore(s)); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); });
   };
-  return { all: s => tx(s, 'readonly', o => o.getAll()), put: (s, v) => tx(s, 'readwrite', o => o.put(v)), del: (s, id) => tx(s, 'readwrite', o => o.delete(id)) };
+  return { all: s => tx(s, 'readonly', o => o.getAll()), put: (s, v) => tx(s, 'readwrite', o => o.put(v)), del: (s, id) => tx(s, 'readwrite', o => o.delete(id)), clear: s => tx(s, 'readwrite', o => o.clear()) };
 })();
 
 const STYLES = { normal: '', ringkas: 'Gaya jawaban: sangat ringkas dan langsung ke inti, tanpa basa-basi.', penjelas: 'Gaya jawaban: menjelaskan bertahap seperti guru sabar, dengan contoh dan analogi.', formal: 'Gaya jawaban: formal, runtut, dan sopan, cocok untuk dokumen resmi.', santai: 'Gaya jawaban: santai dan akrab, seperti teman yang pintar.' };
 const defaults = { emb: 'nomic-embed-text', style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem('ai-lokal-settings') || '{}') };
 const saveSettings = () => localStorage.setItem('ai-lokal-settings', JSON.stringify(settings));
-const applyTheme = () => document.documentElement.dataset.theme = settings.theme;
+const applyTheme = () => { document.documentElement.dataset.theme = settings.theme; document.documentElement.style.fontSize = (settings.font || 16) + 'px'; };
 
-let chats = [], projects = [], skills = [], current = null, busy = false, abortCtl = null;
+let chats = [], projects = [], skills = [], schedules = [], current = null, busy = false, abortCtl = null;
 let pending = { images: [], files: [] };
 let webOn = localStorage.getItem('ai-lokal-web') === '1';
 const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau.';
@@ -107,30 +107,49 @@ $('#artDl').onclick = () => { const a = document.createElement('a'); a.href = UR
 /* ---------- Render daftar & pesan ---------- */
 function renderSidebar() {
   const q = $('#search').value.trim().toLowerCase();
-  $('#projectList').replaceChildren(...projects.map(p => {
-    const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = `<span>📁</span><span class="t">${esc(p.name)}</span><button class="x" title="Ubah">✎</button>`;
-    d.onclick = e => e.target.closest('.x') ? editProject(p) : newChat(p.id);
-    return d;
-  }));
-  const list = chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q))).sort((a, b) => b.updated - a.updated);
-  const day = 864e5, t0 = new Date().setHours(0, 0, 0, 0);
-  const groupOf = c => c.starred ? 'Favorit' : c.updated >= t0 ? 'Hari ini' : c.updated >= t0 - day ? 'Kemarin' : c.updated >= t0 - 7 * day ? '7 hari terakhir' : 'Lebih lama';
-  const order = ['Favorit', 'Hari ini', 'Kemarin', '7 hari terakhir', 'Lebih lama'], nodes = [];
-  const item = c => {
-    const d = document.createElement('div'); d.className = 'item' + (c === current ? ' active' : '');
-    d.innerHTML = `<span class="t">${esc(c.title)}</span><button class="x star" title="${c.starred ? 'Hapus dari favorit' : 'Favoritkan'}">${c.starred ? '★' : '☆'}</button><button class="x del" title="Hapus">✕</button>`;
+  const match = c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q));
+  const nodes = [], byUpd = (a, b) => b.updated - a.updated;
+  const dot = () => '<span class="dot"></span>';
+  const item = (c, nested) => {
+    const d = document.createElement('div'); d.className = 'item' + (nested ? ' nested' : '') + (c === current && view === 'chat' ? ' active' : '');
+    d.innerHTML = `<span class="t">${esc(c.title)}</span>${c.unread ? dot() : ''}<button class="x star" title="${c.starred ? 'Lepas sematan' : 'Sematkan'}">${c.starred ? '★' : '☆'}</button><button class="x del" title="Hapus">✕</button>`;
     d.querySelector('.star').onclick = async e => { e.stopPropagation(); c.starred = !c.starred; await DB.put('chats', c); renderSidebar(); };
     d.ondblclick = async () => { const t = prompt('Ganti nama obrolan:', c.title); if (t?.trim()) { c.title = t.trim().slice(0, 80); c.titled = true; await DB.put('chats', c); renderSidebar(); } };
     d.onclick = async e => {
       if (e.target.closest('.del')) { if (confirm('Hapus obrolan ini?')) { await DB.del('chats', c.id); chats = chats.filter(x => x !== c); if (current === c) current = null; render(); } return; }
-      current = c; $('#sidebar').classList.remove('open'); render();
+      openChat(c);
     };
     return d;
   };
-  for (const g of order) { const items = list.filter(c => groupOf(c) === g); if (!items.length) continue; const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nodes.push(h, ...items.map(item)); }
+  const pinnedProj = projects.filter(p => p.pinned && !p.archived && (!q || p.name.toLowerCase().includes(q))).sort((a, b) => projUpdated(b) - projUpdated(a));
+  const pinnedChats = chats.filter(c => c.starred && match(c)).sort(byUpd);
+  if (pinnedProj.length || pinnedChats.length) {
+    const folded = localStorage.getItem('om-fold') === '1';
+    const h = document.createElement('div'); h.className = 'grp fold'; h.textContent = 'Disematkan' + (folded ? ' ▸' : ' ▾');
+    h.onclick = () => { localStorage.setItem('om-fold', folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
+    if (!folded) {
+      for (const p of pinnedProj) {
+        const d = document.createElement('div'); const active = (view === 'project' && viewProj === p.id) || (view === 'chat' && current?.projectId === p.id);
+        d.className = 'item' + (view === 'project' && viewProj === p.id ? ' active' : ''); d.innerHTML = `<span class="pi">${I.stack}</span><span class="t">${esc(p.name)}</span>`;
+        d.onclick = () => go('project', p.id); nodes.push(d);
+        if (active) {
+          const pc = chats.filter(c => c.projectId === p.id && !c.starred).sort(byUpd).slice(0, 2);
+          nodes.push(...pc.map(c => item(c, true)));
+          const more = document.createElement('div'); more.className = 'item nested muted'; more.textContent = 'Lihat semua'; more.onclick = () => go('project', p.id); nodes.push(more);
+        }
+      }
+      nodes.push(...pinnedChats.map(c => item(c)));
+    }
+  }
+  const day = 864e5, t0 = new Date().setHours(0, 0, 0, 0);
+  const groupOf = c => c.updated >= t0 ? 'Hari ini' : c.updated >= t0 - day ? 'Kemarin' : c.updated >= t0 - 7 * day ? '7 hari terakhir' : 'Lebih lama';
+  const rest = chats.filter(c => !c.starred && match(c)).sort(byUpd);
+  for (const g of ['Hari ini', 'Kemarin', '7 hari terakhir', 'Lebih lama']) {
+    const items = rest.filter(c => groupOf(c) === g); if (!items.length) continue;
+    const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nodes.push(h, ...items.map(c => item(c)));
+  }
   $('#chatList').replaceChildren(...nodes);
-  const sel = $('#projSel'); sel.innerHTML = '<option value="">Tanpa proyek</option>' + projects.map(p => `<option value="${p.id}">📁 ${esc(p.name)}</option>`).join('');
+  const sel = $('#projSel'); sel.innerHTML = '<option value="">Tanpa proyek</option>' + projects.filter(p => !p.archived).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   sel.value = current?.projectId || '';
 }
 function msgEl(m, i) {
@@ -154,17 +173,32 @@ function msgEl(m, i) {
   }
   el.innerHTML = h; return el;
 }
-const greeting = () => { const h = new Date().getHours(); return (h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam') + ', apa yang ingin Anda kerjakan?'; };
+const dayPart = () => { const h = new Date().getHours(); return h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam'; };
+const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="52 17" stroke-linecap="round" transform="rotate(-40 16 16)"/><circle cx="16" cy="16" r="3.4" fill="currentColor"/></svg>`;
 const SUGGEST = ['Jelaskan konsep ini dengan sederhana: …', 'Buatkan halaman web satu file: kalkulator zakat', 'Bantu saya merapikan dan memperbaiki tulisan berikut: …', 'Tulis fungsi Python untuk membaca CSV dan merangkum datanya'];
 function render() {
-  renderSidebar(); renderSkillChips(); if (typeof syncTemp === 'function') syncTemp();
-  const box = $('#messages');
-  if (!current || !current.messages.length) {
-    box.innerHTML = `<div id="empty"><h1>✦ ${current?.temp ? 'Obrolan sementara' : greeting()}</h1><div>${current?.temp ? 'Tidak disimpan di riwayat dan hilang saat Anda berpindah atau memuat ulang.' : 'Berjalan 100% di komputer Anda. Data tidak keluar ke internet.'}</div><div class="sug">${SUGGEST.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div></div>`;
-    box.querySelectorAll('.sug button').forEach(b => b.onclick = () => { $('#input').value = b.textContent; $('#input').focus(); });
+  if (!applyView()) { renderSidebar(); return; }
+  renderSidebar(); renderSkillChips(); if (typeof syncTemp === 'function') syncTemp(); renderFeat();
+  const box = $('#messages'), isHome = !current || !current.messages.length;
+  $('#main').classList.toggle('home', isHome); renderHome(isHome);
+  if (isHome) {
+    box.innerHTML = `<div id="empty"><h1>${LOGO}${current?.temp ? 'Obrolan sementara' : `Ada yang ingin dipikirkan ${dayPart()} ini?`}</h1>${current?.temp ? '<div class="sub">Tidak disimpan di riwayat dan hilang saat Anda berpindah atau memuat ulang.</div>' : ''}</div>`;
     return;
   }
   box.replaceChildren(...current.messages.map(msgEl)); box.scrollTop = box.scrollHeight;
+}
+function renderHome(isHome) {
+  const box = $('#homeExtra'); box.replaceChildren(); if (!isHome || current?.temp) return;
+  const recent = chats.filter(c => c.messages.length).sort((a, b) => b.updated - a.updated).slice(0, 3); if (!recent.length) return;
+  const head = document.createElement('div'); head.className = 'home-head'; head.innerHTML = '<span>Terbaru</span><a>Lihat semua</a>'; head.querySelector('a').onclick = showSearch;
+  const grid = document.createElement('div'); grid.className = 'cards';
+  recent.forEach(c => {
+    const last = [...c.messages].reverse().find(m => m.role === 'assistant' && m.content) || c.messages[0];
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `<div class="snip">${esc((last?.content || '').replace(/[#*`>|-]/g, '').slice(0, 170))}</div><div class="meta"><b>${esc(c.title)}</b><span>${new Date(c.updated).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span></div>`;
+    d.onclick = () => openChat(c); grid.append(d);
+  });
+  box.append(head, grid);
 }
 let raf = 0;
 function renderLast() {
@@ -231,8 +265,13 @@ async function ragSearch(index, query, k = 6) {
 /* ---------- Percakapan ---------- */
 function newChat(projectId = '', temp = false) {
   if (busy) return;
-  current = { temp, id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true };
-  $('#sidebar').classList.remove('open'); render(); $('#input').focus();
+  current = mkChat(projectId, temp); $('#sidebar').classList.remove('open'); go('chat'); $('#input').focus();
+}
+const mkChat = (projectId = '', temp = false) => ({ temp, id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true });
+function openChat(c) { current = c; if (c.unread) { delete c.unread; DB.put('chats', c); } $('#sidebar').classList.remove('open'); go('chat'); }
+async function ensureFolderFor(chat) {
+  const p = projects.find(x => x.id === chat?.projectId), path = chat?.folder || p?.folder;
+  if (path && path !== rootPath) { try { await setFolder(path); } catch {} }
 }
 const persistIfReal = () => { if (!current.draft && !current.temp) return persist(); };
 const persist = () => { if (current.temp) return; if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
@@ -249,7 +288,7 @@ function skillsText() {
 function buildMessages(extra = '', rag = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
-    STYLES[settings.style], skillsText(), folderText(), settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
+    STYLES[settings.style], skillsText(), folderText(), settings.memory !== false && (settings.profile || settings.job) && 'Profil & preferensi pengguna:\n' + [settings.name && `Nama: ${settings.name}`, settings.job && `Pekerjaan: ${settings.job}`, settings.profile].filter(Boolean).join('\n'),
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
     extra, rag, !proj?.index && proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
   const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && !m.loop?.length)).flatMap(m => {
@@ -267,6 +306,8 @@ async function send(text) {
   if (busy || !text.trim() && !pending.images.length && !pending.files.length) return;
   if (!settings.model) return showBanner('Belum ada model. Buka Pengaturan → Unduh model (mis. qwen3:8b).');
   if (!current) newChat();
+  if (view !== 'chat') go('chat');
+  await ensureFolderFor(current);
   const cmd = text.trim().match(/^\/(\S+)\s*([\s\S]*)$/), sk = cmd && skills.find(k => slug(k.name) === cmd[1].toLowerCase());
   if (sk) { (current.skills ??= []).includes(sk.id) || current.skills.push(sk.id); text = cmd[2]; renderSkillChips(); if (!text.trim() && !pending.images.length && !pending.files.length) return persistIfReal(); }
   const m = { role: 'user', content: text.trim() };
@@ -403,11 +444,62 @@ $('#input').addEventListener('paste', async e => { const fs = [...e.clipboardDat
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', async e => { e.preventDefault(); await addFiles(e.dataTransfer.files, pending); renderAttachments(); });
 
+/* ---------- Menu + dan chip fitur ---------- */
+const FEAT_ICON = { web: '🔎', think: '🧠', folder: '📁' };
+function featState() { return { web: webOn, think: thinkOn, folder: typeof folderOn !== 'undefined' && folderOn }; }
+function renderFeat() {
+  try {
+    const st = featState(), box = $('#featChips'); box.replaceChildren();
+    const lab = { web: 'Riset', think: 'Berpikir', folder: typeof folderName === 'function' && rootPath ? folderName() : 'Folder' };
+    const btn = { web: '#web', think: '#thinkBtn', folder: '#folderBtn' };
+    for (const k of ['web', 'think', 'folder']) if (st[k]) {
+      const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `${FEAT_ICON[k]} ${esc(lab[k])} <b>✕</b>`; c.title = 'Klik untuk mematikan';
+      c.onclick = () => $(btn[k]).click(); box.append(c);
+    }
+    if (!$('#plusMenu').hidden) drawPlus();
+  } catch {}
+}
+function drawPlus() {
+  const st = featState(), menu = $('#plusMenu'), mac = /Mac/i.test(navigator.platform);
+  const rows = [
+    { i: '📎', t: 'Unggah atau tambahkan file', k: mac ? '⌘U' : 'Ctrl+U', f: () => $('#attach').click(), close: 1 },
+    { i: '📁', t: 'Folder kerja', c: st.folder, f: () => $('#folderBtn').click(), close: !rootPath },
+    { i: '⚡', t: 'Skill', f: () => { $('#input').value = '/'; $('#input').focus(); updateSlash(); }, close: 1 },
+    { sep: 1 },
+    { i: '🔎', t: 'Riset (cari di web)', c: st.web, f: () => $('#web').click() },
+    { i: '🧠', t: 'Berpikir', c: st.think, f: () => $('#thinkBtn').click() },
+    { i: '💭', t: 'Memori', c: settings.memory !== false, f: () => { settings.memory = settings.memory === false; saveSettings(); drawPlus(); } },
+  ];
+  menu.replaceChildren(...rows.map(r => {
+    if (r.sep) { const d = document.createElement('div'); d.className = 'msep'; return d; }
+    const d = document.createElement('div'); d.className = 'mi';
+    d.innerHTML = `<span class="ic">${r.i}</span><span>${esc(r.t)}</span>` + (r.k ? `<span class="k">${r.k}</span>` : '') + (r.c ? '<span class="ck">✓</span>' : '');
+    d.onclick = () => { r.f(); if (r.close) menu.hidden = true; setTimeout(renderFeat, 0); }; return d;
+  }));
+}
+$('#plusBtn').onclick = e => { e.stopPropagation(); const m = $('#plusMenu'); m.hidden = !m.hidden; if (!m.hidden) drawPlus(); };
+document.addEventListener('click', e => { if (!e.target.closest('#plusMenu')) $('#plusMenu').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#plusMenu').hidden = true; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'u') { e.preventDefault(); $('#attach').click(); } });
+
+/* ---------- Pustaka: Proyek, Skill, Artefak ---------- */
+function collectArtifacts() {
+  const out = [];
+  for (const c of chats) for (const m of c.messages) if (m.role === 'assistant')
+    for (const mm of m.content.matchAll(/```(html|svg)[^\n]*\n([\s\S]*?)```/gi)) if (/<(html|svg|body|div|canvas|script)/i.test(mm[2]))
+      out.push({ chat: c, code: mm[2], t: c.updated, title: (mm[2].match(/<title>([^<]+)/i) || mm[2].match(/<h1[^>]*>([^<]+)/i) || [])[1] || c.title });
+  return out.sort((a, b) => b.t - a.t);
+}
+function showSearch() { $('#sidebar').classList.add('open'); $('#app').classList.remove('collapsed'); $('#searchWrap').hidden = false; $('#search').focus(); }
+$('#navSearch').onclick = showSearch;
+$('#collapseSide').onclick = () => $('#app').classList.add('collapsed');
+const updateProfile = () => { const n = settings.name || 'Pengguna'; $('#pname').textContent = n; $('#avatar').textContent = n.trim()[0]?.toUpperCase() || 'P'; };
+$('#themeBtn').onclick = () => { const dark = matchMedia('(prefers-color-scheme: dark)').matches; const cur = settings.theme === 'auto' ? (dark ? 'dark' : 'light') : settings.theme; settings.theme = cur === 'dark' ? 'light' : 'dark'; saveSettings(); applyTheme(); };
+
 /* ---------- Composer ---------- */
 const webBtn = $('#web');
 const syncWeb = () => { webBtn.style.background = webOn ? 'var(--accent)' : ''; webBtn.style.color = webOn ? '#fff' : ''; webBtn.title = webOn ? 'Pencarian web AKTIF (query dikirim ke DuckDuckGo)' : 'Aktifkan pencarian web'; };
-webBtn.onclick = () => { webOn = !webOn; localStorage.setItem('ai-lokal-web', webOn ? '1' : '0'); syncWeb(); };
-syncWeb();
+webBtn.onclick = () => { webOn = !webOn; localStorage.setItem('ai-lokal-web', webOn ? '1' : '0'); syncWeb(); renderFeat(); };
+syncWeb(); renderFeat();
 const input = $('#input');
 input.addEventListener('input', () => { updateSlash(); input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; });
 input.addEventListener('keydown', e => { if (!sm.hidden && (e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) { e.preventDefault(); const k = skills.find(x => slug(x.name) === sm.firstChild.dataset.s); if (k) pickSlash(k); return; } if (e.key === 'Escape') sm.hidden = true; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } });
@@ -444,14 +536,14 @@ $('#tempChat').onclick = () => { if (busy) return; if (current?.temp) newChat();
 const syncTemp = () => { const b = $('#tempChat'); b.style.background = current?.temp ? 'var(--accent)' : ''; b.style.color = current?.temp ? '#fff' : ''; b.title = current?.temp ? 'Keluar dari obrolan sementara' : 'Obrolan sementara (tidak disimpan)'; };
 let thinkOn = localStorage.getItem('ai-lokal-think') === '1';
 const syncThink = () => { const b = $('#thinkBtn'); b.style.background = thinkOn ? 'var(--accent)' : ''; b.style.color = thinkOn ? '#fff' : ''; b.title = thinkOn ? 'Mode berpikir AKTIF (butuh model reasoning mis. qwen3, deepseek-r1)' : 'Aktifkan mode berpikir'; };
-$('#thinkBtn').onclick = () => { thinkOn = !thinkOn; localStorage.setItem('ai-lokal-think', thinkOn ? '1' : '0'); syncThink(); };
+$('#thinkBtn').onclick = () => { thinkOn = !thinkOn; localStorage.setItem('ai-lokal-think', thinkOn ? '1' : '0'); syncThink(); renderFeat(); };
 syncThink();
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if (!mod) return;
-  if (e.key.toLowerCase() === 'k') { e.preventDefault(); $('#sidebar').classList.add('open'); $('#search').focus(); }
+  if (e.key.toLowerCase() === 'k') { e.preventDefault(); showSearch(); }
   else if (e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
 });
-$('#toggleSide').onclick = () => $('#sidebar').classList.toggle('open');
+$('#toggleSide').onclick = () => { if (matchMedia('(max-width:860px)').matches) $('#sidebar').classList.toggle('open'); else $('#app').classList.remove('collapsed'); };
 $('#search').oninput = renderSidebar;
 $('#exportChat').onclick = () => {
   if (!current?.messages.length) return;
@@ -461,14 +553,15 @@ $('#exportChat').onclick = () => {
 
 /* ---------- Pengaturan ---------- */
 const dlg = $('#settings');
-$('#openSettings').onclick = () => {
-  $('#setProfile').value = settings.profile; $('#setTemp').value = settings.temp; $('#tempVal').textContent = settings.temp;
-  $('#setCtx').value = settings.ctx; $('#setEmb').value = settings.emb; $('#setTheme').value = settings.theme; dlg.showModal();
-};
+function openSettings(pane = 'akun') {
+  $('#setName').value = settings.name || ''; $('#setMemory').checked = settings.memory !== false; $('#setProfile').value = settings.profile; $('#setTemp').value = settings.temp; $('#tempVal').textContent = settings.temp;
+  $('#setCtx').value = settings.ctx; $('#setEmb').value = settings.emb; $('#setTheme').value = settings.theme; $('#setFont').value = settings.font || 16; $('#setEmail').value = settings.email || ''; $('#setJob').value = settings.job || ''; $('#setWebDef').checked = webOn;
+  showPane(pane); renderUsage(); if (!dlg.open) dlg.showModal();
+}
 $('#setTemp').oninput = e => $('#tempVal').textContent = e.target.value;
 dlg.addEventListener('close', () => {
-  settings.profile = $('#setProfile').value; settings.temp = +$('#setTemp').value; settings.ctx = +$('#setCtx').value; settings.emb = $('#setEmb').value.trim() || defaults.emb; settings.theme = $('#setTheme').value;
-  saveSettings(); applyTheme();
+  settings.name = $('#setName').value.trim(); settings.email = $('#setEmail').value.trim(); settings.job = $('#setJob').value; settings.font = +$('#setFont').value; settings.memory = $('#setMemory').checked; settings.profile = $('#setProfile').value; settings.temp = +$('#setTemp').value; settings.ctx = +$('#setCtx').value; settings.emb = $('#setEmb').value.trim() || defaults.emb; settings.theme = $('#setTheme').value;
+  saveSettings(); applyTheme(); updateProfile(); renderFeat(); webOn = $('#setWebDef').checked; localStorage.setItem('ai-lokal-web', webOn ? '1' : '0'); syncWeb(); renderFeat();
 });
 $('#pullBtn').onclick = async () => {
   const name = $('#pullName').value.trim(), st = $('#pullStatus'); if (!name) return;
@@ -500,11 +593,11 @@ const folderName = () => rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPa
 function syncFolder() {
   const b = $('#folderBtn'); b.style.background = folderOn ? 'var(--accent)' : ''; b.style.color = folderOn ? '#fff' : '';
   b.textContent = folderOn ? `📁 ${folderName()}` : '📁 Folder'; b.title = folderOn ? `Akses folder AKTIF: ${rootPath}` : 'Beri model akses ke satu folder';
-  $('#rootInfo').textContent = rootPath ? 'Folder kerja: ' + rootPath : 'Belum ada folder kerja.';
+  $('#rootInfo').textContent = rootPath ? 'Folder kerja: ' + rootPath : 'Belum ada folder kerja.'; renderFeat(); if (typeof updateFolderBtn === 'function') updateFolderBtn();
 }
 async function setFolder(p) {
   const j = await fsCall('/fs/root', { path: p }); rootPath = j.path; localStorage.setItem('ai-lokal-root', rootPath);
-  folderOn = true; localStorage.setItem('ai-lokal-folder', '1'); syncFolder();
+  folderOn = true; localStorage.setItem('ai-lokal-folder', '1'); addRecentFolder(rootPath); syncFolder();
 }
 $('#folderBtn').onclick = () => {
   if (!rootPath) return openBrowse();
@@ -555,13 +648,7 @@ async function runTool(call) {
 /* ---------- Skill ---------- */
 const slug = n => n.toLowerCase().trim().replace(/[^a-z0-9\u00C0-\u024F]+/g, '-').replace(/^-|-$/g, '');
 const sd = $('#skillDlg'); let editingSkill = null;
-function renderSkills() {
-  $('#skillList').replaceChildren(...skills.map(k => {
-    const d = document.createElement('div'); d.className = 'item'; d.title = k.description || '';
-    d.innerHTML = `<span>⚡</span><span class="t">${esc(k.name)}</span>${k.always ? '<span class="muted" title="Selalu aktif">●</span>' : ''}`;
-    d.onclick = () => editSkill(k); return d;
-  }));
-}
+function renderSkills() { if (view === 'skills') renderPage(); }
 function renderSkillChips() {
   const box = $('#activeSkills'); box.replaceChildren();
   (current?.skills || []).map(id => skills.find(k => k.id === id)).filter(Boolean).forEach(k => {
@@ -574,7 +661,6 @@ function editSkill(k, prefill = {}) {
   $('#kName').value = editingSkill.name; $('#kDesc').value = editingSkill.description; $('#kInstr').value = editingSkill.instructions;
   $('#kAlways').checked = !!editingSkill.always; $('#kDelete').hidden = !k; sd.showModal();
 }
-$('#newSkill').onclick = () => editSkill(null);
 $('#kSave').onclick = async () => {
   const name = $('#kName').value.trim(), instructions = $('#kInstr').value.trim();
   if (!name) return $('#kName').focus(); if (!instructions) return $('#kInstr').focus();
@@ -626,11 +712,10 @@ function editProject(p) {
 function drawPFiles() {
   $('#pFileList').replaceChildren(...draftFiles.map((f, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `📄 ${esc(f.name)} <b>✕</b>`; s.querySelector('b').onclick = () => { draftFiles.splice(i, 1); drawPFiles(); }; return s; }));
 }
-$('#newProject').onclick = () => editProject(null);
 $('#pFiles').onchange = async e => { const t = { files: draftFiles }; await addFiles([...e.target.files].filter(f => !f.type.startsWith('image/')), t); e.target.value = ''; drawPFiles(); };
 $('#pSave').onclick = async () => {
   const name = $('#pName').value.trim(); if (!name) return $('#pName').focus();
-  Object.assign(editing, { name, instructions: $('#pInstr').value.trim(), files: draftFiles });
+  Object.assign(editing, { name, instructions: $('#pInstr').value.trim(), files: draftFiles, updated: Date.now() });
   const st = $('#pStatus'), total = draftFiles.reduce((n, f) => n + f.text.length, 0);
   if (total > RAG_MIN) {
     const sig = settings.emb + '|' + draftFiles.map(f => f.name + ':' + f.text.length).join(',');
@@ -641,18 +726,18 @@ $('#pSave').onclick = async () => {
       st.textContent = ''; $('#pSave').disabled = false;
     }
   } else editing.index = null;
-  await DB.put('projects', editing); if (!projects.includes(editing)) projects.push(editing); pd.close(); renderSidebar();
+  await DB.put('projects', editing); if (!projects.includes(editing)) projects.push(editing); pd.close(); renderSidebar(); if (view !== 'chat') renderPage();
 };
 $('#pDelete').onclick = async () => {
   if (!confirm(`Hapus proyek “${editing.name}”? Obrolan di dalamnya tidak dihapus.`)) return;
   await DB.del('projects', editing.id); projects = projects.filter(p => p !== editing);
-  chats.forEach(c => { if (c.projectId === editing.id) { c.projectId = ''; DB.put('chats', c); } }); pd.close(); renderSidebar();
+  chats.forEach(c => { if (c.projectId === editing.id) { c.projectId = ''; DB.put('chats', c); } }); pd.close(); if (view === 'project' && viewProj === editing.id) go('projects'); else { renderSidebar(); if (view !== 'chat') renderPage(); }
 };
 
 /* ---------- Mulai ---------- */
-(async () => {
+window.addEventListener('load', async () => {
   applyTheme();
-  [chats, projects, skills] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills')]); renderSkills();
+  [chats, projects, skills, schedules] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills'), DB.all('schedules')]);
   if (rootPath) { try { await fsCall('/fs/root', { path: rootPath }); } catch { rootPath = ''; folderOn = false; localStorage.removeItem('ai-lokal-root'); } }
-  syncFolder(); newChat(); await loadModels();
-})();
+  syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
+});

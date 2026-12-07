@@ -3,60 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI Lokal</title>
+<title>Open Mind</title>
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<meta name="theme-color" content="#c96442">
+<meta name="theme-color" content="#0e7c86">
 </head>
 <body>
 <div id="app">
   <aside id="sidebar">
     <div class="side-top">
-      <div class="brand">✦ AI Lokal</div>
-      <button id="newChat" class="primary wide">+ Obrolan baru</button>
-      <input id="search" type="search" placeholder="Cari obrolan…">
+      <button id="collapseSide" class="ghost icon" title="Tutup sidebar">◧</button>
+      <button id="histBack" class="ghost icon" title="Kembali">‹</button>
+      <button id="histFwd" class="ghost icon" title="Maju">›</button>
+      <span class="spacer"></span>
+      <button id="sideSearch" class="ghost icon" title="Cari obrolan">⌕</button>
     </div>
+    <div class="brand">Open Mind</div>
+    <nav class="nav">
+      <button id="newChat" class="navitem" data-v="chat"><span>＋</span>Buat baru</button>
+      <button id="navSearch" class="navitem"><span>⌕</span>Cari</button>
+      <button id="navProjects" class="navitem" data-v="projects"><span>▤</span>Proyek</button>
+      <button id="navArtifacts" class="navitem" data-v="artifacts"><span>◫</span>Artefak</button>
+      <button id="navSched" class="navitem" data-v="schedules"><span>◷</span>Terjadwal<i class="dot" id="dotSched" hidden></i></button>
+      <button id="navSkills" class="navitem" data-v="skills"><span>⚡</span>Skill</button>
+    </nav>
+    <div id="searchWrap" hidden><input id="search" type="search" placeholder="Cari obrolan…"></div>
     <div class="side-scroll">
-      <div class="side-label">Proyek <button id="newProject" class="link" title="Proyek baru">+</button></div>
-      <div id="projectList"></div>
-      <div class="side-label">Skill <button id="newSkill" class="link" title="Skill baru">+</button></div>
-      <div id="skillList"></div>
-      <div class="side-label">Obrolan</div>
       <div id="chatList"></div>
     </div>
-    <div class="side-bottom"><button id="openSettings" class="ghost wide">⚙ Pengaturan</button></div>
+    <div class="side-bottom">
+      <button id="openSettings" class="profile"><span class="avatar" id="avatar">P</span><span class="pname" id="pname">Pengguna</span><span class="muted">· Lokal ▾</span></button>
+      <button id="themeBtn" class="ghost icon" title="Ganti tema">◐</button>
+    </div>
   </aside>
 
   <main id="main">
     <header>
-      <button id="toggleSide" class="ghost icon" title="Menu">☰</button>
-      <select id="modelSel" title="Model"></select>
-      <select id="projSel" title="Proyek untuk obrolan ini"></select>
+      <button id="toggleSide" class="ghost icon" title="Buka sidebar">☰</button>
+      <div id="crumb"></div>
       <span class="spacer"></span>
-      <button id="tempChat" class="ghost icon" title="Obrolan sementara (tidak disimpan)">👻</button>
+      <select id="projSel" title="Proyek untuk obrolan ini"></select>
       <button id="exportChat" class="ghost icon" title="Ekspor obrolan (Markdown)">⇩</button>
+      <button id="tempChat" class="ghost icon" title="Obrolan sementara (tidak disimpan)">👻</button>
+      <button id="hSearch" class="ghost icon" title="Cari" hidden>⌕</button>
+      <button id="hPin" class="ghost icon" title="Sematkan proyek" hidden>📌</button>
     </header>
     <div id="banner" hidden></div>
+    <div id="page" hidden></div>
     <div id="messages"><div id="empty"></div></div>
     <form id="composer">
+      <div id="plusMenu" hidden></div>
       <div id="slashMenu" hidden></div>
       <div id="activeSkills"></div>
       <div id="attachments"></div>
-      <textarea id="input" rows="1" placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"></textarea>
+      <textarea id="input" rows="1" placeholder="Apa yang bisa saya bantu hari ini?"></textarea>
       <div class="bar">
-        <button type="button" id="attach" class="ghost icon" title="Lampirkan berkas / gambar">📎</button>
-        <button type="button" id="thinkBtn" class="ghost">🧠 Berpikir</button>
-        <button type="button" id="web" class="ghost">🌐 Web</button>
-        <button type="button" id="folderBtn" class="ghost">📁 Folder</button>
-        <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
-        <select id="styleSel" title="Gaya jawaban" style="width:auto"><option value="normal">Gaya: Normal</option><option value="ringkas">Ringkas</option><option value="penjelas">Penjelas</option><option value="formal">Formal</option><option value="santai">Santai</option></select>
+        <button type="button" id="plusBtn" class="roundbtn" title="Tambahkan file, folder, dan lainnya">＋</button>
+        <div id="featChips"></div>
         <span class="spacer"></span>
-        <button type="submit" id="send" class="primary">Kirim</button>
-        <button type="button" id="stop" class="danger" hidden>■ Stop</button>
+        <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
+        <button type="submit" id="send" class="sendbtn" title="Kirim">↑</button>
+        <button type="button" id="stop" class="stopbtn" title="Hentikan" hidden>■</button>
       </div>
       <input type="file" id="file" multiple hidden>
     </form>
+    <div id="modelRow">
+      <button type="button" id="folderDrop" class="ghost">Tambahkan folder ▾</button>
+      <span class="spacer"></span>
+      <select id="modelSel" title="Model"></select>
+      <select id="styleSel" title="Gaya jawaban"><option value="normal">Otomatis</option><option value="ringkas">Ringkas</option><option value="penjelas">Penjelas</option><option value="formal">Formal</option><option value="santai">Santai</option></select>
+    </div>
+    <div id="homeExtra"></div>
+    <div hidden>
+      <button type="button" id="attach"></button><button type="button" id="web"></button><button type="button" id="thinkBtn"></button><button type="button" id="folderBtn"></button>
+    </div>
   </main>
 
   <aside id="artifact" hidden>
@@ -72,30 +93,66 @@
   </aside>
 </div>
 
-<dialog id="settings">
-  <form method="dialog">
-    <h3>Pengaturan</h3>
-    <label>Profil & preferensi Anda (dipakai di semua obrolan, seperti “memori”)
-      <textarea id="setProfile" rows="3" placeholder="Contoh: Saya guru di Bojonegoro. Jawab ringkas dan formal."></textarea></label>
-    <div class="row">
-      <label>Suhu (kreativitas): <b id="tempVal"></b>
-        <input id="setTemp" type="range" min="0" max="1.5" step="0.05"></label>
-      <label>Konteks (token)
-        <select id="setCtx"><option>2048</option><option>4096</option><option>8192</option><option>16384</option><option>32768</option></select></label>
+<dialog id="settings" class="big">
+  <div class="sethead"><h3>Pengaturan</h3><button id="setClose" type="button" class="ghost icon">✕</button></div>
+  <div class="setbody">
+    <nav class="setnav">
+      <input id="setFind" placeholder="Cari">
+      <button type="button" data-sp="akun">Akun</button>
+      <button type="button" data-sp="tampilan">Tampilan</button>
+      <button type="button" data-sp="persona">Personalisasi</button>
+      <button type="button" data-sp="kemampuan">Kemampuan</button>
+      <button type="button" data-sp="model">Model</button>
+      <button type="button" data-sp="data">Data & Penggunaan</button>
+    </nav>
+    <div class="setpanes">
+      <section data-p="akun"><h4>Profil</h4>
+        <div class="srow"><div><b>Nama</b><div class="muted">Dipakai di sidebar dan untuk menyapa Anda</div></div><input id="setName" placeholder="mis. Hudiana"></div>
+        <div class="srow"><div><b>Email</b><div class="muted">Hanya ditampilkan di menu profil</div></div><input id="setEmail" placeholder="opsional"></div>
+        <div class="srow"><div><b>Apa yang paling menggambarkan pekerjaan Anda?</b></div><select id="setJob"><option value="">Pilih</option><option>Guru / pengajar</option><option>Pelajar / santri</option><option>Penulis</option><option>Pengembang</option><option>Peneliti</option><option>Lainnya</option></select></div>
+      </section>
+      <section data-p="tampilan" hidden><h4>Tampilan</h4>
+        <div class="srow"><div><b>Tema</b></div><select id="setTheme"><option value="auto">Otomatis</option><option value="light">Terang</option><option value="dark">Gelap</option></select></div>
+        <div class="srow"><div><b>Ukuran huruf</b></div><select id="setFont"><option value="15">Kecil</option><option value="16">Normal</option><option value="17">Besar</option><option value="18">Sangat besar</option></select></div>
+      </section>
+      <section data-p="persona" hidden><h4>Personalisasi</h4>
+        <div class="srow"><div><b>Memori</b><div class="muted">Pakai nama, pekerjaan, dan preferensi di bawah pada semua obrolan</div></div><label class="sw"><input type="checkbox" id="setMemory"><i></i></label></div>
+        <label class="col"><b>Preferensi & instruksi Anda</b><textarea id="setProfile" rows="6" placeholder="Contoh: Saya guru di Bojonegoro. Jawab ringkas dan formal."></textarea></label>
+        <div class="srow"><div><b>Skill</b><div class="muted">Instruksi reusable yang dipanggil dengan /nama</div></div><button type="button" id="goSkills">Kelola skill</button></div>
+      </section>
+      <section data-p="kemampuan" hidden><h4>Kemampuan</h4>
+        <div class="srow"><div><b>Pencarian web (Riset) aktif secara bawaan</b><div class="muted">Pertanyaan dikirim ke DuckDuckGo saat aktif</div></div><label class="sw"><input type="checkbox" id="setWebDef"><i></i></label></div>
+        <label class="col"><b>Folder kerja</b><div class="muted">Model boleh membaca, mencari, dan menulis (dengan persetujuan Anda) di sini</div>
+          <div class="row"><input id="rootInput" placeholder="~/Documents/kitab"><button type="button" id="setRootBtn">Atur</button><button type="button" id="pickFolder">Pilih…</button></div></label>
+        <div id="rootInfo" class="muted"></div><div id="rootErr" class="err"></div>
+      </section>
+      <section data-p="model" hidden><h4>Model</h4>
+        <div class="srow"><div><b>Suhu (kreativitas)</b> <span id="tempVal"></span></div><input id="setTemp" type="range" min="0" max="1.5" step="0.05"></div>
+        <div class="srow"><div><b>Konteks (token)</b></div><select id="setCtx"><option>2048</option><option>4096</option><option>8192</option><option>16384</option><option>32768</option></select></div>
+        <div class="srow"><div><b>Model embedding</b><div class="muted">Untuk pencarian dokumen Proyek (teks Arab: bge-m3)</div></div><input id="setEmb" placeholder="nomic-embed-text"></div>
+        <label class="col"><b>Unduh model dari Ollama</b><div class="row"><input id="pullName" placeholder="contoh: qwen3:8b, llama3.2, gemma3, llava"><button type="button" id="pullBtn" class="primary">Unduh</button></div></label>
+        <div id="pullStatus" class="muted"></div>
+      </section>
+      <section data-p="data" hidden><h4>Data & Penggunaan</h4>
+        <div id="usageBox" class="stats"></div>
+        <div class="srow"><div><b>Ekspor semua data</b><div class="muted">Obrolan, proyek, skill, dan tugas terjadwal (JSON)</div></div><button type="button" id="dataExport">Ekspor</button></div>
+        <div class="srow"><div><b>Impor data</b><div class="muted">Menggabungkan dengan data yang ada</div></div><button type="button" id="dataImport">Impor</button></div>
+        <div class="srow"><div><b>Hapus semua data</b><div class="muted">Tidak bisa dibatalkan</div></div><button type="button" id="dataWipe" class="danger">Hapus</button></div>
+      </section>
     </div>
-    <label>Model embedding untuk pencarian dokumen (ollama pull …; untuk teks Arab/campuran coba bge-m3)
-      <input id="setEmb" placeholder="nomic-embed-text"></label>
-    <label>Tema
-      <select id="setTheme"><option value="auto">Otomatis</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
-    <hr>
-    <label>Folder kerja (model boleh membaca/mencari/menulis di sini, penulisan harus Anda setujui)
-      <div class="row"><input id="rootInput" placeholder="~/Documents/kitab"><button type="button" id="setRootBtn">Atur</button><button type="button" id="pickFolder">Pilih…</button></div></label>
-    <div id="rootInfo" class="muted"></div><div id="rootErr" class="err"></div>
-    <hr>
-    <label>Unduh model dari Ollama
-      <div class="row"><input id="pullName" placeholder="contoh: qwen3:8b, llama3.2, gemma3, llava"><button type="button" id="pullBtn" class="primary">Unduh</button></div></label>
-    <div id="pullStatus" class="muted"></div>
-    <div class="row end"><button value="close" class="primary">Selesai</button></div>
+  </div>
+  <input type="file" id="importAll" accept=".json" hidden>
+</dialog>
+
+<dialog id="schedDlg">
+  <form method="dialog">
+    <h3>Tugas terjadwal</h3>
+    <label>Nama <input id="sName" placeholder="mis. Ringkasan pagi"></label>
+    <label>Perintah <textarea id="sPrompt" rows="4" placeholder="Apa yang harus dikerjakan AI setiap kali?"></textarea></label>
+    <div class="row"><label>Proyek <select id="sProj"></select></label><label>Ulangi <select id="sFreq"><option value="daily">Setiap hari</option><option value="weekly">Mingguan</option><option value="once">Sekali</option></select></label><label>Jam <input id="sTime" type="time"></label></div>
+    <div><div id="sDays" class="days"></div></div>
+    <div id="sDateWrap"><label>Tanggal <input id="sDate" type="date"></label></div>
+    <div class="row end"><button type="button" id="sDelete" class="danger">Hapus</button><button value="cancel" class="ghost">Batal</button><button type="button" id="sSave" class="primary">Simpan</button></div>
   </form>
 </dialog>
 
@@ -154,6 +211,7 @@
 </dialog>
 
 <script src="app.js"></script>
+<script src="views.js"></script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# AI Lokal
+# Open Mind
 
 Asisten AI ala Claude yang berjalan 100% di komputer Anda, memakai [Ollama](https://ollama.com). Tanpa langganan, tanpa internet saat dipakai, tanpa dependensi npm.
 
@@ -10,7 +10,7 @@ ollama pull qwen3:8b        # model umum yang bagus; untuk gambar: llava / gemma
 ollama pull nomic-embed-text  # untuk pencarian dokumen (RAG); teks Arab/campuran: bge-m3
 
 # 2. Jalankan aplikasi (butuh Node 18+)
-cd ai-lokal && npm start    # buka http://127.0.0.1:3000
+cd ai-lokal && npm start   # Open Mind    # buka http://127.0.0.1:3000
 ```
 
 Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di jaringan yang sama), `OLLAMA_HOST`.
@@ -31,6 +31,10 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Skill tersimpan (instruksi reusable) | ✅ buat/edit/hapus, panggil dengan `/nama-skill`, bisa “selalu aktif”, impor/ekspor format `.SKILL.md`, atau “Jadikan skill” dari pesan Anda |
 | Akses folder lokal (baca, cari, tulis berkas) | ✅ tombol 📁 Folder; penulisan selalu minta persetujuan, tanpa fitur hapus, cadangan otomatis saat menimpa |
 | Favorit ★, riwayat dikelompokkan per tanggal, obrolan sementara 👻, mode berpikir 🧠, sapaan beranda, pintasan Ctrl/Cmd+K (cari) dan Ctrl/Cmd+Shift+O (obrolan baru) | ✅ |
+| Halaman Proyek (kartu, sematkan, arsip, cari, urutkan) dan halaman detail proyek (instruksi, konteks, folder, obrolan terbaru) | ✅ |
+| Artefak (galeri pratinjau), Terjadwal (tugas harian/mingguan/sekali), Skill sebagai halaman | ✅ |
+| Sidebar “Disematkan” bertingkat, tombol ‹ › riwayat navigasi, menu profil, Pengaturan dua kolom (akun, tampilan, personalisasi, kemampuan, model, data & penggunaan) | ✅ |
+| Folder kerja per proyek/obrolan lewat menu di bawah kotak pesan | ✅ |
 | Gaya jawaban (ringkas, penjelas, formal, santai) | ✅ pilihan di kotak pesan |
 | Judul obrolan otomatis, ganti nama (klik dua kali) | ✅ |
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |
@@ -52,3 +56,7 @@ Klik **📁 Folder**, pilih satu folder di dalam home Anda (atau ketik path di P
 - Setiap penulisan menampilkan pratinjau dan harus Anda setujui. Berkas yang ditimpa dicadangkan di `.ai-lokal-backup/`.
 - Tidak ada tool hapus.
 - Hanya aktif jika server terikat ke `127.0.0.1` (default). Jika memakai `HOST=0.0.0.0`, akses folder dinonaktifkan. Permintaan ke `/fs/*` juga wajib berasal dari halaman aplikasi ini sendiri.
+
+## Tugas terjadwal
+
+Tugas dijalankan saat Open Mind terbuka di browser (diperiksa tiap 20 detik) dan hanya ketika Anda tidak sedang mengetik atau menunggu jawaban. Tugas yang terlewat saat aplikasi tertutup dijalankan sekali begitu Anda membukanya lagi (maks. 36 jam ke belakang). Jika perlu berjalan saat browser tertutup, itu butuh penjadwal di sisi server (belum ada).

@@ -109,4 +109,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
   } catch (e) {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500); res.end(e.code === 'ENOENT' ? 'Tidak ditemukan' : String(e.message));
   }
-}).listen(PORT, HOST, () => console.log(`AI Lokal berjalan di http://${HOST}:${PORT}  (Ollama: ${OLLAMA})`));
+}).listen(PORT, HOST, () => console.log(`Open Mind berjalan di http://${HOST}:${PORT}  (Ollama: ${OLLAMA})`));

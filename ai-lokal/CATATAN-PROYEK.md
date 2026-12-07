@@ -1,4 +1,4 @@
-# Catatan Proyek: AI Lokal
+# Catatan Proyek: Open Mind
 
 ## Status
 - v1: chat streaming, proyek, profil, artefak, lampiran teks/gambar, ubah/ulangi pesan, suara, tema.
@@ -9,6 +9,7 @@
 - v1.4: Skill (store IndexedDB `skills`, DB v2), menu `/`, impor/ekspor SKILL.md, 2 skill contoh. Perbaikan: pesan asisten kosong tidak lagi ikut terkirim ke model.
 - v1.5: Akses folder (`fs-tools.js`, endpoint `/fs/*`, loop tool-calling di klien maks 10 langkah, dialog persetujuan tulis). Diuji dengan Ollama tiruan + uji keamanan path/symlink; belum diuji dengan model sungguhan.
 - v1.6: favorit, grup tanggal, obrolan sementara, tombol berpikir, sapaan, pintasan keyboard. Layout Claude asli belum dipelajari (tidak ada akses ke browser pengguna); minta tangkapan layar untuk penyesuaian.
+- v2.0: ganti nama jadi Open Mind (logo/warna sendiri); layout halaman (Proyek, detail proyek, Artefak, Terjadwal, Skill), menu profil, menu folder, Pengaturan dua kolom, riwayat navigasi. Layout mengacu pada tangkapan layar dari pengguna; tanpa aset/nama pihak lain. `public/views.js` baru.
 
 ## Keputusan
 - Tanpa dependensi npm; server hanya menyajikan UI dan meneruskan /api/* ke Ollama.
@@ -20,3 +21,6 @@
 - Uji RAG dengan model embedding sungguhan (bge-m3 untuk teks Arab) dan tuning ukuran potongan.
 - RAG untuk lampiran obrolan (saat ini hanya basis pengetahuan Proyek).
 - OCR PDF scan, ekspor/impor semua obrolan, sinkronisasi antar perangkat.
+
+- Terjadwal: penjadwal di sisi klien (hanya saat browser terbuka). Opsi lanjut: penjadwal server + simpan hasil ke berkas.
+- Belum ada: pemisahan Proyek Diarsipkan di sidebar, urutan manual proyek, ikon SVG untuk semua tombol.

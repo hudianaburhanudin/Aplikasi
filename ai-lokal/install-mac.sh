@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pemasang AI Lokal untuk macOS: Ollama + Node + model + aplikasi, lalu membuka di browser.
+# Pemasang Open Mind untuk macOS: Ollama + Node + model + aplikasi, lalu membuka di browser.
 set -euo pipefail
 REPO="https://github.com/hudianaburhanudin/aplikasi.git"
 BRANCH="claude/dazzling-ramanujan-40cjxr"
@@ -31,6 +31,6 @@ else
   git clone -b "$BRANCH" "$REPO" "$DIR"
 fi
 
-say "Selesai. Membuka http://127.0.0.1:3000 (tekan Ctrl+C di sini untuk menghentikan)"
+say "Selesai. Membuka Open Mind di http://127.0.0.1:3000 (tekan Ctrl+C di sini untuk menghentikan)"
 (sleep 2 && open "http://127.0.0.1:3000") &
 cd "$DIR/ai-lokal" && exec node server.js
