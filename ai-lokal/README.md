@@ -27,6 +27,10 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Pencarian web dengan sumber [1], [2] | ✅ tombol 🌐 Web (opsional, default mati) |
 | Proses berpikir (model reasoning) | ✅ |
 | Ubah pesan, ulangi jawaban, stop, salin, ekspor .md | ✅ |
+| Gaya jawaban (ringkas, penjelas, formal, santai) | ✅ pilihan di kotak pesan |
+| Judul obrolan otomatis, ganti nama (klik dua kali) | ✅ |
+| Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |
+| Dipasang sebagai aplikasi (PWA) | ✅ menu browser → Install |
 | Input suara (id-ID), tema gelap | ✅ |
 
 ## Batasan jujur

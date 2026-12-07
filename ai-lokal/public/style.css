@@ -99,3 +99,4 @@ dialog hr{border:0;border-top:1px solid var(--line)}
 }
 .sources{margin-top:6px}
 .sources a{text-decoration:none;color:var(--muted)}
+.runout{border-top:1px solid rgba(255,255,255,.15);background:#000;color:#9fe8a8}

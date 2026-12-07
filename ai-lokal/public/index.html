@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI Lokal</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#c96442">
 </head>
 <body>
 <div id="app">
@@ -40,6 +43,7 @@
         <button type="button" id="attach" class="ghost icon" title="Lampirkan berkas / gambar">📎</button>
         <button type="button" id="web" class="ghost">🌐 Web</button>
         <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
+        <select id="styleSel" title="Gaya jawaban" style="width:auto"><option value="normal">Gaya: Normal</option><option value="ringkas">Ringkas</option><option value="penjelas">Penjelas</option><option value="formal">Formal</option><option value="santai">Santai</option></select>
         <span class="spacer"></span>
         <button type="submit" id="send" class="primary">Kirim</button>
         <button type="button" id="stop" class="danger" hidden>■ Stop</button>
@@ -99,5 +103,6 @@
 </dialog>
 
 <script src="app.js"></script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script>
 </body>
 </html>

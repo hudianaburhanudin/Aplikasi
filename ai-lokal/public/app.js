@@ -17,7 +17,8 @@ const DB = (() => {
   return { all: s => tx(s, 'readonly', o => o.getAll()), put: (s, v) => tx(s, 'readwrite', o => o.put(v)), del: (s, id) => tx(s, 'readwrite', o => o.delete(id)) };
 })();
 
-const defaults = { model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
+const STYLES = { normal: '', ringkas: 'Gaya jawaban: sangat ringkas dan langsung ke inti, tanpa basa-basi.', penjelas: 'Gaya jawaban: menjelaskan bertahap seperti guru sabar, dengan contoh dan analogi.', formal: 'Gaya jawaban: formal, runtut, dan sopan, cocok untuk dokumen resmi.', santai: 'Gaya jawaban: santai dan akrab, seperti teman yang pintar.' };
+const defaults = { style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem('ai-lokal-settings') || '{}') };
 const saveSettings = () => localStorage.setItem('ai-lokal-settings', JSON.stringify(settings));
 const applyTheme = () => document.documentElement.dataset.theme = settings.theme;
@@ -67,9 +68,27 @@ function renderMD(text) {
     const m = part.match(/^```([^\n]*)\n([\s\S]*?)(?:```)?$/);
     if (!m || !part.startsWith('```')) return blocks(part);
     const lang = m[1].trim().toLowerCase().split(/\s/)[0], code = m[2].replace(/\n$/, '');
+    const runnable = ['js', 'javascript'].includes(lang);
     const previewable = ['html', 'svg', 'xml'].includes(lang) && /<(html|svg|body|div|canvas|script)/i.test(code);
-    return `<div class="codebox"><div class="codehead"><span>${esc(lang || 'teks')}</span><span class="spacer"></span>${previewable ? '<button data-act="preview" type="button">▶ Pratinjau</button>' : ''}<button data-act="copy" type="button">Salin</button></div><pre><code>${esc(code)}</code></pre></div>`;
+    return `<div class="codebox"><div class="codehead"><span>${esc(lang || 'teks')}</span><span class="spacer"></span>${previewable ? '<button data-act="preview" type="button">▶ Pratinjau</button>' : ''}${runnable ? '<button data-act="run" type="button">▶ Jalankan</button>' : ''}<button data-act="copy" type="button">Salin</button></div><pre><code>${esc(code)}</code></pre></div>`;
   }).join('');
+}
+
+/* ---------- Jalankan JavaScript (sandbox iframe tanpa akses ke aplikasi/data) ---------- */
+function runJS(box) {
+  const code = box.querySelector('pre').textContent;
+  box.querySelector('.runout')?.remove();
+  const out = document.createElement('pre'); out.className = 'runout'; out.textContent = '⏳ menjalankan…\n'; box.append(out);
+  const fr = document.createElement('iframe'); fr.sandbox = 'allow-scripts'; fr.style.display = 'none';
+  let first = true; const add = (t, c) => { if (first) { out.textContent = ''; first = false; } out.textContent += (c === 'err' ? '✗ ' : '') + t + '\n'; };
+  const onMsg = e => { if (e.source !== fr.contentWindow) return; add(e.data.text, e.data.k); if (e.data.k === 'done') cleanup(); };
+  const cleanup = () => { clearTimeout(tm); window.removeEventListener('message', onMsg); fr.remove(); if (first) out.textContent = '(selesai, tanpa keluaran)'; };
+  const tm = setTimeout(() => { add('Waktu habis (10 dtk)', 'err'); cleanup(); }, 10000);
+  window.addEventListener('message', onMsg);
+  fr.srcdoc = `<script>const P=(k,text)=>parent.postMessage({k,text},'*');const F=a=>a.map(x=>{try{return typeof x==='string'?x:JSON.stringify(x,null,1)}catch{return String(x)}}).join(' ');
+console.log=console.info=(...a)=>P('log',F(a));console.error=console.warn=(...a)=>P('err',F(a));
+(async()=>{${code.replace(/<\/script/gi, '<\\/script')}\n})().catch(e=>P('err',String(e))).finally(()=>P('done',''));<\/script>`;
+  document.body.append(fr);
 }
 
 /* ---------- Artefak ---------- */
@@ -98,6 +117,7 @@ function renderSidebar() {
   $('#chatList').replaceChildren(...list.map(c => {
     const d = document.createElement('div'); d.className = 'item' + (c === current ? ' active' : '');
     d.innerHTML = `<span class="t">${esc(c.title)}</span><button class="x" title="Hapus">✕</button>`;
+    d.ondblclick = async () => { const t = prompt('Ganti nama obrolan:', c.title); if (t?.trim()) { c.title = t.trim().slice(0, 80); c.titled = true; await DB.put('chats', c); renderSidebar(); } };
     d.onclick = async e => {
       if (e.target.closest('.x')) { if (confirm('Hapus obrolan ini?')) { await DB.del('chats', c.id); chats = chats.filter(x => x !== c); if (current === c) current = null; render(); } return; }
       current = c; $('#sidebar').classList.remove('open'); render();
@@ -152,6 +172,7 @@ $('#messages').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act, msgNode = b.closest('.msg'), i = msgNode ? +msgNode.dataset.i : -1;
   if (act === 'copy') { await navigator.clipboard.writeText(b.closest('.codebox').querySelector('pre').textContent); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
+  else if (act === 'run') runJS(b.closest('.codebox'));
   else if (act === 'preview') openArtifact(b.closest('.codebox').querySelector('pre').textContent);
   else if (act === 'copymsg') { await navigator.clipboard.writeText(current.messages[i].content); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
   else if (act === 'regen' && !busy) { current.messages.pop(); generate(); }
@@ -181,7 +202,7 @@ async function webContext(query) {
 function buildMessages(extra = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
-    settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
+    STYLES[settings.style], settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
     extra, proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
   const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && m.error)).map(m => ({
@@ -241,7 +262,18 @@ async function generate() {
   } catch (e) { if (e.name !== 'AbortError') a.error = e.message; }
   busy = false; abortCtl = null; $('#send').hidden = false; $('#stop').hidden = true;
   if (!a.content && !a.thinking && !a.error) chat.messages.pop();
+  if (a.content && chat.messages.length === 2 && !chat.titled) autoTitle(chat);
   await persist(); if (current === chat) { cancelAnimationFrame(raf); raf = 0; render(); }
+}
+async function autoTitle(chat) {
+  chat.titled = true;
+  try {
+    const q = chat.messages[0].content.slice(0, 400), ans = chat.messages[1].content.slice(0, 400);
+    const r = await fetch('/api/chat', { method: 'POST', signal: AbortSignal.timeout(30000), body: JSON.stringify({ model: settings.model, stream: false, think: false, options: { temperature: 0.2, num_predict: 24 },
+      messages: [{ role: 'user', content: `Buat judul percakapan 3-6 kata (tanpa tanda kutip, tanpa titik) untuk:\nPengguna: ${q}\nAI: ${ans}\nHanya tulis judulnya.` }] }) });
+    const t = ((await r.json()).message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/["“”*#\n.]/g, ' ').trim().slice(0, 60);
+    if (t) { chat.title = t; await persist(); renderSidebar(); }
+  } catch {}
 }
 $('#stop').onclick = () => abortCtl?.abort();
 
@@ -323,6 +355,8 @@ async function loadModels() {
     showBanner(names.length ? '' : 'Ollama terhubung, tetapi belum ada model. Buka Pengaturan → Unduh model, mis. “qwen3:8b”.');
   } catch (e) { sel.innerHTML = '<option value="">(Ollama tidak terhubung)</option>'; showBanner('Tidak bisa terhubung ke Ollama. Install dari ollama.com lalu jalankan “ollama serve”. ' + e.message); }
 }
+$('#styleSel').value = settings.style;
+$('#styleSel').onchange = e => { settings.style = e.target.value; saveSettings(); };
 $('#modelSel').onchange = e => { settings.model = e.target.value; saveSettings(); };
 $('#projSel').onchange = e => { if (current) { current.projectId = e.target.value; if (!current.draft) persist(); } };
 $('#newChat').onclick = () => newChat();
