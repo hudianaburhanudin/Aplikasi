@@ -1,0 +1,8 @@
+{
+  "name": "ai-lokal",
+  "version": "1.0.0",
+  "description": "Asisten AI lokal ala Claude, berjalan di atas Ollama",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

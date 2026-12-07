@@ -1,0 +1,33 @@
+# AI Lokal
+
+Asisten AI ala Claude yang berjalan 100% di komputer Anda, memakai [Ollama](https://ollama.com). Tanpa langganan, tanpa internet saat dipakai, tanpa dependensi npm.
+
+## Menjalankan
+
+```bash
+# 1. Pasang Ollama (ollama.com), lalu unduh model:
+ollama pull qwen3:8b        # model umum yang bagus; untuk gambar: llava / gemma3 / qwen2.5vl
+
+# 2. Jalankan aplikasi (butuh Node 18+)
+cd ai-lokal && npm start    # buka http://127.0.0.1:3000
+```
+
+Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di jaringan yang sama), `OLLAMA_HOST`.
+
+## Fitur
+
+| Fitur ala Claude Pro | Di sini |
+|---|---|
+| Chat streaming, riwayat, cari obrolan | ✅ tersimpan di browser (IndexedDB) |
+| Ganti model kapan saja | ✅ + unduh model dari Pengaturan |
+| Proyek (instruksi + basis pengetahuan berkas) | ✅ |
+| Profil/preferensi (mirip memori) | ✅ Pengaturan |
+| Artefak (pratinjau HTML/SVG, unduh) | ✅ tombol “Pratinjau” pada blok kode |
+| Lampiran berkas teks & gambar (model visi) | ✅ klik 📎, seret, atau tempel |
+| Proses berpikir (model reasoning) | ✅ |
+| Ubah pesan, ulangi jawaban, stop, salin, ekspor .md | ✅ |
+| Input suara (id-ID), tema gelap | ✅ |
+
+## Batasan jujur
+
+Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: pencarian web, pembacaan PDF langsung (salin teksnya dulu), eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
