@@ -52,3 +52,7 @@
 - Tombol "Pesan instan" (header): obrolan baru di luar proyek tanpa folder, tampil bila sedang di halaman proyek/halaman lain atau obrolan milik proyek.
 - Sidebar: Proyek dipindah ke bagian bawah (setelah obrolan per tanggal).
 - Perbaikan: kotak pesan hilang saat berpindah dari satu halaman proyek ke proyek lain.
+
+## v2.8 — Cek versi
+- Berkas halaman dikirim dengan `Cache-Control: no-cache`; `install-mac.sh` memakai `fetch + reset --hard` (tidak gagal diam-diam bila riwayat lokal berbeda).
+- Tampilan membandingkan versinya (`APP_VERSION`) dengan `/version` server: bila beda, banner meminta server dimulai ulang. Versi juga tampil di menu profil → "Tentang Open Mind".

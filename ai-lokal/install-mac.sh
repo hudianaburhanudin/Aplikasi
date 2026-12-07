@@ -26,7 +26,7 @@ ollama pull nomic-embed-text
 
 say "Mengambil aplikasi ke $DIR"
 if [ -d "$DIR/.git" ]; then
-  git -C "$DIR" fetch origin "$BRANCH" && git -C "$DIR" checkout "$BRANCH" && git -C "$DIR" pull --ff-only origin "$BRANCH"
+  git -C "$DIR" fetch origin "$BRANCH" && git -C "$DIR" checkout -B "$BRANCH" "origin/$BRANCH" && git -C "$DIR" reset --hard "origin/$BRANCH"
 else
   git clone -b "$BRANCH" "$REPO" "$DIR"
 fi

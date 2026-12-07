@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setRoot, getRoot, runTool, browse, saveBinary } from './fs-tools.js';
 
-const VERSION = '2.7';
+const VERSION = '2.8';
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
@@ -113,7 +113,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
     const file = join(PUB, p);
     if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(data);
   } catch (e) {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500); res.end(e.code === 'ENOENT' ? 'Tidak ditemukan' : String(e.message));

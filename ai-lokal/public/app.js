@@ -610,6 +610,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
+const APP_VERSION = '2.8';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
@@ -776,7 +777,7 @@ window.addEventListener('load', async () => {
   applyTheme();
   [chats, projects, skills, schedules] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills'), DB.all('schedules')]);
   syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
-  fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner(OLD_SERVER_MSG));
+  fetch('/version', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { if (j.version !== APP_VERSION) showBanner(`Server Open Mind masih versi ${j.version}, sedangkan tampilan versi ${APP_VERSION}. Hentikan server lama lalu jalankan ulang pemasang (lihat README), kemudian muat ulang dengan Cmd+Shift+R.`); }).catch(() => showBanner(OLD_SERVER_MSG));
 });
 
 /* ---------- Dokumen (Word/Excel/PowerPoint/PDF) ---------- */

@@ -192,7 +192,7 @@ $('#openSettings').onclick = e => popMenu(e.currentTarget, [
   { i: ic('upload'), t: 'Impor data', f: () => $('#importAll').click() },
   { i: ic('theme'), t: 'Ganti tema', f: () => $('#themeBtn').click() },
   { sep: 1 },
-  { i: ic('info'), t: 'Tentang Open Mind', f: () => alert('Open Mind — asisten AI lokal di atas Ollama.\nData tersimpan hanya di browser komputer ini.') },
+  { i: ic('info'), t: 'Tentang Open Mind', k: 'v' + APP_VERSION, f: () => alert('Open Mind versi ' + APP_VERSION + ' — asisten AI lokal di atas Ollama.\nData tersimpan hanya di browser komputer ini.') },
 ], { up: true, header: settings.email || 'Akun lokal — data hanya di komputer ini' });
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); openSettings('akun'); } });
 $('#navProjects').onclick = () => go('projects'); $('#navArtifacts').onclick = () => go('artifacts');
