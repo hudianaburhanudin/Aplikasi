@@ -114,16 +114,22 @@ function renderSidebar() {
     return d;
   }));
   const list = chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q))).sort((a, b) => b.updated - a.updated);
-  $('#chatList').replaceChildren(...list.map(c => {
+  const day = 864e5, t0 = new Date().setHours(0, 0, 0, 0);
+  const groupOf = c => c.starred ? 'Favorit' : c.updated >= t0 ? 'Hari ini' : c.updated >= t0 - day ? 'Kemarin' : c.updated >= t0 - 7 * day ? '7 hari terakhir' : 'Lebih lama';
+  const order = ['Favorit', 'Hari ini', 'Kemarin', '7 hari terakhir', 'Lebih lama'], nodes = [];
+  const item = c => {
     const d = document.createElement('div'); d.className = 'item' + (c === current ? ' active' : '');
-    d.innerHTML = `<span class="t">${esc(c.title)}</span><button class="x" title="Hapus">✕</button>`;
+    d.innerHTML = `<span class="t">${esc(c.title)}</span><button class="x star" title="${c.starred ? 'Hapus dari favorit' : 'Favoritkan'}">${c.starred ? '★' : '☆'}</button><button class="x del" title="Hapus">✕</button>`;
+    d.querySelector('.star').onclick = async e => { e.stopPropagation(); c.starred = !c.starred; await DB.put('chats', c); renderSidebar(); };
     d.ondblclick = async () => { const t = prompt('Ganti nama obrolan:', c.title); if (t?.trim()) { c.title = t.trim().slice(0, 80); c.titled = true; await DB.put('chats', c); renderSidebar(); } };
     d.onclick = async e => {
-      if (e.target.closest('.x')) { if (confirm('Hapus obrolan ini?')) { await DB.del('chats', c.id); chats = chats.filter(x => x !== c); if (current === c) current = null; render(); } return; }
+      if (e.target.closest('.del')) { if (confirm('Hapus obrolan ini?')) { await DB.del('chats', c.id); chats = chats.filter(x => x !== c); if (current === c) current = null; render(); } return; }
       current = c; $('#sidebar').classList.remove('open'); render();
     };
     return d;
-  }));
+  };
+  for (const g of order) { const items = list.filter(c => groupOf(c) === g); if (!items.length) continue; const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nodes.push(h, ...items.map(item)); }
+  $('#chatList').replaceChildren(...nodes);
   const sel = $('#projSel'); sel.innerHTML = '<option value="">Tanpa proyek</option>' + projects.map(p => `<option value="${p.id}">📁 ${esc(p.name)}</option>`).join('');
   sel.value = current?.projectId || '';
 }
@@ -148,12 +154,13 @@ function msgEl(m, i) {
   }
   el.innerHTML = h; return el;
 }
+const greeting = () => { const h = new Date().getHours(); return (h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam') + ', apa yang ingin Anda kerjakan?'; };
 const SUGGEST = ['Jelaskan konsep ini dengan sederhana: …', 'Buatkan halaman web satu file: kalkulator zakat', 'Bantu saya merapikan dan memperbaiki tulisan berikut: …', 'Tulis fungsi Python untuk membaca CSV dan merangkum datanya'];
 function render() {
-  renderSidebar(); renderSkillChips();
+  renderSidebar(); renderSkillChips(); if (typeof syncTemp === 'function') syncTemp();
   const box = $('#messages');
   if (!current || !current.messages.length) {
-    box.innerHTML = `<div id="empty"><h1>✦ Apa yang ingin Anda kerjakan?</h1><div>Berjalan 100% di komputer Anda. Data tidak keluar ke internet.</div><div class="sug">${SUGGEST.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div id="empty"><h1>✦ ${current?.temp ? 'Obrolan sementara' : greeting()}</h1><div>${current?.temp ? 'Tidak disimpan di riwayat dan hilang saat Anda berpindah atau memuat ulang.' : 'Berjalan 100% di komputer Anda. Data tidak keluar ke internet.'}</div><div class="sug">${SUGGEST.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div></div>`;
     box.querySelectorAll('.sug button').forEach(b => b.onclick = () => { $('#input').value = b.textContent; $('#input').focus(); });
     return;
   }
@@ -222,13 +229,13 @@ async function ragSearch(index, query, k = 6) {
 }
 
 /* ---------- Percakapan ---------- */
-function newChat(projectId = '') {
+function newChat(projectId = '', temp = false) {
   if (busy) return;
-  current = { id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true };
+  current = { temp, id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true };
   $('#sidebar').classList.remove('open'); render(); $('#input').focus();
 }
-const persistIfReal = () => { if (!current.draft) return persist(); };
-const persist = () => { if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
+const persistIfReal = () => { if (!current.draft && !current.temp) return persist(); };
+const persist = () => { if (current.temp) return; if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
 
 async function webContext(query) {
   const r = await fetch('/search?q=' + encodeURIComponent(query)); const j = await r.json();
@@ -304,9 +311,9 @@ async function generate() {
     for (let turn = 0; turn < 10; turn++) {
       const r = await fetch('/api/chat', {
         method: 'POST', signal: abortCtl.signal,
-        body: JSON.stringify({ model: settings.model, messages: work, stream: true, ...(useTools ? { tools: TOOLS } : {}), options: { temperature: settings.temp, num_ctx: settings.ctx } }),
+        body: JSON.stringify({ model: settings.model, messages: work, stream: true, ...(useTools ? { tools: TOOLS } : {}), ...(thinkOn ? { think: true } : {}), options: { temperature: settings.temp, num_ctx: settings.ctx } }),
       });
-      if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(/tool/i.test(t) ? t + ' — pilih model yang mendukung tool (mis. qwen3, llama3.1+, mistral-nemo) untuk akses folder.' : t); }
+      if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} if (/think/i.test(t)) t += ' — model ini tidak mendukung mode berpikir; matikan tombol 🧠 atau pakai qwen3/deepseek-r1.'; throw new Error(/tool/i.test(t) ? t + ' — pilih model yang mendukung tool (mis. qwen3, llama3.1+, mistral-nemo) untuk akses folder.' : t); }
       const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', iterText = '', calls = [], started = false;
       for (;;) {
         const { done, value } = await reader.read(); if (done) break;
@@ -334,7 +341,7 @@ async function generate() {
   } catch (e) { if (e.name !== 'AbortError') a.error = e.message; }
   busy = false; abortCtl = null; $('#send').hidden = false; $('#stop').hidden = true;
   if (!a.content && !a.thinking && !a.error && !a.steps?.length) chat.messages.pop();
-  if (a.content && chat.messages.length === 2 && !chat.titled) autoTitle(chat);
+  if (a.content && chat.messages.length === 2 && !chat.titled && !chat.temp) autoTitle(chat);
   await persist(); if (current === chat) { cancelAnimationFrame(raf); raf = 0; render(); }
 }
 async function autoTitle(chat) {
@@ -433,6 +440,17 @@ $('#styleSel').onchange = e => { settings.style = e.target.value; saveSettings()
 $('#modelSel').onchange = e => { settings.model = e.target.value; saveSettings(); };
 $('#projSel').onchange = e => { if (current) { current.projectId = e.target.value; if (!current.draft) persist(); } };
 $('#newChat').onclick = () => newChat();
+$('#tempChat').onclick = () => { if (busy) return; if (current?.temp) newChat(); else newChat('', true); syncTemp(); };
+const syncTemp = () => { const b = $('#tempChat'); b.style.background = current?.temp ? 'var(--accent)' : ''; b.style.color = current?.temp ? '#fff' : ''; b.title = current?.temp ? 'Keluar dari obrolan sementara' : 'Obrolan sementara (tidak disimpan)'; };
+let thinkOn = localStorage.getItem('ai-lokal-think') === '1';
+const syncThink = () => { const b = $('#thinkBtn'); b.style.background = thinkOn ? 'var(--accent)' : ''; b.style.color = thinkOn ? '#fff' : ''; b.title = thinkOn ? 'Mode berpikir AKTIF (butuh model reasoning mis. qwen3, deepseek-r1)' : 'Aktifkan mode berpikir'; };
+$('#thinkBtn').onclick = () => { thinkOn = !thinkOn; localStorage.setItem('ai-lokal-think', thinkOn ? '1' : '0'); syncThink(); };
+syncThink();
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey; if (!mod) return;
+  if (e.key.toLowerCase() === 'k') { e.preventDefault(); $('#sidebar').classList.add('open'); $('#search').focus(); }
+  else if (e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
+});
 $('#toggleSide').onclick = () => $('#sidebar').classList.toggle('open');
 $('#search').oninput = renderSidebar;
 $('#exportChat').onclick = () => {

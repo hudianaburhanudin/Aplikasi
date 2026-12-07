@@ -30,6 +30,7 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Ubah pesan, ulangi jawaban, stop, salin, ekspor .md | ✅ |
 | Skill tersimpan (instruksi reusable) | ✅ buat/edit/hapus, panggil dengan `/nama-skill`, bisa “selalu aktif”, impor/ekspor format `.SKILL.md`, atau “Jadikan skill” dari pesan Anda |
 | Akses folder lokal (baca, cari, tulis berkas) | ✅ tombol 📁 Folder; penulisan selalu minta persetujuan, tanpa fitur hapus, cadangan otomatis saat menimpa |
+| Favorit ★, riwayat dikelompokkan per tanggal, obrolan sementara 👻, mode berpikir 🧠, sapaan beranda, pintasan Ctrl/Cmd+K (cari) dan Ctrl/Cmd+Shift+O (obrolan baru) | ✅ |
 | Gaya jawaban (ringkas, penjelas, formal, santai) | ✅ pilihan di kotak pesan |
 | Judul obrolan otomatis, ganti nama (klik dua kali) | ✅ |
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |

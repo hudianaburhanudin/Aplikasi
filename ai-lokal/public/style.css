@@ -104,3 +104,5 @@ dialog hr{border:0;border-top:1px solid var(--line)}
 #slashMenu{position:absolute;bottom:100%;left:0;right:0;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);max-height:240px;overflow:auto;padding:4px}
 #slashMenu[hidden]{display:none}
 #activeSkills:empty{display:none}
+.grp{font-size:12px;color:var(--muted);padding:10px 10px 2px}
+.item .star{opacity:.35}.item:hover .star{opacity:1}
