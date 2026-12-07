@@ -10,6 +10,7 @@
 - v1.5: Akses folder (`fs-tools.js`, endpoint `/fs/*`, loop tool-calling di klien maks 10 langkah, dialog persetujuan tulis). Diuji dengan Ollama tiruan + uji keamanan path/symlink; belum diuji dengan model sungguhan.
 - v1.6: favorit, grup tanggal, obrolan sementara, tombol berpikir, sapaan, pintasan keyboard. Layout Claude asli belum dipelajari (tidak ada akses ke browser pengguna); minta tangkapan layar untuk penyesuaian.
 - v2.0: ganti nama jadi Open Mind (logo/warna sendiri); layout halaman (Proyek, detail proyek, Artefak, Terjadwal, Skill), menu profil, menu folder, Pengaturan dua kolom, riwayat navigasi. Layout mengacu pada tangkapan layar dari pengguna; tanpa aset/nama pihak lain. `public/views.js` baru.
+- v2.1: panel sesi kanan (konteks = perkiraan chars/4, perubahan dihitung server dari diff baris saat write_file), menu judul obrolan, sidebar per proyek.
 
 ## Keputusan
 - Tanpa dependensi npm; server hanya menyajikan UI dan meneruskan /api/* ke Ollama.

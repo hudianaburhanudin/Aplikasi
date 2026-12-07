@@ -46,6 +46,11 @@ async function* walk(dir, depth = 0) {
   }
 }
 
+function diffStat(oldT, newT) {
+  const cnt = new Map(); for (const l of oldT ? oldT.split('\n') : []) cnt.set(l, (cnt.get(l) || 0) + 1);
+  let add = 0; for (const l of newT.split('\n')) { const c = cnt.get(l) || 0; if (c > 0) cnt.set(l, c - 1); else add++; }
+  let rem = 0; for (const v of cnt.values()) rem += v; return { add, rem };
+}
 const tools = {
   async list_files({ path: p = '.' } = {}) {
     const abs = await safe(p); const ents = (await fs.readdir(abs, { withFileTypes: true })).filter(e => !e.name.startsWith('.') && !SKIP.has(e.name));
@@ -85,7 +90,8 @@ const tools = {
       await fs.mkdir(path.dirname(bak), { recursive: true }); await fs.writeFile(bak, old); note = `menimpa berkas lama; cadangan di ${rel(bak)}`;
     }
     await fs.mkdir(path.dirname(abs), { recursive: true }); await fs.writeFile(abs, content, 'utf8');
-    return `Berhasil menulis ${content.length} karakter ke ${rel(abs)} (${note}).`;
+    const d = diffStat(old ? old.toString('utf8') : '', content);
+    return `Berhasil menulis ${content.length} karakter ke ${rel(abs)} (${note}). [+${d.add} −${d.rem}]`;
   },
   async _exists({ path: p } = {}) { try { return String((await fs.stat(await safe(p, false))).isFile()); } catch { return 'false'; } },
 };

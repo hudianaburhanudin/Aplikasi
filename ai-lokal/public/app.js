@@ -143,7 +143,15 @@ function renderSidebar() {
   }
   const day = 864e5, t0 = new Date().setHours(0, 0, 0, 0);
   const groupOf = c => c.updated >= t0 ? 'Hari ini' : c.updated >= t0 - day ? 'Kemarin' : c.updated >= t0 - 7 * day ? '7 hari terakhir' : 'Lebih lama';
-  const rest = chats.filter(c => !c.starred && match(c)).sort(byUpd);
+  const live = new Set(projects.filter(p => !p.archived).map(p => p.id));
+  for (const p of projects.filter(p => !p.archived && !p.pinned).sort((a, b) => projUpdated(b) - projUpdated(a))) {
+    const items = chats.filter(c => c.projectId === p.id && !c.starred && match(c)).sort(byUpd); if (!items.length) continue;
+    const key = 'om-fold-' + p.id, folded = localStorage.getItem(key) === '1';
+    const h = document.createElement('div'); h.className = 'grp fold'; h.textContent = p.name + (folded ? ' ▸' : ' ▾');
+    h.onclick = () => { localStorage.setItem(key, folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
+    if (!folded) nodes.push(...items.map(c => item(c)));
+  }
+  const rest = chats.filter(c => !c.starred && !(c.projectId && live.has(c.projectId)) && match(c)).sort(byUpd);
   for (const g of ['Hari ini', 'Kemarin', '7 hari terakhir', 'Lebih lama']) {
     const items = rest.filter(c => groupOf(c) === g); if (!items.length) continue;
     const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nodes.push(h, ...items.map(c => item(c)));
@@ -178,7 +186,7 @@ const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle c
 const SUGGEST = ['Jelaskan konsep ini dengan sederhana: …', 'Buatkan halaman web satu file: kalkulator zakat', 'Bantu saya merapikan dan memperbaiki tulisan berikut: …', 'Tulis fungsi Python untuk membaca CSV dan merangkum datanya'];
 function render() {
   if (!applyView()) { renderSidebar(); return; }
-  renderSidebar(); renderSkillChips(); if (typeof syncTemp === 'function') syncTemp(); renderFeat();
+  renderSidebar(); renderSkillChips(); if (typeof syncTemp === 'function') syncTemp(); renderFeat(); renderPanel();
   const box = $('#messages'), isHome = !current || !current.messages.length;
   $('#main').classList.toggle('home', isHome); renderHome(isHome);
   if (isHome) {
@@ -373,7 +381,7 @@ async function generate() {
       const am = { role: 'assistant', content: iterText, tool_calls: calls }; work.push(am); a.loop.push(am);
       for (const call of calls) {
         a.status = 'Menjalankan ' + (call.function?.name || 'tool') + '…'; if (current === chat) renderLast();
-        const { step, text } = await runTool(call); a.steps.push(step); delete a.status;
+        const { step, text } = await runTool(call); a.steps.push(step); delete a.status; if (typeof renderPanel === 'function') renderPanel();
         const tm = { role: 'tool', tool_name: call.function?.name, content: text.slice(0, 12000) }; work.push(tm); a.loop.push(tm);
         if (current === chat) renderLast();
       }
@@ -392,7 +400,7 @@ async function autoTitle(chat) {
     const r = await fetch('/api/chat', { method: 'POST', signal: AbortSignal.timeout(30000), body: JSON.stringify({ model: settings.model, stream: false, think: false, options: { temperature: 0.2, num_predict: 24 },
       messages: [{ role: 'user', content: `Buat judul percakapan 3-6 kata (tanpa tanda kutip, tanpa titik) untuk:\nPengguna: ${q}\nAI: ${ans}\nHanya tulis judulnya.` }] }) });
     const t = ((await r.json()).message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/["“”*#\n.]/g, ' ').trim().slice(0, 60);
-    if (t) { chat.title = t; await persist(); renderSidebar(); }
+    if (t) { chat.title = t; await persist(); renderSidebar(); if (typeof applyView === 'function') applyView(); }
   } catch {}
 }
 $('#stop').onclick = () => abortCtl?.abort();
@@ -457,6 +465,7 @@ function renderFeat() {
       c.onclick = () => $(btn[k]).click(); box.append(c);
     }
     if (!$('#plusMenu').hidden) drawPlus();
+    if (typeof renderPanel === 'function') renderPanel();
   } catch {}
 }
 function drawPlus() {
@@ -641,6 +650,7 @@ async function runTool(call) {
   if (!folderOn) text = 'Akses folder tidak aktif.';
   else if (name === 'write_file' && !(await askWrite(args))) text = 'Pengguna menolak penulisan berkas ini.';
   else { try { text = (await fsCall('/fs/tool', { name, args })).result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
+  step.path = args.path; const dm = text.match(/\[\+(\d+) −(\d+)\]/); if (dm) step.diff = { a: +dm[1], r: +dm[2] };
   step.note = step.ok ? `${text.length} karakter` : text.slice(0, 120);
   return { step, text };
 }

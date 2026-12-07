@@ -35,6 +35,7 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Artefak (galeri pratinjau), Terjadwal (tugas harian/mingguan/sekali), Skill sebagai halaman | ✅ |
 | Sidebar “Disematkan” bertingkat, tombol ‹ › riwayat navigasi, menu profil, Pengaturan dua kolom (akun, tampilan, personalisasi, kemampuan, model, data & penggunaan) | ✅ |
 | Folder kerja per proyek/obrolan lewat menu di bawah kotak pesan | ✅ |
+| Panel sesi di kanan (Lingkungan, Konteks, Konektor, Output, Perubahan +/−), judul obrolan dengan menu ▾, sidebar dikelompokkan per proyek | ✅ |
 | Gaya jawaban (ringkas, penjelas, formal, santai) | ✅ pilihan di kotak pesan |
 | Judul obrolan otomatis, ganti nama (klik dua kali) | ✅ |
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |

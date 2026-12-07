@@ -17,6 +17,8 @@ const I = {
   note: SVG('<path d="M5 6h14M5 12h9M5 18h6"/>'),
   brain: SVG('<path d="M9 5a3 3 0 00-3 3 3 3 0 00-1 5 3 3 0 004 4 3 3 0 005 0 3 3 0 004-4 3 3 0 00-1-5 3 3 0 00-3-3 3 3 0 00-5 0zM12 5v14"/>'),
   bolt: SVG('<path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/>'),
+  cloud: SVG('<path d="M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18H7z"/>'),
+  list: SVG('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
   folder: SVG('<path d="M3.5 7.5a2 2 0 012-2H10l2 2.5h6.5a2 2 0 012 2v7.5a2 2 0 01-2 2h-13a2 2 0 01-2-2v-10z"/>'),
 };
 const ago = ts => {
@@ -81,7 +83,7 @@ function applyView() {
   const chatView = view === 'chat', pg = $('#page');
   document.querySelectorAll('.navitem').forEach(b => b.classList.toggle('active', b.dataset.v === view || (b.dataset.v === 'projects' && view === 'project') || (b.id === 'newChat' && chatView && (!current || !current.messages.length))));
   $('#dotSched').hidden = !settings.schedDot;
-  ['#projSel', '#exportChat', '#tempChat'].forEach(sel => $(sel).hidden = !chatView);
+  ['#projSel', '#exportChat', '#tempChat', '#panelBtn'].forEach(sel => $(sel).hidden = !chatView); $('#panelBtn').innerHTML = I.list;
   $('#hSearch').hidden = view !== 'project'; $('#hPin').hidden = view !== 'project';
   const showComposer = chatView || view === 'project'; $('#composer').hidden = !showComposer; $('#modelRow').hidden = !showComposer;
   const crumb = $('#crumb'); crumb.replaceChildren();
@@ -92,6 +94,7 @@ function applyView() {
     $('#hPin').style.color = p.pinned ? 'var(--accent)' : ''; $('#hPin').onclick = () => togglePin(p);
     $('#hSearch').onclick = showSearch;
   }
+  if (chatView && current?.messages.length) { crumb.innerHTML = `<button id="crumbChat" class="ghost">${esc(current.title)} ▾</button>`; $('#crumbChat').onclick = e => chatMenu(e.currentTarget); }
   if (chatView) { placeComposer(false); pg.hidden = true; $('#messages').hidden = false; $('#input').placeholder = COMPOSER_PH; return true; }
   $('#messages').hidden = true; $('#homeExtra').replaceChildren(); $('#main').classList.remove('home'); pg.hidden = false;
   renderPage(); return false;
@@ -300,3 +303,85 @@ function startScheduler() {
     }
   }, 20000);
 }
+
+/* ---------- Menu judul obrolan & pindah proyek ---------- */
+function moveMenu(anchor) {
+  popMenu(anchor, [{ i: '○', t: 'Tanpa proyek', c: !current.projectId, f: () => setChatProject('') },
+    ...projects.filter(p => !p.archived).map(p => ({ i: I.stack, t: p.name, c: current.projectId === p.id, f: () => setChatProject(p.id) }))], { right: true });
+}
+async function setChatProject(id) { current.projectId = id; await ensureFolderFor(current); persistIfReal(); render(); }
+function chatMenu(anchor) {
+  popMenu(anchor, [
+    { i: '✎', t: 'Ganti nama', f: async () => { const t = prompt('Ganti nama obrolan:', current.title); if (t?.trim()) { current.title = t.trim().slice(0, 80); current.titled = true; await persistIfReal(); render(); } } },
+    { i: I.pin, t: current.starred ? 'Lepas sematan' : 'Sematkan', f: async () => { current.starred = !current.starred; await persistIfReal(); render(); } },
+    { i: I.stack, t: 'Pindahkan ke proyek…', f: () => setTimeout(() => moveMenu($('#crumbChat') || anchor), 0) },
+    { i: '⇩', t: 'Ekspor Markdown', f: () => $('#exportChat').click() },
+    { sep: 1 },
+    { i: '🗑', t: 'Hapus obrolan', danger: 1, f: async () => { if (!confirm('Hapus obrolan ini?')) return; await DB.del('chats', current.id); chats = chats.filter(c => c !== current); current = mkChat(); go('chat'); } },
+  ]);
+}
+
+/* ---------- Panel sesi (kanan): Lingkungan, Konteks, Konektor, Output, Perubahan ---------- */
+const panelOn = () => localStorage.getItem('om-panel') !== '0';
+let connOpen = false;
+const fmtK = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' rb' : String(n);
+function ctxTokens() {
+  if (!current) return 0; const proj = projects.find(p => p.id === current.projectId);
+  let chars = BASE_SYSTEM.length + (settings.profile || '').length;
+  chars += current.messages.reduce((n, m) => n + (m.content || '').length + (m.files || []).reduce((k, f) => k + f.text.length, 0) + (m.loop || []).reduce((k, x) => k + (x.content || '').length, 0), 0);
+  if (proj) chars += (proj.instructions || '').length + (proj.index ? 5400 : proj.files.reduce((n, f) => n + f.text.length, 0));
+  return Math.round(chars / 4);
+}
+function chatOutputs() {
+  const files = new Map(), arts = []; let add = 0, rem = 0;
+  for (const m of current?.messages || []) {
+    for (const st of m.steps || []) if (st.name === 'write_file' && st.ok) { files.set(st.path || st.label, 1); if (st.diff) { add += st.diff.a; rem += st.diff.r; } }
+    if (m.role === 'assistant') for (const mm of (m.content || '').matchAll(/```(html|svg)[^\n]*\n([\s\S]*?)```/gi)) if (/<(html|svg|body|div|canvas|script)/i.test(mm[2]))
+      arts.push({ code: mm[2], title: (mm[2].match(/<title>([^<]+)/i) || mm[2].match(/<h1[^>]*>([^<]+)/i) || [])[1] || 'Artefak ' + (arts.length + 1) });
+  }
+  return { files: [...files.keys()], arts, add, rem };
+}
+function renderPanel() {
+  const el = $('#sessionPanel'); if (!el) return;
+  const show = view === 'chat' && !!current && current.messages.length > 0 && panelOn();
+  el.hidden = !show; $('#panelBtn').classList.toggle('on', show); if (!show) return;
+  const proj = projects.find(p => p.id === current.projectId), out = chatOutputs(), tok = ctxTokens(), pct = Math.min(100, Math.round(tok / settings.ctx * 100));
+  const hasF = folderOn && rootPath, mem = settings.memory !== false, sk = (current.skills || []).map(id => skills.find(k => k.id === id)).filter(Boolean);
+  const conn = [webOn, hasF, mem].filter(Boolean).length + sk.length;
+  const sw = (id, on) => `<label class="sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i></label>`;
+  el.innerHTML = `
+    <div class="sp-sec"><h5>Lingkungan</h5>
+      <div class="sp-row" id="spModel">${I.cloud}<span class="t">${esc(settings.model || 'Belum ada model')}</span><button class="ghost icon" title="Pengaturan model">⚙</button></div>
+      <div class="sp-row" id="spProj">${I.stack}<span class="t">${proj ? esc(proj.name) : 'Tanpa proyek'}</span><button class="ghost icon" title="Pindahkan ke proyek">▾</button></div>
+      <div class="sp-row" id="spFolder">${I.folder}<span class="t">${hasF ? esc(rootPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/')) : 'Tambahkan folder'}</span><button class="ghost icon" title="${hasF ? 'Matikan akses folder' : 'Pilih folder'}">${hasF ? '✕' : '＋'}</button></div></div>
+    <div class="sp-sec"><div class="sp-line"><h5>Konteks</h5><span class="muted">${fmtK(tok)} / ${fmtK(settings.ctx)}</span></div><div class="meter ${pct > 85 ? 'hot' : ''}"><i style="width:${pct}%"></i></div></div>
+    <div class="sp-sec"><div class="sp-line link" id="spConnHead"><h5>Konektor ${connOpen ? '⌄' : '›'}</h5><span class="muted">${conn} aktif</span></div>
+      <div id="spConn" ${connOpen ? '' : 'hidden'}>
+        <div class="sp-row">🔎<span class="t">Riset web</span>${sw('spWeb', webOn)}</div>
+        <div class="sp-row">${I.folder}<span class="t">Akses folder</span>${sw('spFold', !!hasF)}</div>
+        <div class="sp-row">${I.brain}<span class="t">Memori</span>${sw('spMem', mem)}</div>
+        ${sk.map(k => `<div class="sp-row">${I.bolt}<span class="t">/${esc(slug(k.name))}</span><button class="ghost icon" data-sk="${k.id}" title="Nonaktifkan">✕</button></div>`).join('')}
+      </div></div>
+    <div class="sp-sec"><h5>Output</h5>
+      ${out.arts.map((a, i) => `<div class="sp-row link" data-art="${i}">${I.art}<span class="t">${esc(a.title)}</span></div>`).join('')}
+      ${out.files.map((f, i) => `<div class="sp-row link" data-file="${i}">${I.doc}<span class="t">${esc(f)}</span></div>`).join('')}
+      ${out.arts.length || out.files.length ? '' : '<div class="muted">Belum ada keluaran.</div>'}</div>
+    <div class="sp-sec"><h5>Perubahan</h5><div class="sp-row">${I.doc}<b class="add">+${out.add}</b><b class="rem">−${out.rem}</b><span class="spacer"></span><button id="spExport">Ekspor</button></div>
+      <div class="muted" style="font-size:13px">${out.files.length ? out.files.length + ' berkas ditulis di folder kerja' : 'Tidak ada berkas yang ditulis'}</div></div>`;
+  $('#spModel').onclick = () => openSettings('model');
+  $('#spProj').onclick = e => moveMenu(e.currentTarget);
+  $('#spFolder').onclick = e => { if (hasF) $('#folderBtn').click(); else $('#folderDrop').click(); };
+  $('#spConnHead').onclick = () => { connOpen = !connOpen; renderPanel(); };
+  const bind = (id, f) => { const c = $(id); if (!c) return; c.onclick = e => { e.stopPropagation(); f(); }; };
+  bind('#spWeb', () => $('#web').click()); bind('#spFold', () => $('#folderBtn').click());
+  bind('#spMem', () => { settings.memory = settings.memory === false; saveSettings(); renderPanel(); renderFeat(); });
+  el.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { current.skills = current.skills.filter(x => x !== b.dataset.sk); renderSkillChips(); persistIfReal(); renderPanel(); });
+  el.querySelectorAll('[data-art]').forEach(r => r.onclick = () => openArtifact(out.arts[+r.dataset.art].code));
+  el.querySelectorAll('[data-file]').forEach(r => r.onclick = async () => {
+    const f = out.files[+r.dataset.file];
+    try { const j = await fsCall('/fs/tool', { name: 'read_file', args: { path: f } }); if (!j.ok) throw new Error(j.error); openArtifact(j.result); if (!/\.html?$/i.test(f)) { artShowCode = true; syncArt(); } }
+    catch (e) { showBanner('Tidak bisa membuka ' + f + ': ' + e.message); }
+  });
+  $('#spExport').onclick = () => $('#exportChat').click();
+}
+$('#panelBtn').onclick = () => { localStorage.setItem('om-panel', panelOn() ? '0' : '1'); renderPanel(); };
