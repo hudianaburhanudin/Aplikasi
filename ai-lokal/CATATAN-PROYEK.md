@@ -42,3 +42,7 @@
   - docx/pdf: judul, paragraf (**tebal**, *miring*), daftar, tabel. xlsx: tabel Markdown, `##` = sheet baru, rumus `=...` didukung. pptx: slide dipisah `---`.
 - Bila folder kerja aktif, dokumen otomatis disimpan di folder itu (`POST /fs/save`; hanya .docx/.xlsx/.pptx/.pdf, cek isi berkas, path aman, berkas lama dicadangkan di `.ai-lokal-backup/`).
 - Batasan: PDF hanya huruf Latin (teks Arab/non-Latin jadi "?"); pakai Word untuk teks Arab. Diuji dengan python-docx, openpyxl, python-pptx, dan LibreOffice.
+
+## v2.6 — Ikon buatan sendiri
+- Semua emoji dan simbol keyboard (⚡ 📁 🎤 ✕ ▾ dst.) diganti set ikon SVG khusus di `public/icons.js` (garis 1.7px, ujung membulat, 24×24, mengikuti warna teks sehingga ikut tema gelap/terang).
+- Pakai `ic('nama', ukuran)` di JS, `I.nama`, atau `<i data-ic="nama" data-s="16"></i>` di HTML. Ikon baru cukup ditambah ke `ICONP`.

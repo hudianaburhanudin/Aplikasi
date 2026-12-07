@@ -13,43 +13,43 @@
 <div id="app">
   <aside id="sidebar">
     <div class="side-top">
-      <button id="collapseSide" class="ghost icon" title="Tutup sidebar">◧</button>
-      <button id="histBack" class="ghost icon" title="Kembali">‹</button>
-      <button id="histFwd" class="ghost icon" title="Maju">›</button>
+      <button id="collapseSide" class="ghost icon" title="Tutup sidebar"><i data-ic="panel" data-s="18"></i></button>
+      <button id="histBack" class="ghost icon" title="Kembali"><i data-ic="chevL" data-s="18"></i></button>
+      <button id="histFwd" class="ghost icon" title="Maju"><i data-ic="chevR" data-s="18"></i></button>
       <span class="spacer"></span>
-      <button id="sideSearch" class="ghost icon" title="Cari obrolan">⌕</button>
+      <button id="sideSearch" class="ghost icon" title="Cari obrolan"><i data-ic="search" data-s="18"></i></button>
     </div>
     <div class="brand">Open Mind</div>
     <nav class="nav">
-      <button id="newChat" class="navitem" data-v="chat"><span>＋</span>Buat baru</button>
-      <button id="navSearch" class="navitem"><span>⌕</span>Cari</button>
-      <button id="navProjects" class="navitem" data-v="projects"><span>▤</span>Proyek</button>
-      <button id="navArtifacts" class="navitem" data-v="artifacts"><span>◫</span>Artefak</button>
-      <button id="navSched" class="navitem" data-v="schedules"><span>◷</span>Terjadwal<i class="dot" id="dotSched" hidden></i></button>
-      <button id="navSkills" class="navitem" data-v="skills"><span>⚡</span>Skill</button>
+      <button id="newChat" class="navitem" data-v="chat"><span><i data-ic="plus" data-s="18"></i></span>Buat baru</button>
+      <button id="navSearch" class="navitem"><span><i data-ic="search" data-s="18"></i></span>Cari</button>
+      <button id="navProjects" class="navitem" data-v="projects"><span><i data-ic="stack" data-s="18"></i></span>Proyek</button>
+      <button id="navArtifacts" class="navitem" data-v="artifacts"><span><i data-ic="art" data-s="18"></i></span>Artefak</button>
+      <button id="navSched" class="navitem" data-v="schedules"><span><i data-ic="clock" data-s="18"></i></span>Terjadwal<i class="dot" id="dotSched" hidden></i></button>
+      <button id="navSkills" class="navitem" data-v="skills"><span><i data-ic="bolt" data-s="18"></i></span>Skill</button>
     </nav>
     <div id="searchWrap" hidden><input id="search" type="search" placeholder="Cari obrolan…"></div>
     <div class="side-scroll">
       <div id="chatList"></div>
     </div>
     <div class="side-bottom">
-      <button id="openSettings" class="profile"><span class="avatar" id="avatar">P</span><span class="pname" id="pname">Pengguna</span><span class="muted">· Lokal ▾</span></button>
-      <button id="themeBtn" class="ghost icon" title="Ganti tema">◐</button>
+      <button id="openSettings" class="profile"><span class="avatar" id="avatar">P</span><span class="pname" id="pname">Pengguna</span><span class="muted">· Lokal <i data-ic="chevD" data-s="12"></i></span></button>
+      <button id="themeBtn" class="ghost icon" title="Ganti tema"><i data-ic="theme" data-s="18"></i></button>
     </div>
   </aside>
   <div id="scrim"></div>
 
   <main id="main">
     <header>
-      <button id="toggleSide" class="ghost icon" title="Buka sidebar">☰</button>
+      <button id="toggleSide" class="ghost icon" title="Buka sidebar"><i data-ic="menu" data-s="18"></i></button>
       <div id="crumb"></div>
       <span class="spacer"></span>
       <select id="projSel" title="Proyek untuk obrolan ini"></select>
-      <button id="exportChat" class="ghost icon" title="Ekspor obrolan (Markdown)">⇩</button>
-      <button id="tempChat" class="ghost icon" title="Obrolan sementara (tidak disimpan)">👻</button>
+      <button id="exportChat" class="ghost icon" title="Ekspor obrolan (Markdown)"><i data-ic="download" data-s="18"></i></button>
+      <button id="tempChat" class="ghost icon" title="Obrolan sementara (tidak disimpan)"><i data-ic="ghost" data-s="18"></i></button>
       <button id="panelBtn" class="ghost icon" title="Panel sesi"></button>
-      <button id="hSearch" class="ghost icon" title="Cari" hidden>⌕</button>
-      <button id="hPin" class="ghost icon" title="Sematkan proyek" hidden>📌</button>
+      <button id="hSearch" class="ghost icon" title="Cari" hidden><i data-ic="search" data-s="18"></i></button>
+      <button id="hPin" class="ghost icon" title="Sematkan proyek" hidden><i data-ic="pin" data-s="18"></i></button>
     </header>
     <div id="banner" hidden></div>
     <div id="page" hidden></div>
@@ -61,17 +61,17 @@
       <div id="attachments"></div>
       <textarea id="input" rows="1" placeholder="Apa yang bisa saya bantu hari ini?"></textarea>
       <div class="bar">
-        <button type="button" id="plusBtn" class="roundbtn" title="Tambahkan file, folder, dan lainnya">＋</button>
+        <button type="button" id="plusBtn" class="roundbtn" title="Tambahkan file, folder, dan lainnya"><i data-ic="plus" data-s="20"></i></button>
         <div id="featChips"></div>
         <span class="spacer"></span>
-        <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
-        <button type="submit" id="send" class="sendbtn" title="Kirim">↑</button>
-        <button type="button" id="stop" class="stopbtn" title="Hentikan" hidden>■</button>
+        <button type="button" id="mic" class="ghost icon" title="Input suara"><i data-ic="mic" data-s="18"></i></button>
+        <button type="submit" id="send" class="sendbtn" title="Kirim"><i data-ic="send" data-s="20"></i></button>
+        <button type="button" id="stop" class="stopbtn" title="Hentikan" hidden><i data-ic="stop" data-s="18"></i></button>
       </div>
       <input type="file" id="file" multiple hidden>
     </form>
     <div id="modelRow">
-      <button type="button" id="folderDrop" class="ghost">Tambahkan folder ▾</button>
+      <button type="button" id="folderDrop" class="ghost">Tambahkan folder <i data-ic="chevD" data-s="12"></i></button>
       <span class="spacer"></span>
       <select id="modelSel" title="Model"></select>
       <select id="styleSel" title="Gaya jawaban"><option value="normal">Otomatis</option><option value="ringkas">Ringkas</option><option value="penjelas">Penjelas</option><option value="formal">Formal</option><option value="santai">Santai</option></select>
@@ -88,7 +88,7 @@
       <span class="spacer"></span>
       <button class="ghost" id="artTab">Lihat kode</button>
       <button class="ghost" id="artDl">Unduh</button>
-      <button class="ghost icon" id="artClose">✕</button>
+      <button class="ghost icon" id="artClose"><i data-ic="x" data-s="18"></i></button>
     </div>
     <iframe id="artFrame" sandbox="allow-scripts"></iframe>
     <pre id="artCode" hidden></pre>
@@ -97,7 +97,7 @@
 </div>
 
 <dialog id="settings" class="big">
-  <div class="sethead"><h3>Pengaturan</h3><button id="setClose" type="button" class="ghost icon">✕</button></div>
+  <div class="sethead"><h3>Pengaturan</h3><button id="setClose" type="button" class="ghost icon"><i data-ic="x" data-s="18"></i></button></div>
   <div class="setbody">
     <nav class="setnav">
       <input id="setFind" placeholder="Cari">
@@ -214,6 +214,7 @@
   </form>
 </dialog>
 
+<script src="icons.js"></script>
 <script src="docs.js"></script>
 <script src="app.js"></script>
 <script src="views.js"></script>

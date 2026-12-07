@@ -3,24 +3,7 @@
 let view = 'chat', viewProj = null; const hist = []; let hi = -1;
 const mac = /Mac/i.test(navigator.platform);
 
-const SVG = (p, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const I = {
-  stack: SVG('<path d="M8 4h8M6 8h12M5 12h14v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6z"/>'),
-  search: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
-  pin: SVG('<path d="M9 4h6l-1 5 3 3H7l3-3-1-5zM12 12v8"/>'),
-  clock: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
-  plus: SVG('<path d="M12 5v14M5 12h14"/>'),
-  dots: SVG('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
-  art: SVG('<rect x="4" y="6" width="12" height="14" rx="2"/><path d="M8 6V4h12v12h-4"/>'),
-  sort: SVG('<path d="M8 5v14M8 5L5 8M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/>'),
-  doc: SVG('<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V6a2 2 0 012-2h8"/>'),
-  note: SVG('<path d="M5 6h14M5 12h9M5 18h6"/>'),
-  brain: SVG('<path d="M9 5a3 3 0 00-3 3 3 3 0 00-1 5 3 3 0 004 4 3 3 0 005 0 3 3 0 004-4 3 3 0 00-1-5 3 3 0 00-3-3 3 3 0 00-5 0zM12 5v14"/>'),
-  bolt: SVG('<path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/>'),
-  cloud: SVG('<path d="M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18H7z"/>'),
-  list: SVG('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
-  folder: SVG('<path d="M3.5 7.5a2 2 0 012-2H10l2 2.5h6.5a2 2 0 012 2v7.5a2 2 0 01-2 2h-13a2 2 0 01-2-2v-10z"/>'),
-};
+/* ikon: lihat icons.js (ic(), I) */
 const ago = ts => {
   const s = (Date.now() - ts) / 1000;
   return s < 60 ? 'baru saja' : s < 3600 ? Math.floor(s / 60) + ' menit yang lalu' : s < 86400 ? Math.floor(s / 3600) + ' jam yang lalu' : shortDate(ts);
@@ -58,7 +41,7 @@ function popMenu(anchor, items, opt = {}) {
   const draw = arr => list.replaceChildren(...arr.map(i => {
     if (i.sep) { const d = document.createElement('div'); d.className = 'msep'; return d; }
     const d = document.createElement('div'); d.className = 'mi' + (i.danger ? ' danger' : '');
-    d.innerHTML = `<span class="ic">${i.i || ''}</span><span class="mt">${esc(i.t)}</span>` + (i.k ? `<span class="k">${esc(i.k)}</span>` : '') + (i.c ? '<span class="ck">✓</span>' : '');
+    d.innerHTML = `<span class="ic">${i.i || ''}</span><span class="mt">${esc(i.t)}</span>` + (i.k ? `<span class="k">${esc(i.k)}</span>` : '') + (i.c ? '<span class="ck">' + ic('check', 16) + '</span>' : '');
     d.onclick = e => { e.stopPropagation(); closePop(); i.f?.(); }; return d;
   }));
   if (opt.search) {
@@ -89,12 +72,12 @@ function applyView() {
   const crumb = $('#crumb'); crumb.replaceChildren();
   if (view === 'project') {
     const p = projects.find(x => x.id === viewProj); if (!p) { go('projects'); return false; }
-    crumb.innerHTML = `<a id="crumbRoot">Proyek</a><span class="sl">/</span><button id="crumbName" class="ghost">${esc(p.name)} ▾</button>`;
+    crumb.innerHTML = `<a id="crumbRoot">Proyek</a><span class="sl">/</span><button id="crumbName" class="ghost">${esc(p.name)} ${ic('chevD', 12)}</button>`;
     $('#crumbRoot').onclick = () => go('projects'); $('#crumbName').onclick = e => projMenu(e.currentTarget, p);
     $('#hPin').style.color = p.pinned ? 'var(--accent)' : ''; $('#hPin').onclick = () => togglePin(p);
     $('#hSearch').onclick = showSearch;
   }
-  if (chatView && current?.messages.length) { crumb.innerHTML = `<button id="crumbChat" class="ghost">${esc(current.title)} ▾</button>`; $('#crumbChat').onclick = e => chatMenu(e.currentTarget); }
+  if (chatView && current?.messages.length) { crumb.innerHTML = `<button id="crumbChat" class="ghost">${esc(current.title)} ${ic('chevD', 12)}</button>`; $('#crumbChat').onclick = e => chatMenu(e.currentTarget); }
   if (chatView) { placeComposer(false); pg.hidden = true; $('#messages').hidden = false; $('#input').placeholder = COMPOSER_PH; return true; }
   $('#messages').hidden = true; $('#homeExtra').replaceChildren(); $('#main').classList.remove('home'); pg.hidden = false;
   renderPage(); return false;
@@ -110,11 +93,11 @@ function renderPage() {
 async function togglePin(p) { p.pinned = !p.pinned; await DB.put('projects', p); renderPage(); }
 function projMenu(anchor, p) {
   popMenu(anchor, [
-    { i: '✎', t: 'Ubah proyek', f: () => editProject(p) },
+    { i: ic('pencil'), t: 'Ubah proyek', f: () => editProject(p) },
     { i: I.pin, t: p.pinned ? 'Lepas sematan' : 'Sematkan', f: () => togglePin(p) },
-    { i: '▣', t: p.archived ? 'Pulihkan dari arsip' : 'Arsipkan', f: async () => { p.archived = !p.archived; if (p.archived) p.pinned = false; await DB.put('projects', p); if (view === 'project') go('projects'); else renderPage(); } },
+    { i: ic('archive'), t: p.archived ? 'Pulihkan dari arsip' : 'Arsipkan', f: async () => { p.archived = !p.archived; if (p.archived) p.pinned = false; await DB.put('projects', p); if (view === 'project') go('projects'); else renderPage(); } },
     { sep: 1 },
-    { i: '🗑', t: 'Hapus', danger: 1, f: () => { editing = p; $('#pDelete').click(); } },
+    { i: ic('trash'), t: 'Hapus', danger: 1, f: () => { editing = p; $('#pDelete').click(); } },
   ]);
 }
 
@@ -172,7 +155,7 @@ function pageArtifacts(pg) {
 
 function pageSkills(pg) {
   pg.innerHTML = `<div class="pg"><h1 class="ptitle">Skill</h1><div class="tabs" style="border:0"><span class="muted">Instruksi yang bisa dipakai ulang. Panggil dengan <b>/nama</b> di kotak pesan.</span><span class="spacer"></span><button class="ghost" id="kImp">Impor</button><button class="dark" id="kNew">Skill baru</button></div>
-    <div class="pgrid">${skills.map(k => `<div class="pcard" data-id="${k.id}"><div class="pic">${I.bolt}</div><div class="pt"><b>/${esc(slug(k.name))}${k.always ? ' ●' : ''}</b><span>${esc(k.description || k.instructions.slice(0, 60))}</span></div><button class="ghost use">Gunakan</button></div>`).join('')}</div>
+    <div class="pgrid">${skills.map(k => `<div class="pcard" data-id="${k.id}"><div class="pic">${I.bolt}</div><div class="pt"><b>/${esc(slug(k.name))}${k.always ? ' ' + ic('dot', 9) : ''}</b><span>${esc(k.description || k.instructions.slice(0, 60))}</span></div><button class="ghost use">Gunakan</button></div>`).join('')}</div>
     ${skills.length ? '' : '<div class="muted" style="padding:40px 0;text-align:center">Belum ada skill.</div>'}</div>`;
   $('#kNew').onclick = () => editSkill(null); $('#kImp').onclick = () => { editSkill(null); setTimeout(() => $('#kImport').click(), 50); };
   pg.querySelectorAll('.pcard').forEach(c => { const k = skills.find(x => x.id === c.dataset.id);
@@ -182,29 +165,29 @@ function pageSkills(pg) {
 /* ---------- Folder: menu di bawah kotak pesan ---------- */
 const recentFolders = () => JSON.parse(localStorage.getItem('om-folders') || '[]');
 function addRecentFolder(p) { const l = [p, ...recentFolders().filter(x => x !== p)].slice(0, 12); localStorage.setItem('om-folders', JSON.stringify(l)); }
-function updateFolderBtn() { const b = $('#folderDrop'); if (!b) return; const on = folderOn && rootPath; b.textContent = (on ? folderName() : 'Tambahkan folder') + ' ▾'; b.classList.toggle('on', !!on); b.title = on ? rootPath : 'Beri model akses ke satu folder'; }
+function updateFolderBtn() { const b = $('#folderDrop'); if (!b) return; const on = folderOn && rootPath; b.innerHTML = ic('folder', 16) + ' ' + esc(on ? folderName() : 'Tambahkan folder') + ' ' + ic('chevD', 12); b.classList.toggle('on', !!on); b.title = on ? rootPath : 'Beri model akses ke satu folder'; }
 async function chooseFolder(path) {
   try { await setFolder(path); if (current) current.folder = rootPath; const p = projects.find(x => x.id === current?.projectId); if (p) { p.folder = rootPath; await DB.put('projects', p); } persistIfReal(); }
   catch (e) { showBanner('Folder ditolak: ' + e.message); }
 }
 $('#folderDrop').onclick = e => {
   const items = [...recentFolders().map(f => ({ i: I.folder, t: f.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), c: folderOn && f === rootPath, f: () => chooseFolder(f) })), { sep: 1 }];
-  if (folderOn) items.push({ i: '⏻', t: 'Matikan akses folder', always: 1, f: () => { $('#folderBtn').click(); } });
+  if (folderOn) items.push({ i: ic('power'), t: 'Matikan akses folder', always: 1, f: () => { $('#folderBtn').click(); } });
   items.push({ i: I.plus, t: 'Tambahkan folder', always: 1, f: () => openBrowse() });
   popMenu(e.currentTarget, items, { search: 'Cari folder' });
 };
 
 /* ---------- Menu profil & pintasan ---------- */
 $('#openSettings').onclick = e => popMenu(e.currentTarget, [
-  { i: '⚙', t: 'Pengaturan', k: mac ? '⌘,' : 'Ctrl+,', f: () => openSettings('akun') },
-  { i: '◔', t: 'Penggunaan', f: () => openSettings('data') },
-  { i: '?', t: 'Bantuan', f: () => window.open('https://github.com/hudianaburhanudin/aplikasi/tree/claude/dazzling-ramanujan-40cjxr/ai-lokal#readme', '_blank', 'noopener') },
+  { i: ic('sliders'), t: 'Pengaturan', k: mac ? '⌘,' : 'Ctrl+,', f: () => openSettings('akun') },
+  { i: ic('chart'), t: 'Penggunaan', f: () => openSettings('data') },
+  { i: ic('help'), t: 'Bantuan', f: () => window.open('https://github.com/hudianaburhanudin/aplikasi/tree/claude/dazzling-ramanujan-40cjxr/ai-lokal#readme', '_blank', 'noopener') },
   { sep: 1 },
-  { i: '⇩', t: 'Ekspor semua data', f: exportAll },
-  { i: '⇧', t: 'Impor data', f: () => $('#importAll').click() },
-  { i: '◐', t: 'Ganti tema', f: () => $('#themeBtn').click() },
+  { i: ic('download'), t: 'Ekspor semua data', f: exportAll },
+  { i: ic('upload'), t: 'Impor data', f: () => $('#importAll').click() },
+  { i: ic('theme'), t: 'Ganti tema', f: () => $('#themeBtn').click() },
   { sep: 1 },
-  { i: 'ℹ', t: 'Tentang Open Mind', f: () => alert('Open Mind — asisten AI lokal di atas Ollama.\nData tersimpan hanya di browser komputer ini.') },
+  { i: ic('info'), t: 'Tentang Open Mind', f: () => alert('Open Mind — asisten AI lokal di atas Ollama.\nData tersimpan hanya di browser komputer ini.') },
 ], { up: true, header: settings.email || 'Akun lokal — data hanya di komputer ini' });
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); openSettings('akun'); } });
 $('#navProjects').onclick = () => go('projects'); $('#navArtifacts').onclick = () => go('artifacts');
@@ -306,18 +289,18 @@ function startScheduler() {
 
 /* ---------- Menu judul obrolan & pindah proyek ---------- */
 function moveMenu(anchor) {
-  popMenu(anchor, [{ i: '○', t: 'Tanpa proyek', c: !current.projectId, f: () => setChatProject('') },
+  popMenu(anchor, [{ i: ic('circle'), t: 'Tanpa proyek', c: !current.projectId, f: () => setChatProject('') },
     ...projects.filter(p => !p.archived).map(p => ({ i: I.stack, t: p.name, c: current.projectId === p.id, f: () => setChatProject(p.id) }))], { right: true });
 }
 async function setChatProject(id) { current.projectId = id; await ensureFolderFor(current); persistIfReal(); render(); }
 function chatMenu(anchor) {
   popMenu(anchor, [
-    { i: '✎', t: 'Ganti nama', f: async () => { const t = prompt('Ganti nama obrolan:', current.title); if (t?.trim()) { current.title = t.trim().slice(0, 80); current.titled = true; await persistIfReal(); render(); } } },
+    { i: ic('pencil'), t: 'Ganti nama', f: async () => { const t = prompt('Ganti nama obrolan:', current.title); if (t?.trim()) { current.title = t.trim().slice(0, 80); current.titled = true; await persistIfReal(); render(); } } },
     { i: I.pin, t: current.starred ? 'Lepas sematan' : 'Sematkan', f: async () => { current.starred = !current.starred; await persistIfReal(); render(); } },
     { i: I.stack, t: 'Pindahkan ke proyek…', f: () => setTimeout(() => moveMenu($('#crumbChat') || anchor), 0) },
-    { i: '⇩', t: 'Ekspor Markdown', f: () => $('#exportChat').click() },
+    { i: ic('download'), t: 'Ekspor Markdown', f: () => $('#exportChat').click() },
     { sep: 1 },
-    { i: '🗑', t: 'Hapus obrolan', danger: 1, f: async () => { if (!confirm('Hapus obrolan ini?')) return; await DB.del('chats', current.id); chats = chats.filter(c => c !== current); current = mkChat(); go('chat'); } },
+    { i: ic('trash'), t: 'Hapus obrolan', danger: 1, f: async () => { if (!confirm('Hapus obrolan ini?')) return; await DB.del('chats', current.id); chats = chats.filter(c => c !== current); current = mkChat(); go('chat'); } },
   ]);
 }
 
@@ -351,16 +334,16 @@ function renderPanel() {
   const sw = (id, on) => `<label class="sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i></label>`;
   el.innerHTML = `
     <div class="sp-sec"><h5>Lingkungan</h5>
-      <div class="sp-row" id="spModel">${I.cloud}<span class="t">${esc(settings.model || 'Belum ada model')}</span><button class="ghost icon" title="Pengaturan model">⚙</button></div>
-      <div class="sp-row" id="spProj">${I.stack}<span class="t">${proj ? esc(proj.name) : 'Tanpa proyek'}</span><button class="ghost icon" title="Pindahkan ke proyek">▾</button></div>
-      <div class="sp-row" id="spFolder">${I.folder}<span class="t">${hasF ? esc(rootPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/')) : 'Tambahkan folder'}</span><button class="ghost icon" title="${hasF ? 'Matikan akses folder' : 'Pilih folder'}">${hasF ? '✕' : '＋'}</button></div></div>
+      <div class="sp-row" id="spModel">${I.cloud}<span class="t">${esc(settings.model || 'Belum ada model')}</span><button class="ghost icon" title="Pengaturan model">${ic('sliders', 16)}</button></div>
+      <div class="sp-row" id="spProj">${I.stack}<span class="t">${proj ? esc(proj.name) : 'Tanpa proyek'}</span><button class="ghost icon" title="Pindahkan ke proyek">${ic('chevD', 16)}</button></div>
+      <div class="sp-row" id="spFolder">${I.folder}<span class="t">${hasF ? esc(rootPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/')) : 'Tambahkan folder'}</span><button class="ghost icon" title="${hasF ? 'Matikan akses folder' : 'Pilih folder'}">${ic(hasF ? 'x' : 'plus', 16)}</button></div></div>
     <div class="sp-sec"><div class="sp-line"><h5>Konteks</h5><span class="muted">${fmtK(tok)} / ${fmtK(settings.ctx)}</span></div><div class="meter ${pct > 85 ? 'hot' : ''}"><i style="width:${pct}%"></i></div></div>
-    <div class="sp-sec"><div class="sp-line link" id="spConnHead"><h5>Konektor ${connOpen ? '⌄' : '›'}</h5><span class="muted">${conn} aktif</span></div>
+    <div class="sp-sec"><div class="sp-line link" id="spConnHead"><h5>Konektor ${ic(connOpen ? 'chevD' : 'chevR', 12)}</h5><span class="muted">${conn} aktif</span></div>
       <div id="spConn" ${connOpen ? '' : 'hidden'}>
-        <div class="sp-row">🔎<span class="t">Riset web</span>${sw('spWeb', webOn)}</div>
+        <div class="sp-row">${I.globe}<span class="t">Riset web</span>${sw('spWeb', webOn)}</div>
         <div class="sp-row">${I.folder}<span class="t">Akses folder</span>${sw('spFold', !!hasF)}</div>
         <div class="sp-row">${I.brain}<span class="t">Memori</span>${sw('spMem', mem)}</div>
-        ${sk.map(k => `<div class="sp-row">${I.bolt}<span class="t">/${esc(slug(k.name))}</span><button class="ghost icon" data-sk="${k.id}" title="Nonaktifkan">✕</button></div>`).join('')}
+        ${sk.map(k => `<div class="sp-row">${I.bolt}<span class="t">/${esc(slug(k.name))}</span><button class="ghost icon" data-sk="${k.id}" title="Nonaktifkan">${ic('x', 14)}</button></div>`).join('')}
       </div></div>
     <div class="sp-sec"><h5>Output</h5>
       ${out.arts.map((a, i) => `<div class="sp-row link" data-art="${i}">${I.art}<span class="t">${esc(a.title)}</span></div>`).join('')}

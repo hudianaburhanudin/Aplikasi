@@ -273,3 +273,18 @@ dialog.big[open]{display:flex;flex-direction:column}
 }
 
 .docbox .codehead button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ikon SVG */
+.i{display:inline-block;vertical-align:-.2em;flex:none}
+button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{display:block;margin:auto}
+.navitem span{display:inline-flex;align-items:center;justify-content:center}
+.ghost.icon,.sendbtn,.stopbtn,.roundbtn{display:inline-flex;align-items:center;justify-content:center}
+.chip .i,.codehead button .i,.muted .i,.grp .i,.item .x .i{vertical-align:-.18em}
+.chip b{display:inline-flex;align-items:center;vertical-align:middle}
+.mi .ic{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.mi.danger .ic{color:inherit}
+.mi .ck{display:inline-flex}
+#mic.rec{color:#d92d20;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.item .x{display:inline-flex;align-items:center}
+.err .i,.sources .chip .i{margin-right:2px}

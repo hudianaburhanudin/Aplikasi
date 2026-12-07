@@ -68,10 +68,10 @@ function renderMD(text) {
     const m = part.match(/^```([^\n]*)\n([\s\S]*?)(?:```)?$/);
     if (!m || !part.startsWith('```')) return blocks(part);
     const lang = m[1].trim().toLowerCase().split(/\s/)[0], code = m[2].replace(/\n$/, '');
-    const dt = DOCS.norm(lang); if (dt) return `<div class="codebox docbox"><div class="codehead"><span>${DOCS.TYPES[dt].label} · .${dt}</span><span class="spacer"></span><button data-act="mkdoc" type="button" class="primary">⬇ Unduh .${dt}</button><button data-act="copy" type="button">Salin isi</button></div><pre><code>${esc(code)}</code></pre></div>`;
+    const dt = DOCS.norm(lang); if (dt) return `<div class="codebox docbox"><div class="codehead"><span>${DOCS.TYPES[dt].label} · .${dt}</span><span class="spacer"></span><button data-act="mkdoc" type="button" class="primary">${ic('download', 15)} Unduh .${dt}</button><button data-act="copy" type="button">Salin isi</button></div><pre><code>${esc(code)}</code></pre></div>`;
     const runnable = ['js', 'javascript'].includes(lang);
     const previewable = ['html', 'svg', 'xml'].includes(lang) && /<(html|svg|body|div|canvas|script)/i.test(code);
-    return `<div class="codebox"><div class="codehead"><span>${esc(lang || 'teks')}</span><span class="spacer"></span>${previewable ? '<button data-act="preview" type="button">▶ Pratinjau</button>' : ''}${runnable ? '<button data-act="run" type="button">▶ Jalankan</button>' : ''}<button data-act="copy" type="button">Salin</button></div><pre><code>${esc(code)}</code></pre></div>`;
+    return `<div class="codebox"><div class="codehead"><span>${esc(lang || 'teks')}</span><span class="spacer"></span>${previewable ? '<button data-act="preview" type="button">' + ic('play', 13) + ' Pratinjau</button>' : ''}${runnable ? '<button data-act="run" type="button">' + ic('play', 13) + ' Jalankan</button>' : ''}<button data-act="copy" type="button">Salin</button></div><pre><code>${esc(code)}</code></pre></div>`;
   }).join('');
 }
 
@@ -79,9 +79,9 @@ function renderMD(text) {
 function runJS(box) {
   const code = box.querySelector('pre').textContent;
   box.querySelector('.runout')?.remove();
-  const out = document.createElement('pre'); out.className = 'runout'; out.textContent = '⏳ menjalankan…\n'; box.append(out);
+  const out = document.createElement('pre'); out.className = 'runout'; out.textContent = 'Menjalankan…\n'; box.append(out);
   const fr = document.createElement('iframe'); fr.sandbox = 'allow-scripts'; fr.style.display = 'none';
-  let first = true; const add = (t, c) => { if (first) { out.textContent = ''; first = false; } out.textContent += (c === 'err' ? '✗ ' : '') + t + '\n'; };
+  let first = true; const add = (t, c) => { if (first) { out.textContent = ''; first = false; } out.textContent += (c === 'err' ? 'Galat: ' : '') + t + '\n'; };
   const onMsg = e => { if (e.source !== fr.contentWindow) return; add(e.data.text, e.data.k); if (e.data.k === 'done') cleanup(); };
   const cleanup = () => { clearTimeout(tm); window.removeEventListener('message', onMsg); fr.remove(); if (first) out.textContent = '(selesai, tanpa keluaran)'; };
   const tm = setTimeout(() => { add('Waktu habis (10 dtk)', 'err'); cleanup(); }, 10000);
@@ -113,7 +113,7 @@ function renderSidebar() {
   const dot = () => '<span class="dot"></span>';
   const item = (c, nested) => {
     const d = document.createElement('div'); d.className = 'item' + (nested ? ' nested' : '') + (c === current && view === 'chat' ? ' active' : '');
-    d.innerHTML = `<span class="t">${esc(c.title)}</span>${c.unread ? dot() : ''}<button class="x star" title="${c.starred ? 'Lepas sematan' : 'Sematkan'}">${c.starred ? '★' : '☆'}</button><button class="x del" title="Hapus">✕</button>`;
+    d.innerHTML = `<span class="t">${esc(c.title)}</span>${c.unread ? dot() : ''}<button class="x star" title="${c.starred ? 'Lepas sematan' : 'Sematkan'}">${ic(c.starred ? 'starFill' : 'star', 15)}</button><button class="x del" title="Hapus">${ic('x', 14)}</button>`;
     d.querySelector('.star').onclick = async e => { e.stopPropagation(); c.starred = !c.starred; await DB.put('chats', c); renderSidebar(); };
     d.ondblclick = async () => { const t = prompt('Ganti nama obrolan:', c.title); if (t?.trim()) { c.title = t.trim().slice(0, 80); c.titled = true; await DB.put('chats', c); renderSidebar(); } };
     d.onclick = async e => {
@@ -126,7 +126,7 @@ function renderSidebar() {
   const pinnedChats = chats.filter(c => c.starred && match(c)).sort(byUpd);
   if (pinnedProj.length || pinnedChats.length) {
     const folded = localStorage.getItem('om-fold') === '1';
-    const h = document.createElement('div'); h.className = 'grp fold'; h.textContent = 'Disematkan' + (folded ? ' ▸' : ' ▾');
+    const h = document.createElement('div'); h.className = 'grp fold'; h.innerHTML = 'Disematkan ' + ic(folded ? 'chevR' : 'chevD', 12);
     h.onclick = () => { localStorage.setItem('om-fold', folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
     if (!folded) {
       for (const p of pinnedProj) {
@@ -148,7 +148,7 @@ function renderSidebar() {
   for (const p of projects.filter(p => !p.archived && !p.pinned).sort((a, b) => projUpdated(b) - projUpdated(a))) {
     const items = chats.filter(c => c.projectId === p.id && !c.starred && match(c)).sort(byUpd); if (!items.length) continue;
     const key = 'om-fold-' + p.id, folded = localStorage.getItem(key) === '1';
-    const h = document.createElement('div'); h.className = 'grp fold'; h.textContent = p.name + (folded ? ' ▸' : ' ▾');
+    const h = document.createElement('div'); h.className = 'grp fold'; h.innerHTML = esc(p.name) + ' ' + ic(folded ? 'chevR' : 'chevD', 12);
     h.onclick = () => { localStorage.setItem(key, folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
     if (!folded) nodes.push(...items.map(c => item(c)));
   }
@@ -167,19 +167,19 @@ function msgEl(m, i) {
   let h = '';
   if (m.role === 'user') {
     if (m.images?.length) h += '<div class="thumbs">' + m.images.map(s => `<img src="${s}">`).join('') + '</div>';
-    if (m.files?.length) h += m.files.map(f => `<span class="chip">📄 ${esc(f.name)}</span>`).join('');
+    if (m.files?.length) h += m.files.map(f => `<span class="chip">${ic('doc', 14)} ${esc(f.name)}</span>`).join('');
     h += `<div class="bubble">${esc(m.content)}</div><div class="acts"><button data-act="edit">Ubah</button><button data-act="copymsg">Salin</button><button data-act="mkskill">Jadikan skill</button></div>`;
   } else {
     const streaming = busy && last;
-    if (m.steps?.length) h += `<details class="think"${streaming ? ' open' : ''}><summary>📁 ${m.steps.length} langkah di folder</summary><div>${m.steps.map(t => `${t.ok ? '✓' : '✗'} ${esc(t.name)}(${esc(t.label)}) — ${esc(t.note || '')}`).join('\n')}</div></details>`;
+    if (m.steps?.length) h += `<details class="think"${streaming ? ' open' : ''}><summary>${ic('folder', 14)} ${m.steps.length} langkah di folder</summary><div>${m.steps.map(t => `${t.ok ? ic('check', 13) : ic('x', 13)} ${esc(t.name)}(${esc(t.label)}) — ${esc(t.note || '')}`).join('\n')}</div></details>`;
     if (m.thinking) h += `<details class="think"${streaming && !m.content ? ' open' : ''}><summary>Proses berpikir</summary><div>${esc(m.thinking)}</div></details>`;
-    if (m.status) h += `<div class="muted">⏳ ${esc(m.status)}</div>`;
+    if (m.status) h += `<div class="muted">${ic('clock', 14)} ${esc(m.status)}</div>`;
     h += `<div class="bubble md${streaming ? ' cursor' : ''}">${renderMD(m.content)}</div>`;
-    if (m.docs?.length) h += '<div class="sources">' + [...new Map(m.docs.map(d => [d.f, d])).values()].map(d => `<span class="chip" title="${esc(d.t)}">📄 ${esc(d.f)}</span>`).join('') + '</div>';
+    if (m.docs?.length) h += '<div class="sources">' + [...new Map(m.docs.map(d => [d.f, d])).values()].map(d => `<span class="chip" title="${esc(d.t)}">${ic('doc', 14)} ${esc(d.f)}</span>`).join('') + '</div>';
     if (m.sources?.length) h += '<div class="sources">' + m.sources.filter(s => /^https?:\/\//.test(s.url)).map((s, i) => `<a class="chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title)}">[${i + 1}] ${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</a>`).join('') + '</div>';
-    if (m.saved?.length) h += '<div class="sources">' + m.saved.map(s => s.err ? `<span class="chip" title="${esc(s.err)}">⚠ ${esc(s.name)}: gagal disimpan</span>` : `<span class="chip" title="${esc(s.where)}">💾 Disimpan di folder: ${esc(s.name)}</span>`).join('') + '</div>';
-    if (m.error) h += `<div class="err">⚠ ${esc(m.error)}</div>`;
-    if (!streaming) h += `<div class="acts"><button data-act="copymsg">Salin</button>${last ? '<button data-act="regen">↻ Ulangi</button>' : ''}<span class="muted" style="padding:2px 8px">${esc(m.model || '')}</span></div>`;
+    if (m.saved?.length) h += '<div class="sources">' + m.saved.map(s => s.err ? `<span class="chip" title="${esc(s.err)}">${ic('alert', 14)} ${esc(s.name)}: gagal disimpan</span>` : `<span class="chip" title="${esc(s.where)}">${ic('save', 14)} Disimpan di folder: ${esc(s.name)}</span>`).join('') + '</div>';
+    if (m.error) h += `<div class="err">${ic('alert', 14)} ${esc(m.error)}</div>`;
+    if (!streaming) h += `<div class="acts"><button data-act="copymsg">Salin</button>${last ? '<button data-act="regen">' + ic('refresh', 14) + ' Ulangi</button>' : ''}<span class="muted" style="padding:2px 8px">${esc(m.model || '')}</span></div>`;
   }
   el.innerHTML = h; return el;
 }
@@ -224,11 +224,11 @@ function renderLast() {
 $('#messages').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act, msgNode = b.closest('.msg'), i = msgNode ? +msgNode.dataset.i : -1;
-  if (act === 'copy') { await navigator.clipboard.writeText(b.closest('.codebox').querySelector('pre').textContent); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
-  else if (act === 'mkdoc') { const box = b.closest('.codebox'); try { const idx = [...msgNode.querySelectorAll('.docbox')].indexOf(box), f = docFences(current.messages[i].content)[idx], d = DOCS.build(f.lang, f.info, f.code); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.bytes], { type: d.mime })); a.download = d.name; a.click(); b.textContent = '✓ ' + d.name; setTimeout(() => b.textContent = '⬇ Unduh .' + d.type, 2500); } catch (err) { showBanner('⚠ Gagal membuat dokumen: ' + err.message); } }
+  if (act === 'copy') { await navigator.clipboard.writeText(b.closest('.codebox').querySelector('pre').textContent); b.textContent = 'Tersalin'; setTimeout(() => b.textContent = 'Salin', 1200); }
+  else if (act === 'mkdoc') { const box = b.closest('.codebox'); try { const idx = [...msgNode.querySelectorAll('.docbox')].indexOf(box), f = docFences(current.messages[i].content)[idx], d = DOCS.build(f.lang, f.info, f.code); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.bytes], { type: d.mime })); a.download = d.name; a.click(); b.textContent = 'Diunduh'; setTimeout(() => b.innerHTML = ic('download', 15) + ' Unduh .' + d.type, 2500); } catch (err) { showBanner('Gagal membuat dokumen: ' + err.message); } }
   else if (act === 'run') runJS(b.closest('.codebox'));
   else if (act === 'preview') openArtifact(b.closest('.codebox').querySelector('pre').textContent);
-  else if (act === 'copymsg') { await navigator.clipboard.writeText(current.messages[i].content); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
+  else if (act === 'copymsg') { await navigator.clipboard.writeText(current.messages[i].content); b.textContent = 'Tersalin'; setTimeout(() => b.textContent = 'Salin', 1200); }
   else if (act === 'regen' && !busy) { current.messages.pop(); generate(); }
   else if (act === 'mkskill') editSkill(null, { instructions: current.messages[i].content });
   else if (act === 'edit' && !busy) startEdit(msgNode, i);
@@ -315,7 +315,7 @@ function buildMessages(extra = '', rag = '') {
 
 async function send(text) {
   if (busy || !text.trim() && !pending.images.length && !pending.files.length) return;
-  if (!settings.model) return showBanner('Belum ada model. Buka Pengaturan → Unduh model (mis. qwen3:8b).');
+  if (!settings.model) return showBanner('Belum ada model. Buka Pengaturan, lalu Unduh model (mis. qwen3:8b).');
   if (!current) newChat();
   if (view !== 'chat') go('chat');
   await ensureFolderFor(current);
@@ -365,7 +365,7 @@ async function generate() {
         method: 'POST', signal: abortCtl.signal,
         body: JSON.stringify({ model: settings.model, messages: work, stream: true, ...(useTools ? { tools: TOOLS } : {}), ...(thinkOn ? { think: true } : {}), options: { temperature: settings.temp, num_ctx: settings.ctx } }),
       });
-      if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} if (/think/i.test(t)) t += ' — model ini tidak mendukung mode berpikir; matikan tombol 🧠 atau pakai qwen3/deepseek-r1.'; throw new Error(/tool/i.test(t) ? t + ' — pilih model yang mendukung tool (mis. qwen3, llama3.1+, mistral-nemo) untuk akses folder.' : t); }
+      if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} if (/think/i.test(t)) t += ' — model ini tidak mendukung mode berpikir; matikan tombol Berpikir atau pakai qwen3/deepseek-r1.'; throw new Error(/tool/i.test(t) ? t + ' — pilih model yang mendukung tool (mis. qwen3, llama3.1+, mistral-nemo) untuk akses folder.' : t); }
       const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', iterText = '', calls = [], started = false;
       for (;;) {
         const { done, value } = await reader.read(); if (done) break;
@@ -447,8 +447,8 @@ async function shrinkImage(f) { // perkecil agar ringan untuk model visi
 }
 function renderAttachments() {
   const box = $('#attachments'); box.replaceChildren();
-  pending.images.forEach((x, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `🖼 ${esc(x.name)} <b>✕</b>`; s.querySelector('b').onclick = () => { pending.images.splice(i, 1); renderAttachments(); }; box.append(s); });
-  pending.files.forEach((x, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `📄 ${esc(x.name)} <b>✕</b>`; s.querySelector('b').onclick = () => { pending.files.splice(i, 1); renderAttachments(); }; box.append(s); });
+  pending.images.forEach((x, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `${ic('image', 14)} ${esc(x.name)} <b>${ic('x', 12)}</b>`; s.querySelector('b').onclick = () => { pending.images.splice(i, 1); renderAttachments(); }; box.append(s); });
+  pending.files.forEach((x, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `${ic('doc', 14)} ${esc(x.name)} <b>${ic('x', 12)}</b>`; s.querySelector('b').onclick = () => { pending.files.splice(i, 1); renderAttachments(); }; box.append(s); });
 }
 $('#attach').onclick = () => $('#file').click();
 $('#file').onchange = async e => { await addFiles(e.target.files, pending); e.target.value = ''; renderAttachments(); };
@@ -457,7 +457,7 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', async e => { e.preventDefault(); await addFiles(e.dataTransfer.files, pending); renderAttachments(); });
 
 /* ---------- Menu + dan chip fitur ---------- */
-const FEAT_ICON = { web: '🔎', think: '🧠', folder: '📁' };
+const FEAT_ICON = { web: ic('globe', 14), think: ic('brain', 14), folder: ic('folder', 14) };
 function featState() { return { web: webOn, think: thinkOn, folder: typeof folderOn !== 'undefined' && folderOn }; }
 function renderFeat() {
   try {
@@ -465,7 +465,7 @@ function renderFeat() {
     const lab = { web: 'Riset', think: 'Berpikir', folder: typeof folderName === 'function' && rootPath ? folderName() : 'Folder' };
     const btn = { web: '#web', think: '#thinkBtn', folder: '#folderBtn' };
     for (const k of ['web', 'think', 'folder']) if (st[k]) {
-      const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `${FEAT_ICON[k]} ${esc(lab[k])} <b>✕</b>`; c.title = 'Klik untuk mematikan';
+      const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `${FEAT_ICON[k]} ${esc(lab[k])} <b>${ic('x', 12)}</b>`; c.title = 'Klik untuk mematikan';
       c.onclick = () => $(btn[k]).click(); box.append(c);
     }
     if (!$('#plusMenu').hidden) drawPlus();
@@ -475,18 +475,18 @@ function renderFeat() {
 function drawPlus() {
   const st = featState(), menu = $('#plusMenu'), mac = /Mac/i.test(navigator.platform);
   const rows = [
-    { i: '📎', t: 'Unggah atau tambahkan file', k: mac ? '⌘U' : 'Ctrl+U', f: () => $('#attach').click(), close: 1 },
-    { i: '📁', t: 'Folder kerja', c: st.folder, f: () => $('#folderBtn').click(), close: !rootPath },
-    { i: '⚡', t: 'Skill', f: () => { $('#input').value = '/'; $('#input').focus(); updateSlash(); }, close: 1 },
+    { i: ic('clip'), t: 'Unggah atau tambahkan file', k: mac ? '⌘U' : 'Ctrl+U', f: () => $('#attach').click(), close: 1 },
+    { i: ic('folder'), t: 'Folder kerja', c: st.folder, f: () => $('#folderBtn').click(), close: !rootPath },
+    { i: ic('bolt'), t: 'Skill', f: () => { $('#input').value = '/'; $('#input').focus(); updateSlash(); }, close: 1 },
     { sep: 1 },
-    { i: '🔎', t: 'Riset (cari di web)', c: st.web, f: () => $('#web').click() },
-    { i: '🧠', t: 'Berpikir', c: st.think, f: () => $('#thinkBtn').click() },
-    { i: '💭', t: 'Memori', c: settings.memory !== false, f: () => { settings.memory = settings.memory === false; saveSettings(); drawPlus(); } },
+    { i: ic('globe'), t: 'Riset (cari di web)', c: st.web, f: () => $('#web').click() },
+    { i: ic('brain'), t: 'Berpikir', c: st.think, f: () => $('#thinkBtn').click() },
+    { i: ic('memory'), t: 'Memori', c: settings.memory !== false, f: () => { settings.memory = settings.memory === false; saveSettings(); drawPlus(); } },
   ];
   menu.replaceChildren(...rows.map(r => {
     if (r.sep) { const d = document.createElement('div'); d.className = 'msep'; return d; }
     const d = document.createElement('div'); d.className = 'mi';
-    d.innerHTML = `<span class="ic">${r.i}</span><span>${esc(r.t)}</span>` + (r.k ? `<span class="k">${r.k}</span>` : '') + (r.c ? '<span class="ck">✓</span>' : '');
+    d.innerHTML = `<span class="ic">${r.i}</span><span>${esc(r.t)}</span>` + (r.k ? `<span class="k">${r.k}</span>` : '') + (r.c ? '<span class="ck">' + ic('check', 16) + '</span>' : '');
     d.onclick = () => { r.f(); if (r.close) menu.hidden = true; setTimeout(renderFeat, 0); }; return d;
   }));
 }
@@ -532,7 +532,7 @@ if (!SR) $('#mic').hidden = true; else {
     if (rec) { rec.stop(); return; }
     rec = new SR(); rec.lang = 'id-ID'; rec.interimResults = false;
     rec.onresult = e => { input.value += (input.value ? ' ' : '') + e.results[0][0].transcript; input.dispatchEvent(new Event('input')); };
-    rec.onend = () => { rec = null; $('#mic').textContent = '🎤'; }; rec.start(); $('#mic').textContent = '⏺';
+    rec.onend = () => { rec = null; $('#mic').innerHTML = ic('mic'); $('#mic').classList.remove('rec'); }; rec.start(); $('#mic').innerHTML = ic('record'); $('#mic').classList.add('rec');
   };
 }
 
@@ -546,7 +546,7 @@ async function loadModels() {
     sel.innerHTML = names.length ? names.map(n => `<option>${esc(n)}</option>`).join('') : '<option value="">(belum ada model)</option>';
     if (!names.includes(settings.model)) settings.model = names[0] || '';
     sel.value = settings.model; saveSettings();
-    showBanner(names.length ? '' : 'Ollama terhubung, tetapi belum ada model. Buka Pengaturan → Unduh model, mis. “qwen3:8b”.');
+    showBanner(names.length ? '' : 'Ollama terhubung, tetapi belum ada model. Buka Pengaturan, lalu Unduh model, mis. “qwen3:8b”.');
   } catch (e) { sel.innerHTML = '<option value="">(Ollama tidak terhubung)</option>'; showBanner('Tidak bisa terhubung ke Ollama. Install dari ollama.com lalu jalankan “ollama serve”. ' + e.message); }
 }
 $('#styleSel').value = settings.style;
@@ -599,7 +599,7 @@ $('#pullBtn').onclick = async () => {
         st.textContent = j.status + (j.total ? ` ${Math.round(j.completed / j.total * 100)}%` : '');
       }
     }
-    st.textContent = `✓ ${name} siap dipakai`; settings.model = name; await loadModels();
+    st.textContent = `${name} siap dipakai`; settings.model = name; await loadModels();
   } catch (e) { st.textContent = 'Gagal: ' + e.message; }
   $('#pullBtn').disabled = false;
 };
@@ -616,7 +616,7 @@ async function fsCall(url, body) {
 const folderName = () => rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPath;
 function syncFolder() {
   const b = $('#folderBtn'); b.style.background = folderOn ? 'var(--accent)' : ''; b.style.color = folderOn ? '#fff' : '';
-  b.textContent = folderOn ? `📁 ${folderName()}` : '📁 Folder'; b.title = folderOn ? `Akses folder AKTIF: ${rootPath}` : 'Beri model akses ke satu folder';
+  b.textContent = folderOn ? folderName() : 'Folder'; b.title = folderOn ? `Akses folder AKTIF: ${rootPath}` : 'Beri model akses ke satu folder';
   $('#rootInfo').textContent = rootPath ? 'Folder kerja: ' + rootPath : 'Belum ada folder kerja.'; renderFeat(); if (typeof updateFolderBtn === 'function') updateFolderBtn();
 }
 async function setFolder(p) {
@@ -630,8 +630,8 @@ $('#folderBtn').onclick = () => {
 $('#pickFolder').onclick = () => openBrowse();
 $('#testFolder').onclick = async () => {
   const o = $('#testOut'); o.textContent = 'Menguji…';
-  try { if (!rootPath) throw new Error('Belum ada folder kerja. Pilih atau ketik path-nya dulu.'); const j = await fsCall('/fs/tool', { name: 'list_files', args: { path: '.' }, root: rootPath }); o.textContent = '✓ Berhasil. ' + j.result.split('\n').slice(0, 6).join(' · '); }
-  catch (e) { o.textContent = '✗ ' + e.message; }
+  try { if (!rootPath) throw new Error('Belum ada folder kerja. Pilih atau ketik path-nya dulu.'); const j = await fsCall('/fs/tool', { name: 'list_files', args: { path: '.' }, root: rootPath }); o.textContent = 'Berhasil. ' + j.result.split('\n').slice(0, 6).join(' · '); }
+  catch (e) { o.textContent = 'Gagal: ' + e.message; }
 };
 $('#setRootBtn').onclick = async () => { const v = $('#rootInput').value.trim(); if (!v) return; try { await setFolder(v); $('#rootInput').value = ''; $('#rootErr').textContent = ''; } catch (e) { $('#rootErr').textContent = e.message; } };
 const bd = $('#browseDlg'); let browsePath = '';
@@ -639,7 +639,7 @@ async function openBrowse(p = '') {
   try {
     const j = await fsCall('/fs/browse?path=' + encodeURIComponent(p)); browsePath = j.path;
     $('#bPath').textContent = j.path; $('#bErr').textContent = '';
-    const row = (label, target) => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<span>${label.startsWith('..') ? '↩' : '📁'}</span><span class="t">${esc(label)}</span>`; d.onclick = () => openBrowse(target); return d; };
+    const row = (label, target) => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<span>${label.startsWith('..') ? ic('back', 16) : ic('folder', 16)}</span><span class="t">${esc(label)}</span>`; d.onclick = () => openBrowse(target); return d; };
     $('#bList').replaceChildren(...(j.parent ? [row('.. (naik)', j.parent)] : []), ...j.dirs.map(n => row(n, j.path + (j.path.endsWith('/') || j.path.endsWith('\\') ? '' : (j.path.includes('\\') ? '\\' : '/')) + n)));
     if (!bd.open) bd.showModal();
   } catch (e) { showBanner('Akses folder tidak tersedia: ' + e.message); }
@@ -682,7 +682,7 @@ function renderSkills() { if (view === 'skills') renderPage(); }
 function renderSkillChips() {
   const box = $('#activeSkills'); box.replaceChildren();
   (current?.skills || []).map(id => skills.find(k => k.id === id)).filter(Boolean).forEach(k => {
-    const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `⚡ ${esc(k.name)} <b title="Nonaktifkan di obrolan ini">✕</b>`;
+    const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `${ic('bolt', 14)} ${esc(k.name)} <b title="Nonaktifkan di obrolan ini">${ic('x', 12)}</b>`;
     s.querySelector('b').onclick = () => { current.skills = current.skills.filter(x => x !== k.id); renderSkillChips(); persistIfReal(); }; box.append(s);
   });
 }
@@ -740,7 +740,7 @@ function editProject(p) {
   $('#pName').value = editing.name; $('#pInstr').value = editing.instructions; $('#pDelete').hidden = !p; drawPFiles(); pd.showModal();
 }
 function drawPFiles() {
-  $('#pFileList').replaceChildren(...draftFiles.map((f, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `📄 ${esc(f.name)} <b>✕</b>`; s.querySelector('b').onclick = () => { draftFiles.splice(i, 1); drawPFiles(); }; return s; }));
+  $('#pFileList').replaceChildren(...draftFiles.map((f, i) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `${ic('doc', 14)} ${esc(f.name)} <b>${ic('x', 12)}</b>`; s.querySelector('b').onclick = () => { draftFiles.splice(i, 1); drawPFiles(); }; return s; }));
 }
 $('#pFiles').onchange = async e => { const t = { files: draftFiles }; await addFiles([...e.target.files].filter(f => !f.type.startsWith('image/')), t); e.target.value = ''; drawPFiles(); };
 $('#pSave').onclick = async () => {
@@ -770,7 +770,7 @@ window.addEventListener('load', async () => {
   [chats, projects, skills, schedules] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills'), DB.all('schedules')]);
   if (rootPath) { try { await fsCall('/fs/root', { path: rootPath }); } catch { rootPath = ''; folderOn = false; localStorage.removeItem('ai-lokal-root'); } }
   syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
-  fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner('⚠ ' + OLD_SERVER_MSG));
+  fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner(OLD_SERVER_MSG));
 });
 
 /* ---------- Dokumen (Word/Excel/PowerPoint/PDF) ---------- */
