@@ -248,6 +248,65 @@ const DOCS = (() => {
     const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 255; return out;
   }
 
+
+  /* ---------- Kitab: Arab berharakat + terjemah per alinea (Word B5) ---------- */
+  function kitab(items, meta = {}) {
+    const AR = sz => `<w:rFonts w:ascii="Amiri" w:hAnsi="Amiri" w:eastAsia="Amiri" w:cs="Amiri"/><w:b/><w:bCs/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/><w:lang w:bidi="ar-SA"/>`;
+    const ARN = sz => `<w:rFonts w:ascii="Amiri" w:hAnsi="Amiri" w:eastAsia="Amiri" w:cs="Amiri"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/><w:lang w:bidi="ar-SA"/>`;
+    const GE = (sz, extra = '') => `<w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:cs="Georgia"/>${extra}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
+    const arP = (t, { sz = 24, style, jc = 'both', before = 0, after = 100, line = 384, pb = false, bold = true } = {}) =>
+      `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${pb ? '<w:pageBreakBefore/>' : ''}<w:bidi/><w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr><w:r><w:rPr>${bold ? AR(sz) : ARN(sz)}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r></w:p>`;
+    const idP = (t, { bi = false, jc = 'both', after = 200, sz = 20 } = {}) => t ? `<w:p><w:pPr><w:spacing w:before="0" w:after="${after}" w:line="300" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr><w:r><w:rPr>${GE(sz, bi ? '<w:b/><w:i/>' : '')}<w:lang w:val="id-ID"/></w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r></w:p>` : '';
+    let body = '';
+    if (meta.title || meta.titleId) {
+      body += '<w:p><w:pPr><w:spacing w:before="3400" w:after="0"/></w:pPr></w:p>';
+      if (meta.title) body += arP(meta.title, { sz: 44, jc: 'center', after: 300, line: 360 });
+      if (meta.titleId) body += idP(meta.titleId, { bi: true, jc: 'center', after: 200, sz: 28 });
+      body += idP(meta.note || 'Teks Arab berharakat dan terjemah Indonesia per alinea', { jc: 'center', after: 0, sz: 20 });
+    }
+    let first = !(meta.title || meta.titleId);
+    for (const it of items) {
+      const ar = clean(it.ar || it.src || ''), idn = clean(it.idn || '');
+      if (!ar.trim() && !idn.trim()) continue;
+      if (it.k === 'h1') { body += arP(ar, { sz: 32, style: 'Heading1', jc: 'center', pb: !first || !!(meta.title || meta.titleId), before: 0, after: 120, line: 360 }) + idP(idn, { bi: true, jc: 'center', after: 280 }); }
+      else if (it.k === 'h2') { body += arP(ar, { sz: 26, style: 'Heading2', jc: 'center', before: 200, after: 80, line: 360 }) + idP(idn, { bi: true, jc: 'center', after: 220 }); }
+      else if (it.k === 'fn') { body += arP(ar, { sz: 18, bold: false, line: 312, after: 60 }); }
+      else { body += arP(ar, { sz: 24, after: 80 }) + idP(idn); }
+      first = false;
+    }
+    if (!body) body = '<w:p/>';
+    const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="9979" w:h="14173"/><w:pgMar w:top="1134" w:right="1021" w:bottom="1134" w:left="1247" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + REL + '"';
+    const doc = `${XML}<w:document ${W}><w:body>${body}${sect}</w:body></w:document>`;
+    const hs = (n, sz) => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+    const styles = `${XML}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr>${GE(20)}<w:lang w:val="id-ID" w:bidi="ar-SA"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs(1, 32)}${hs(2, 26)}</w:styles>`;
+    const settings = `${XML}<w:settings ${W}><w:mirrorMargins/><w:defaultTabStop w:val="720"/></w:settings>`;
+    const footer = `${XML}<w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr>${GE(18)}</w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${GE(18)}</w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr>${GE(18)}</w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${GE(18)}</w:rPr><w:t>1</w:t></w:r><w:r><w:rPr>${GE(18)}</w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+    const ov = (p, t) => `<Override PartName="${p}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${t}+xml"/>`;
+    return zip([
+      ['[Content_Types].xml', `${XML}<Types xmlns="${CT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${ov('/word/document.xml', 'document.main')}${ov('/word/styles.xml', 'styles')}${ov('/word/settings.xml', 'settings')}${ov('/word/footer1.xml', 'footer')}</Types>`],
+      ['_rels/.rels', `${XML}<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`],
+      ['word/_rels/document.xml.rels', `${XML}<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${REL}/settings" Target="settings.xml"/><Relationship Id="rId3" Type="${REL}/footer" Target="footer1.xml"/></Relationships>`],
+      ['word/document.xml', doc], ['word/styles.xml', styles], ['word/settings.xml', settings], ['word/footer1.xml', footer],
+    ]);
+  }
+  /* Baca berkas ZIP (docx) di browser: kembalikan peta nama → teks XML. Memakai DecompressionStream bawaan browser. */
+  async function unzipText(buf, wanted) {
+    const u = new Uint8Array(buf), dv = new DataView(buf), out = {};
+    let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('Bukan berkas ZIP/DOCX yang valid');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    for (let i = 0; i < n; i++) {
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + xlen + clen;
+      if (!wanted.includes(name)) continue;
+      const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), raw = u.subarray(ds, ds + csize);
+      if (method === 0) out[name] = new TextDecoder().decode(raw);
+      else if (method === 8) { const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')); out[name] = await new Response(s).text(); }
+    }
+    return out;
+  }
+
   const TYPES = {
     docx: { fn: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', label: 'Word' },
     xlsx: { fn: xlsx, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', label: 'Excel' },
@@ -265,5 +324,5 @@ const DOCS = (() => {
     return { type, name: name + '.' + type, bytes: TYPES[type].fn(text), mime: TYPES[type].mime };
   }
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-  return { build, norm, TYPES, b64, parseMd };
+  return { build, norm, TYPES, b64, parseMd, kitab, unzipText, zip };
 })();

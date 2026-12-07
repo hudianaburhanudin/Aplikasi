@@ -295,3 +295,25 @@ button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{displa
 @media(max-width:760px){.instant span{display:none}.instant{padding:8px}}
 #folderDrop.off{opacity:.65}
 .grp.proj-head{margin-top:14px}
+
+/* Terjemah Kitab */
+.kt .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:760px){.kt .row2{grid-template-columns:1fr}}
+.kt .col{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.kt input,.kt select,.kt textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.kt textarea{resize:vertical;width:100%;box-sizing:border-box}
+#trSrc,.kar,#eTitle,#trTitle{font-family:'Amiri','Scheherazade New','Geeza Pro','Noto Naskh Arabic',serif;font-size:21px;line-height:1.9}
+.kt code{background:var(--hover);padding:1px 5px;border-radius:5px}
+.ktbar{display:flex;align-items:center;gap:12px}.ktbar .meter{flex:1}
+.kttop{display:flex;align-items:center;margin-bottom:6px}
+.ktcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}
+.ktcard.run{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.ktcard.err{border-color:#b3261e}
+.kth{display:flex;align-items:center;gap:8px;margin-bottom:6px}.kth select{padding:3px 8px;font-size:13px}
+.ktn{background:var(--hover);border-radius:8px;padding:1px 8px;font-size:13px;color:var(--muted)}
+.kar{border:0!important;background:transparent!important;padding:4px 2px!important;overflow:hidden}
+.kid{border:0!important;border-top:1px dashed var(--line)!important;border-radius:0!important;background:transparent!important;font-family:Georgia,serif;font-size:15.5px;line-height:1.6;padding:8px 2px!important;overflow:hidden}
+.klive{white-space:pre-wrap;line-height:1.7;color:var(--muted);padding:6px 2px;max-height:240px;overflow:auto}
+.knote{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:#9a5b00;margin-top:4px}
+.ktnotes{border:1px solid var(--line);border-left:3px solid #d97706;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.ktnotes pre{white-space:pre-wrap;font-size:13px;line-height:1.55;margin:6px 0}

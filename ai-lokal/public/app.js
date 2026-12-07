@@ -6,8 +6,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DB = (() => {
   let db;
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('ai-lokal', 3);
-    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
+    const r = indexedDB.open('ai-lokal', 4);
+    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules', 'works'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   const tx = async (s, mode, fn) => {
@@ -610,7 +610,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.0';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });

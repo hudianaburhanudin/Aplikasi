@@ -89,7 +89,7 @@ let projTab = 'mine', projSort = 'recent', projQuery = '';
 function renderPage() {
   const pg = $('#page');
   if (pg.contains($('#composer'))) placeComposer(false); // selamatkan kotak pesan sebelum isi halaman diganti
-  ({ projects: pageProjects, project: pageProject, artifacts: pageArtifacts, schedules: pageSchedules, skills: pageSkills }[view] || (() => {}))(pg);
+  ({ projects: pageProjects, project: pageProject, artifacts: pageArtifacts, schedules: pageSchedules, skills: pageSkills, translate: pageTranslate }[view] || (() => {}))(pg);
   renderSidebar();
 }
 async function togglePin(p) { p.pinned = !p.pinned; await DB.put('projects', p); renderPage(); }
@@ -217,14 +217,14 @@ function renderUsage() {
   navigator.storage?.estimate?.().then(e => { const el = $('#stoStat b'); if (el) el.textContent = (e.usage / 1048576).toFixed(1) + ' MB'; });
 }
 async function exportAll() {
-  const data = { app: 'open-mind', version: 1, exported: new Date().toISOString(), settings, chats, projects, skills, schedules };
+  const data = { app: 'open-mind', version: 1, exported: new Date().toISOString(), settings, chats, projects, skills, schedules, works };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'open-mind-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
 }
 async function importAll(file) {
   try {
     const d = JSON.parse(await readAs(file, 'readAsText')); if (d.app !== 'open-mind') throw new Error('Bukan berkas ekspor Open Mind');
     const merge = async (store, arr, list) => { for (const x of arr || []) { await DB.put(store, x); const i = list.findIndex(y => y.id === x.id); i >= 0 ? list[i] = x : list.push(x); } };
-    await merge('chats', d.chats, chats); await merge('projects', d.projects, projects); await merge('skills', d.skills, skills); await merge('schedules', d.schedules, schedules);
+    await merge('chats', d.chats, chats); await merge('projects', d.projects, projects); await merge('skills', d.skills, skills); await merge('schedules', d.schedules, schedules); await merge('works', d.works, works);
     render(); alert(`Diimpor: ${d.chats?.length || 0} obrolan, ${d.projects?.length || 0} proyek, ${d.skills?.length || 0} skill.`);
   } catch (e) { alert('Impor gagal: ' + e.message); }
 }
@@ -232,7 +232,7 @@ $('#dataExport').onclick = exportAll; $('#dataImport').onclick = () => $('#impor
 $('#importAll').onchange = e => { if (e.target.files[0]) importAll(e.target.files[0]); e.target.value = ''; };
 $('#dataWipe').onclick = async () => {
   if (!confirm('Hapus SEMUA obrolan, proyek, skill, dan tugas terjadwal dari browser ini? Tidak bisa dibatalkan (ekspor dulu bila perlu).')) return;
-  for (const s of ['chats', 'projects', 'skills', 'schedules']) await DB.clear(s); chats = []; projects = []; skills = []; schedules = [];
+  for (const s of ['chats', 'projects', 'skills', 'schedules', 'works']) await DB.clear(s); chats = []; projects = []; skills = []; schedules = []; works = []; tw = null;
   $('#settings').close(); current = mkChat(); go('chat');
 };
 

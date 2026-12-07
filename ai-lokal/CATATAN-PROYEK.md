@@ -59,3 +59,12 @@
 
 ## v2.9
 - Tombol "Pesan instan" selalu tampil di header (di obrolan kosong tanpa proyek ia hanya memfokuskan kolom ketik).
+
+## v3.0 — Terjemah Kitab
+- Menu samping "Terjemah kitab" (`public/kitab.js`): tempel teks Arab atau ambil dari .docx/.pdf berteks/.txt → dipecah per alinea (judul bab/subjudul/alinea/catatan kaki terdeteksi; `#`/`##` dan "(١)" juga dikenali).
+- Tiap alinea diproses model: ARAB berharakat penuh + TERJEMAH Indonesia + CATATAN (bacaan meragukan). Prompt memuat aturan: ayat ﴿ ﴾ + rujukan, hadis « », syair (… dan ◆), honorifik (ﷺ, radhiyallahu 'anhu, dst.), istilah ikut glosarium, jangan menambah/membuang isi, jangan menebak diam-diam.
+- Pengaman: format keluaran salah → diulang sekali; kerangka huruf Arab hasil dibandingkan dengan sumber (Levenshtein): menyimpang >12% → harakat dibuang dan ditandai; 2,5–12% → dicatat. Alinea >1400 karakter dipecah per kalimat. Alinea sebelumnya dikirim sebagai konteks konsistensi.
+- Glosarium bawaan per bidang (fikih, hadis, tafsir, nahwu-sharaf, akidah, tasawuf, sirah) + glosarium pengguna (tersimpan).
+- Hasil tersimpan di IndexedDB (store `works`, DB v4) sehingga bisa dilanjutkan; teks Arab/terjemah bisa disunting, per alinea bisa "Ulangi".
+- Keluaran Word B5 (`DOCS.kitab`): 9979×14173 twips, margin L1247 R1021 T/B1134, mirrorMargins, footer nomor halaman Georgia 9; Arab Amiri tebal 12 (RTL, spasi 1,6), terjemah Georgia 10 (spasi 1,25), h1 16 + halaman baru, h2 13, catatan kaki Arab 9 tanpa terjemah. Bisa diunduh atau disimpan ke folder proyek (+ `catatan-cek.md`).
+- Belum: daftar isi bernomor, angka Arab-Indic untuk nomor halaman, seksi romawi, OCR untuk PDF scan.
