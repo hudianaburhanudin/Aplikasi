@@ -56,3 +56,6 @@
 ## v2.8 — Cek versi
 - Berkas halaman dikirim dengan `Cache-Control: no-cache`; `install-mac.sh` memakai `fetch + reset --hard` (tidak gagal diam-diam bila riwayat lokal berbeda).
 - Tampilan membandingkan versinya (`APP_VERSION`) dengan `/version` server: bila beda, banner meminta server dimulai ulang. Versi juga tampil di menu profil → "Tentang Open Mind".
+
+## v2.9
+- Tombol "Pesan instan" selalu tampil di header (di obrolan kosong tanpa proyek ia hanya memfokuskan kolom ketik).

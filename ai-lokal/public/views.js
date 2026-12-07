@@ -67,7 +67,7 @@ function applyView() {
   document.querySelectorAll('.navitem').forEach(b => b.classList.toggle('active', b.dataset.v === view || (b.dataset.v === 'projects' && view === 'project') || (b.id === 'newChat' && chatView && (!current || !current.messages.length))));
   $('#dotSched').hidden = !settings.schedDot;
   ['#projSel', '#exportChat', '#tempChat', '#panelBtn'].forEach(sel => $(sel).hidden = !chatView);
-  $('#instant').hidden = chatView && !current?.projectId; $('#panelBtn').innerHTML = I.list;
+  $('#instant').hidden = false; $('#panelBtn').innerHTML = I.list;
   $('#hSearch').hidden = view !== 'project'; $('#hPin').hidden = view !== 'project';
   const showComposer = chatView || view === 'project'; $('#composer').hidden = !showComposer; $('#modelRow').hidden = !showComposer;
   const crumb = $('#crumb'); crumb.replaceChildren();

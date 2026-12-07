@@ -555,7 +555,7 @@ $('#styleSel').value = settings.style;
 $('#styleSel').onchange = e => { settings.style = e.target.value; saveSettings(); };
 $('#modelSel').onchange = e => { settings.model = e.target.value; saveSettings(); };
 $('#projSel').onchange = async e => { if (current) { current.projectId = e.target.value; if (!current.draft) persist(); await applyProjectFolder(); renderSidebar(); } };
-$('#instant').onclick = () => newChat();
+$('#instant').onclick = () => { if (!busy && view === 'chat' && current && !current.projectId && !current.temp && !current.messages.length) return $('#input').focus(); newChat(); };
 $('#newChat').onclick = () => newChat();
 $('#tempChat').onclick = () => { if (busy) return; if (current?.temp) newChat(); else newChat('', true); syncTemp(); };
 const syncTemp = () => { const b = $('#tempChat'); b.style.background = current?.temp ? 'var(--accent)' : ''; b.style.color = current?.temp ? '#fff' : ''; b.title = current?.temp ? 'Keluar dari obrolan sementara' : 'Obrolan sementara (tidak disimpan)'; };
@@ -610,7 +610,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
