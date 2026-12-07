@@ -23,11 +23,14 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Proyek (instruksi + basis pengetahuan berkas) | ✅ |
 | Profil/preferensi (mirip memori) | ✅ Pengaturan |
 | Artefak (pratinjau HTML/SVG, unduh) | ✅ tombol “Pratinjau” pada blok kode |
-| Lampiran berkas teks & gambar (model visi) | ✅ klik 📎, seret, atau tempel |
+| Lampiran PDF, berkas teks & gambar (model visi) | ✅ klik 📎, seret, atau tempel (PDF dibaca lokal via pdf.js) |
+| Pencarian web dengan sumber [1], [2] | ✅ tombol 🌐 Web (opsional, default mati) |
 | Proses berpikir (model reasoning) | ✅ |
 | Ubah pesan, ulangi jawaban, stop, salin, ekspor .md | ✅ |
 | Input suara (id-ID), tema gelap | ✅ |
 
 ## Batasan jujur
 
-Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: pencarian web, pembacaan PDF langsung (salin teksnya dulu), eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
+Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: OCR untuk PDF hasil scan, eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
+
+**Privasi pencarian web:** saat tombol 🌐 Web aktif, teks pertanyaan Anda dikirim ke DuckDuckGo dan beberapa halaman hasil diunduh oleh server lokal. Matikan tombol itu untuk pemakaian sepenuhnya offline.

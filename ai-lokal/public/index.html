@@ -38,6 +38,7 @@
       <textarea id="input" rows="1" placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"></textarea>
       <div class="bar">
         <button type="button" id="attach" class="ghost icon" title="Lampirkan berkas / gambar">📎</button>
+        <button type="button" id="web" class="ghost">🌐 Web</button>
         <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
         <span class="spacer"></span>
         <button type="submit" id="send" class="primary">Kirim</button>
@@ -86,7 +87,7 @@
     <h3>Proyek</h3>
     <label>Nama <input id="pName"></label>
     <label>Instruksi khusus proyek <textarea id="pInstr" rows="4" placeholder="Peran, gaya jawaban, aturan…"></textarea></label>
-    <label>Basis pengetahuan (berkas teks: .txt .md .csv .json .html .js .py …)
+    <label>Basis pengetahuan (PDF atau berkas teks)
       <input type="file" id="pFiles" multiple></label>
     <div id="pFileList"></div>
     <div class="row end">

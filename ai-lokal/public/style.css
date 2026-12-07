@@ -97,3 +97,5 @@ dialog hr{border:0;border-top:1px solid var(--line)}
   #artifact{position:fixed;inset:0;width:100%;z-index:30}
   .acts{opacity:1}
 }
+.sources{margin-top:6px}
+.sources a{text-decoration:none;color:var(--muted)}

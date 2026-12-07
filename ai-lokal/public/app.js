@@ -24,6 +24,7 @@ const applyTheme = () => document.documentElement.dataset.theme = settings.theme
 
 let chats = [], projects = [], current = null, busy = false, abortCtl = null;
 let pending = { images: [], files: [] };
+let webOn = localStorage.getItem('ai-lokal-web') === '1';
 const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau.';
 
 /* ---------- Markdown ringan (aman: semua teks di-escape lebih dulu) ---------- */
@@ -117,7 +118,9 @@ function msgEl(m, i) {
   } else {
     const streaming = busy && last;
     if (m.thinking) h += `<details class="think"${streaming && !m.content ? ' open' : ''}><summary>Proses berpikir</summary><div>${esc(m.thinking)}</div></details>`;
+    if (m.status) h += `<div class="muted">🌐 ${esc(m.status)}</div>`;
     h += `<div class="bubble md${streaming ? ' cursor' : ''}">${renderMD(m.content)}</div>`;
+    if (m.sources?.length) h += '<div class="sources">' + m.sources.filter(s => /^https?:\/\//.test(s.url)).map((s, i) => `<a class="chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title)}">[${i + 1}] ${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</a>`).join('') + '</div>';
     if (m.error) h += `<div class="err">⚠ ${esc(m.error)}</div>`;
     if (!streaming) h += `<div class="acts"><button data-act="copymsg">Salin</button>${last ? '<button data-act="regen">↻ Ulangi</button>' : ''}<span class="muted" style="padding:2px 8px">${esc(m.model || '')}</span></div>`;
   }
@@ -170,12 +173,17 @@ function newChat(projectId = '') {
 }
 const persist = () => { if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
 
-function buildMessages() {
+async function webContext(query) {
+  const r = await fetch('/search?q=' + encodeURIComponent(query)); const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.results || [];
+}
+function buildMessages(extra = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
     settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
-    proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
+    extra, proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
   const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && m.error)).map(m => ({
     role: m.role,
     content: m.content + (m.files || []).map(f => `\n\n[Berkas terlampir: ${f.name}]\n${f.text}`).join(''),
@@ -203,9 +211,20 @@ async function generate() {
   const chat = current; chat.messages.push(a); await persist(); render();
   abortCtl = new AbortController();
   try {
+    let extra = '';
+    const lastUser = [...chat.messages].reverse().find(m => m.role === 'user');
+    if (webOn && lastUser?.content) {
+      a.status = 'Mencari di web…'; renderLast();
+      try {
+        a.sources = await webContext(lastUser.content);
+        if (a.sources.length) extra = `Hasil pencarian web (tanggal ${new Date().toLocaleDateString('id-ID')}). Jawab berdasarkan sumber ini bila relevan, sebutkan nomor sumber seperti [1], dan katakan jika sumber tidak memadai:\n` + a.sources.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}\n${s.text || s.snippet}`).join('\n\n');
+        else showBanner('Pencarian web tidak menemukan hasil; menjawab tanpa web.');
+      } catch (e) { showBanner('Pencarian web gagal: ' + e.message + '. Menjawab tanpa web.'); }
+      delete a.status;
+    }
     const r = await fetch('/api/chat', {
       method: 'POST', signal: abortCtl.signal,
-      body: JSON.stringify({ model: settings.model, messages: buildMessages(), stream: true, options: { temperature: settings.temp, num_ctx: settings.ctx } }),
+      body: JSON.stringify({ model: settings.model, messages: buildMessages(extra), stream: true, options: { temperature: settings.temp, num_ctx: settings.ctx } }),
     });
     if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(t); }
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
@@ -229,14 +248,30 @@ $('#stop').onclick = () => abortCtl?.abort();
 /* ---------- Lampiran ---------- */
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|html?|css|js|mjs|ts|py|java|c|cpp|h|go|rs|sql|xml|yaml|yml|ini|log|sh|php|rb)$/i;
 const readAs = (f, how) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r[how](f); });
+let pdfjs;
+async function pdfToText(f) {
+  pdfjs ??= await import('/vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; let out = '';
+  for (let n = 1; n <= doc.numPages && out.length < 300000; n++) {
+    const tc = await (await doc.getPage(n)).getTextContent();
+    out += `\n[Halaman ${n}]\n` + tc.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('');
+  }
+  return out.trim();
+}
 async function addFiles(fileList, target) {
   for (const f of fileList) {
     if (f.type.startsWith('image/') && target === pending) {
       pending.images.push({ name: f.name, dataUrl: await shrinkImage(f) });
+    } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      try {
+        showBanner(`Membaca ${f.name}…`); const text = await pdfToText(f); showBanner('');
+        if (text.replace(/\s/g, '').length < 20) showBanner(`“${f.name}” tidak berisi teks (mungkin hasil scan/gambar). OCR belum didukung.`);
+        else target.files.push({ name: f.name, text });
+      } catch (e) { showBanner(`Gagal membaca PDF “${f.name}”: ${e.message}`); }
     } else if (f.type.startsWith('text/') || TEXT_EXT.test(f.name)) {
       if (f.size > 400 * 1024) { showBanner(`“${f.name}” terlalu besar (maks 400 KB per berkas teks).`); continue; }
       target.files.push({ name: f.name, text: await readAs(f, 'readAsText') });
-    } else showBanner(`Format “${f.name}” belum didukung. Gunakan berkas teks atau gambar (PDF: salin teksnya dulu).`);
+    } else showBanner(`Format “${f.name}” belum didukung. Gunakan PDF, berkas teks, atau gambar.`);
   }
 }
 async function shrinkImage(f) { // perkecil agar ringan untuk model visi
@@ -257,6 +292,10 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', async e => { e.preventDefault(); await addFiles(e.dataTransfer.files, pending); renderAttachments(); });
 
 /* ---------- Composer ---------- */
+const webBtn = $('#web');
+const syncWeb = () => { webBtn.style.background = webOn ? 'var(--accent)' : ''; webBtn.style.color = webOn ? '#fff' : ''; webBtn.title = webOn ? 'Pencarian web AKTIF (query dikirim ke DuckDuckGo)' : 'Aktifkan pencarian web'; };
+webBtn.onclick = () => { webOn = !webOn; localStorage.setItem('ai-lokal-web', webOn ? '1' : '0'); syncWeb(); };
+syncWeb();
 const input = $('#input');
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; });
 input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } });

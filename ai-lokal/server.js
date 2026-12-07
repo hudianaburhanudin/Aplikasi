@@ -8,7 +8,40 @@ const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
 const PUB = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
+const decodeEnt = t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, ' ');
+const stripTags = h => decodeEnt(h.replace(/<(script|style|noscript|svg|nav|footer|header)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const isPublicHttp = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[)/i.test(x.hostname) && x.hostname.includes('.'); } catch { return false; } };
+
+// Parse halaman hasil DuckDuckGo versi HTML.
+export function parseDDG(html) {
+  const out = [];
+  const re = /<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]*?)(?=<a[^>]+class="[^"]*result__a|$)/g;
+  let m;
+  while ((m = re.exec(html))) {
+    let url = decodeEnt(m[1]);
+    const u = url.match(/[?&]uddg=([^&]+)/); if (u) url = decodeURIComponent(u[1]);
+    if (url.startsWith('//')) url = 'https:' + url;
+    const sn = m[3].match(/class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|td|div)>/);
+    if (/duckduckgo\.com\/y\.js/.test(url) || !isPublicHttp(url)) continue;
+    out.push({ title: stripTags(m[2]), url, snippet: sn ? stripTags(sn[1]) : '' });
+  }
+  return out;
+}
+async function webSearch(q) {
+  const r = await fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q), { headers: { 'user-agent': UA, 'accept-language': 'id,en;q=0.8' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error('Pencarian gagal (HTTP ' + r.status + ')');
+  const results = parseDDG(await r.text()).slice(0, 5);
+  await Promise.all(results.slice(0, 3).map(async x => {
+    try {
+      const p = await fetch(x.url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(6000), redirect: 'follow' });
+      if (p.ok && /text\/html|text\/plain/.test(p.headers.get('content-type') || '') && isPublicHttp(p.url)) x.text = stripTags((await p.text()).slice(0, 400000)).slice(0, 3500);
+    } catch {}
+  }));
+  return results;
+}
+
 const ALLOWED = /^\/api\/(chat|tags|pull|show|delete|version|generate)$/;
 
 async function readBody(req, max = 100 * 1024 * 1024) {
@@ -17,9 +50,16 @@ async function readBody(req, max = 100 * 1024 * 1024) {
   return Buffer.concat(parts);
 }
 
-http.createServer(async (req, res) => {
+if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/search') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 300);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      if (!q) return res.end('{"results":[]}');
+      try { return res.end(JSON.stringify({ results: await webSearch(q) })); }
+      catch (e) { return res.end(JSON.stringify({ results: [], error: e.message })); }
+    }
     if (url.pathname.startsWith('/api/')) {
       if (!ALLOWED.test(url.pathname)) { res.writeHead(404); return res.end('Endpoint tidak diizinkan'); }
       const ac = new AbortController();
