@@ -29,6 +29,7 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Proses berpikir (model reasoning) | ✅ |
 | Ubah pesan, ulangi jawaban, stop, salin, ekspor .md | ✅ |
 | Skill tersimpan (instruksi reusable) | ✅ buat/edit/hapus, panggil dengan `/nama-skill`, bisa “selalu aktif”, impor/ekspor format `.SKILL.md`, atau “Jadikan skill” dari pesan Anda |
+| Akses folder lokal (baca, cari, tulis berkas) | ✅ tombol 📁 Folder; penulisan selalu minta persetujuan, tanpa fitur hapus, cadangan otomatis saat menimpa |
 | Gaya jawaban (ringkas, penjelas, formal, santai) | ✅ pilihan di kotak pesan |
 | Judul obrolan otomatis, ganti nama (klik dua kali) | ✅ |
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |
@@ -40,3 +41,13 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: OCR untuk PDF hasil scan, eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
 
 **Privasi pencarian web:** saat tombol 🌐 Web aktif, teks pertanyaan Anda dikirim ke DuckDuckGo dan beberapa halaman hasil diunduh oleh server lokal. Matikan tombol itu untuk pemakaian sepenuhnya offline.
+
+## Akses folder: cara kerja & keamanan
+
+Klik **📁 Folder**, pilih satu folder di dalam home Anda (atau ketik path di Pengaturan). Model lalu bisa memakai tool `list_files`, `read_file`, `search_files`, dan `write_file` pada folder itu saja. Butuh model yang mendukung tool (mis. `qwen3`, `llama3.1`+, `mistral-nemo`).
+
+- Hanya di dalam folder kerja; symlink yang mengarah keluar ditolak.
+- Berkas/folder tersembunyi (diawali titik: `.git`, `.ssh`, `.env`) tidak bisa dibaca atau ditulis. Folder root dan home tidak boleh dipilih.
+- Setiap penulisan menampilkan pratinjau dan harus Anda setujui. Berkas yang ditimpa dicadangkan di `.ai-lokal-backup/`.
+- Tidak ada tool hapus.
+- Hanya aktif jika server terikat ke `127.0.0.1` (default). Jika memakai `HOST=0.0.0.0`, akses folder dinonaktifkan. Permintaan ke `/fs/*` juga wajib berasal dari halaman aplikasi ini sendiri.

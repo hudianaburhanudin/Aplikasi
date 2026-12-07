@@ -7,10 +7,12 @@
 
 - v1.3: RAG proyek (chunk 900 karakter, embedding via /api/embed, indeks di IndexedDB, cosine top-6). Diuji dengan embedding tiruan; kualitas nyata bergantung model embedding.
 - v1.4: Skill (store IndexedDB `skills`, DB v2), menu `/`, impor/ekspor SKILL.md, 2 skill contoh. Perbaikan: pesan asisten kosong tidak lagi ikut terkirim ke model.
+- v1.5: Akses folder (`fs-tools.js`, endpoint `/fs/*`, loop tool-calling di klien maks 10 langkah, dialog persetujuan tulis). Diuji dengan Ollama tiruan + uji keamanan path/symlink; belum diuji dengan model sungguhan.
 
 ## Keputusan
 - Tanpa dependensi npm; server hanya menyajikan UI dan meneruskan /api/* ke Ollama.
 - Data obrolan di IndexedDB browser; pengaturan di localStorage.
+- Akses folder lewat server lokal (bukan File System Access API) agar jalan di semua browser; tanpa hapus, tanpa dotfile.
 - Pencarian web opsional dan default mati demi privasi.
 
 ## Langkah berikutnya (usulan)

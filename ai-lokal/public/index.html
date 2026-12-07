@@ -46,6 +46,7 @@
       <div class="bar">
         <button type="button" id="attach" class="ghost icon" title="Lampirkan berkas / gambar">📎</button>
         <button type="button" id="web" class="ghost">🌐 Web</button>
+        <button type="button" id="folderBtn" class="ghost">📁 Folder</button>
         <button type="button" id="mic" class="ghost icon" title="Input suara">🎤</button>
         <select id="styleSel" title="Gaya jawaban" style="width:auto"><option value="normal">Gaya: Normal</option><option value="ringkas">Ringkas</option><option value="penjelas">Penjelas</option><option value="formal">Formal</option><option value="santai">Santai</option></select>
         <span class="spacer"></span>
@@ -85,10 +86,33 @@
     <label>Tema
       <select id="setTheme"><option value="auto">Otomatis</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
     <hr>
+    <label>Folder kerja (model boleh membaca/mencari/menulis di sini, penulisan harus Anda setujui)
+      <div class="row"><input id="rootInput" placeholder="~/Documents/kitab"><button type="button" id="setRootBtn">Atur</button><button type="button" id="pickFolder">Pilih…</button></div></label>
+    <div id="rootInfo" class="muted"></div><div id="rootErr" class="err"></div>
+    <hr>
     <label>Unduh model dari Ollama
       <div class="row"><input id="pullName" placeholder="contoh: qwen3:8b, llama3.2, gemma3, llava"><button type="button" id="pullBtn" class="primary">Unduh</button></div></label>
     <div id="pullStatus" class="muted"></div>
     <div class="row end"><button value="close" class="primary">Selesai</button></div>
+  </form>
+</dialog>
+
+<dialog id="browseDlg">
+  <form method="dialog">
+    <h3>Pilih folder kerja</h3>
+    <div id="bPath" class="muted" style="word-break:break-all"></div>
+    <div id="bList" style="max-height:300px;overflow:auto;margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:4px"></div>
+    <div id="bErr" class="err"></div>
+    <div class="row end"><button value="cancel" class="ghost">Batal</button><button type="button" id="bChoose" class="primary">Pilih folder ini</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <form method="dialog">
+    <h3 id="cTitle"></h3>
+    <div id="cInfo" class="muted"></div>
+    <pre id="cPrev" style="max-height:260px;overflow:auto;background:var(--code);color:var(--code-t);padding:10px;border-radius:10px;white-space:pre-wrap"></pre>
+    <div class="row end"><button value="no" class="ghost">Tolak</button><button value="yes" class="primary">Izinkan</button></div>
   </form>
 </dialog>
 

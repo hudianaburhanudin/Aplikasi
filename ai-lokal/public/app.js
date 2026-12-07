@@ -137,6 +137,7 @@ function msgEl(m, i) {
     h += `<div class="bubble">${esc(m.content)}</div><div class="acts"><button data-act="edit">Ubah</button><button data-act="copymsg">Salin</button><button data-act="mkskill">Jadikan skill</button></div>`;
   } else {
     const streaming = busy && last;
+    if (m.steps?.length) h += `<details class="think"${streaming ? ' open' : ''}><summary>📁 ${m.steps.length} langkah di folder</summary><div>${m.steps.map(t => `${t.ok ? '✓' : '✗'} ${esc(t.name)}(${esc(t.label)}) — ${esc(t.note || '')}`).join('\n')}</div></details>`;
     if (m.thinking) h += `<details class="think"${streaming && !m.content ? ' open' : ''}><summary>Proses berpikir</summary><div>${esc(m.thinking)}</div></details>`;
     if (m.status) h += `<div class="muted">⏳ ${esc(m.status)}</div>`;
     h += `<div class="bubble md${streaming ? ' cursor' : ''}">${renderMD(m.content)}</div>`;
@@ -241,14 +242,17 @@ function skillsText() {
 function buildMessages(extra = '', rag = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
-    STYLES[settings.style], skillsText(), settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
+    STYLES[settings.style], skillsText(), folderText(), settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
     extra, rag, !proj?.index && proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
-  const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content)).map(m => ({
-    role: m.role,
-    content: m.content + (m.files || []).map(f => `\n\n[Berkas terlampir: ${f.name}]\n${f.text}`).join(''),
-    ...(m.images?.length ? { images: m.images.map(d => d.split(',')[1]) } : {}),
-  }));
+  const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && !m.loop?.length)).flatMap(m => {
+    if (m.role === 'assistant' && m.loop?.length) return [...m.loop, ...(m.final ? [{ role: 'assistant', content: m.final }] : [])];
+    return [{
+      role: m.role,
+      content: m.content + (m.files || []).map(f => `\n\n[Berkas terlampir: ${f.name}]\n${f.text}`).join(''),
+      ...(m.images?.length ? { images: m.images.map(d => d.split(',')[1]) } : {}),
+    }];
+  });
   return [{ role: 'system', content: sys }, ...msgs];
 }
 
@@ -295,25 +299,41 @@ async function generate() {
       } catch (e) { showBanner(`Pencarian dokumen gagal: ${e.message}. Pastikan model embedding terpasang: ollama pull ${proj.index.model}`); }
       delete a.status;
     }
-    const r = await fetch('/api/chat', {
-      method: 'POST', signal: abortCtl.signal,
-      body: JSON.stringify({ model: settings.model, messages: buildMessages(extra, rag), stream: true, options: { temperature: settings.temp, num_ctx: settings.ctx } }),
-    });
-    if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(t); }
-    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
-      buf += dec.decode(value, { stream: true }); let n;
-      while ((n = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, n).trim(); buf = buf.slice(n + 1); if (!line) continue;
-        const j = JSON.parse(line); if (j.error) throw new Error(j.error);
-        a.content += j.message?.content || ''; a.thinking += j.message?.thinking || '';
+    const work = buildMessages(extra, rag), useTools = folderOn;
+    if (useTools) { a.loop = []; a.steps = []; }
+    for (let turn = 0; turn < 10; turn++) {
+      const r = await fetch('/api/chat', {
+        method: 'POST', signal: abortCtl.signal,
+        body: JSON.stringify({ model: settings.model, messages: work, stream: true, ...(useTools ? { tools: TOOLS } : {}), options: { temperature: settings.temp, num_ctx: settings.ctx } }),
+      });
+      if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(/tool/i.test(t) ? t + ' — pilih model yang mendukung tool (mis. qwen3, llama3.1+, mistral-nemo) untuk akses folder.' : t); }
+      const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', iterText = '', calls = [], started = false;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true }); let n;
+        while ((n = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, n).trim(); buf = buf.slice(n + 1); if (!line) continue;
+          const j = JSON.parse(line); if (j.error) throw new Error(j.error);
+          const c = j.message?.content || '';
+          if (c && !started) { started = true; if (a.content && !a.content.endsWith('\n')) a.content += '\n\n'; }
+          a.content += c; iterText += c; a.thinking += j.message?.thinking || '';
+          if (j.message?.tool_calls) calls.push(...j.message.tool_calls);
+          if (current === chat) renderLast();
+        }
+      }
+      if (!calls.length || !useTools) { a.final = iterText; break; }
+      const am = { role: 'assistant', content: iterText, tool_calls: calls }; work.push(am); a.loop.push(am);
+      for (const call of calls) {
+        a.status = 'Menjalankan ' + (call.function?.name || 'tool') + '…'; if (current === chat) renderLast();
+        const { step, text } = await runTool(call); a.steps.push(step); delete a.status;
+        const tm = { role: 'tool', tool_name: call.function?.name, content: text.slice(0, 12000) }; work.push(tm); a.loop.push(tm);
         if (current === chat) renderLast();
       }
+      if (turn === 9) { a.error = 'Batas 10 langkah tercapai. Tulis “lanjutkan” untuk meneruskan.'; a.final = iterText; }
     }
   } catch (e) { if (e.name !== 'AbortError') a.error = e.message; }
   busy = false; abortCtl = null; $('#send').hidden = false; $('#stop').hidden = true;
-  if (!a.content && !a.thinking && !a.error) chat.messages.pop();
+  if (!a.content && !a.thinking && !a.error && !a.steps?.length) chat.messages.pop();
   if (a.content && chat.messages.length === 2 && !chat.titled) autoTitle(chat);
   await persist(); if (current === chat) { cancelAnimationFrame(raf); raf = 0; render(); }
 }
@@ -451,6 +471,69 @@ $('#pullBtn').onclick = async () => {
   $('#pullBtn').disabled = false;
 };
 
+/* ---------- Akses folder ---------- */
+let rootPath = localStorage.getItem('ai-lokal-root') || '', folderOn = localStorage.getItem('ai-lokal-folder') === '1' && !!rootPath;
+const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
+async function fsCall(url, body) {
+  const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+const folderName = () => rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPath;
+function syncFolder() {
+  const b = $('#folderBtn'); b.style.background = folderOn ? 'var(--accent)' : ''; b.style.color = folderOn ? '#fff' : '';
+  b.textContent = folderOn ? `📁 ${folderName()}` : '📁 Folder'; b.title = folderOn ? `Akses folder AKTIF: ${rootPath}` : 'Beri model akses ke satu folder';
+  $('#rootInfo').textContent = rootPath ? 'Folder kerja: ' + rootPath : 'Belum ada folder kerja.';
+}
+async function setFolder(p) {
+  const j = await fsCall('/fs/root', { path: p }); rootPath = j.path; localStorage.setItem('ai-lokal-root', rootPath);
+  folderOn = true; localStorage.setItem('ai-lokal-folder', '1'); syncFolder();
+}
+$('#folderBtn').onclick = () => {
+  if (!rootPath) return openBrowse();
+  folderOn = !folderOn; localStorage.setItem('ai-lokal-folder', folderOn ? '1' : '0'); syncFolder();
+};
+$('#pickFolder').onclick = () => openBrowse();
+$('#setRootBtn').onclick = async () => { const v = $('#rootInput').value.trim(); if (!v) return; try { await setFolder(v); $('#rootInput').value = ''; $('#rootErr').textContent = ''; } catch (e) { $('#rootErr').textContent = e.message; } };
+const bd = $('#browseDlg'); let browsePath = '';
+async function openBrowse(p = '') {
+  try {
+    const j = await fsCall('/fs/browse?path=' + encodeURIComponent(p)); browsePath = j.path;
+    $('#bPath').textContent = j.path; $('#bErr').textContent = '';
+    const row = (label, target) => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<span>${label.startsWith('..') ? '↩' : '📁'}</span><span class="t">${esc(label)}</span>`; d.onclick = () => openBrowse(target); return d; };
+    $('#bList').replaceChildren(...(j.parent ? [row('.. (naik)', j.parent)] : []), ...j.dirs.map(n => row(n, j.path + (j.path.endsWith('/') || j.path.endsWith('\\') ? '' : (j.path.includes('\\') ? '\\' : '/')) + n)));
+    if (!bd.open) bd.showModal();
+  } catch (e) { showBanner('Akses folder tidak tersedia: ' + e.message); }
+}
+$('#bChoose').onclick = async () => { try { await setFolder(browsePath); bd.close(); } catch (e) { $('#bErr').textContent = e.message; } };
+const TOOLS = [
+  { type: 'function', function: { name: 'list_files', description: 'Daftar isi sebuah folder di folder kerja pengguna.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Path relatif dari folder kerja; "." untuk folder kerja itu sendiri' } } } } },
+  { type: 'function', function: { name: 'read_file', description: 'Baca isi berkas teks di folder kerja (maks 20.000 karakter per panggilan; gunakan start untuk melanjutkan).', parameters: { type: 'object', properties: { path: { type: 'string' }, start: { type: 'number', description: 'Offset karakter awal' } }, required: ['path'] } } },
+  { type: 'function', function: { name: 'search_files', description: 'Cari teks (tanpa membedakan huruf besar/kecil) di semua berkas teks dan nama berkas di folder kerja.', parameters: { type: 'object', properties: { query: { type: 'string' }, path: { type: 'string', description: 'Subfolder untuk dibatasi, opsional' } }, required: ['query'] } } },
+  { type: 'function', function: { name: 'write_file', description: 'Buat atau timpa berkas teks di folder kerja. Pengguna akan diminta menyetujui. Berikan isi LENGKAP berkas.', parameters: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } } },
+];
+const folderText = () => folderOn ? `Kamu punya akses ke folder kerja pengguna "${folderName()}" lewat tool list_files, read_file, search_files, dan write_file (path relatif). Jangan menebak isi berkas: telusuri dan baca dulu sebelum menjawab, dan sebutkan nama berkas yang kamu pakai. write_file hanya bila pengguna memintanya; pengguna akan menyetujui tiap penulisan. Berkas tersembunyi (diawali titik) tidak bisa diakses.` : '';
+const cd = $('#confirmDlg');
+function askWrite(args) {
+  return new Promise(async res => {
+    let exists = 'false'; try { exists = (await fsCall('/fs/tool', { name: '_exists', args: { path: args.path } })).result; } catch {}
+    $('#cTitle').textContent = exists === 'true' ? 'Timpa berkas?' : 'Buat berkas baru?';
+    $('#cInfo').textContent = `${args.path} — ${String(args.content ?? '').length} karakter` + (exists === 'true' ? ' (berkas lama dicadangkan otomatis)' : '');
+    $('#cPrev').textContent = String(args.content ?? '').slice(0, 1500) + (String(args.content ?? '').length > 1500 ? '\n…' : '');
+    cd.returnValue = ''; cd.onclose = () => res(cd.returnValue === 'yes'); cd.showModal();
+  });
+}
+async function runTool(call) {
+  const name = call.function?.name; let args = call.function?.arguments ?? {};
+  if (typeof args === 'string') try { args = JSON.parse(args); } catch { args = {}; }
+  const step = { name, label: args.path || args.query || '.', ok: false };
+  let text;
+  if (!folderOn) text = 'Akses folder tidak aktif.';
+  else if (name === 'write_file' && !(await askWrite(args))) text = 'Pengguna menolak penulisan berkas ini.';
+  else { try { text = (await fsCall('/fs/tool', { name, args })).result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
+  step.note = step.ok ? `${text.length} karakter` : text.slice(0, 120);
+  return { step, text };
+}
+
 /* ---------- Skill ---------- */
 const slug = n => n.toLowerCase().trim().replace(/[^a-z0-9\u00C0-\u024F]+/g, '-').replace(/^-|-$/g, '');
 const sd = $('#skillDlg'); let editingSkill = null;
@@ -552,5 +635,6 @@ $('#pDelete').onclick = async () => {
 (async () => {
   applyTheme();
   [chats, projects, skills] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills')]); renderSkills();
-  newChat(); await loadModels();
+  if (rootPath) { try { await fsCall('/fs/root', { path: rootPath }); } catch { rootPath = ''; folderOn = false; localStorage.removeItem('ai-lokal-root'); } }
+  syncFolder(); newChat(); await loadModels();
 })();

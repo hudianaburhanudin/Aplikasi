@@ -3,6 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setRoot, getRoot, runTool, browse } from './fs-tools.js';
 
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -53,6 +54,23 @@ async function readBody(req, max = 100 * 1024 * 1024) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/fs/')) {
+      // Perlindungan: hanya loopback, header khusus (memicu preflight CORS sehingga situs lain tak bisa memanggil), dan Origin harus sama.
+      const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+      const loop = /^(127\.0\.0\.1|localhost|::1|\[::1\])$/.test(HOST);
+      const hostOk = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host || '');
+      const originOk = !req.headers.origin || req.headers.origin === 'http://' + req.headers.host;
+      if (!loop) return send(403, { error: 'Akses folder dinonaktifkan karena server tidak terikat ke 127.0.0.1.' });
+      if (!hostOk || !originOk || req.headers['x-ai-lokal'] !== '1') return send(403, { error: 'Permintaan ditolak' });
+      try {
+        if (url.pathname === '/fs/root' && req.method === 'GET') return send(200, { path: getRoot() });
+        if (url.pathname === '/fs/browse' && req.method === 'GET') return send(200, await browse(url.searchParams.get('path') || ''));
+        const body = JSON.parse((await readBody(req, 5 * 1024 * 1024)).toString() || '{}');
+        if (url.pathname === '/fs/root' && req.method === 'POST') return send(200, { path: await setRoot(body.path) });
+        if (url.pathname === '/fs/tool' && req.method === 'POST') return send(200, { ok: true, result: await runTool(body.name, body.args) });
+        return send(404, { error: 'Tidak ditemukan' });
+      } catch (e) { return send(200, { ok: false, error: e.code === 'ENOENT' ? 'Berkas/folder tidak ditemukan' : e.message }); }
+    }
     if (url.pathname === '/search') {
       const q = (url.searchParams.get('q') || '').trim().slice(0, 300);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
