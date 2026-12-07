@@ -81,3 +81,8 @@
 - Pengaktifan: menu Perpustakaan (tambah folder, indeks, uji cari), chip/menu "+" di obrolan, kotak centang di Terjemah Kitab (`useLib`).
 - Perbaikan: model embedding tidak lagi muncul di pilihan model obrolan. Installer menarik `bge-m3`.
 - Belum: OCR PDF scan; indeks berjalan di browser selama halaman terbuka.
+
+## v3.3 — Indeks Perpustakaan dipadatkan (hemat memori)
+- Format simpan baru (`fmt:2`): teks digzip per berkas (dibuka hanya untuk hasil teratas), vektor int8 + skala (¼ float32), kata kunci berupa hash 32-bit terurut + tf 1 byte. Potongan 1400 karakter (tumpang tindih 100) → ±30% lebih sedikit potongan.
+- Pencarian membaca berkas satu per satu dari IndexedDB (tanpa cache global), jadi RAM hanya sebesar satu berkas. Uji 6000 potongan×1024 dim: 46,8 MB → 11,9 MB, cari 126 ms.
+- Indeks format lama otomatis ditandai "menunggu" dan diindeks ulang. Halaman menampilkan ukuran indeks per folder; `navigator.storage.persist()` diminta agar tidak dihapus browser.

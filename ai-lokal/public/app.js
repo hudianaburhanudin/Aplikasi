@@ -14,7 +14,7 @@ const DB = (() => {
     db ??= await open();
     return new Promise((res, rej) => { const t = db.transaction(s, mode); const r = fn(t.objectStore(s)); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); });
   };
-  return { all: s => tx(s, 'readonly', o => o.getAll()), put: (s, v) => tx(s, 'readwrite', o => o.put(v)), del: (s, id) => tx(s, 'readwrite', o => o.delete(id)), clear: s => tx(s, 'readwrite', o => o.clear()) };
+  return { all: s => tx(s, 'readonly', o => o.getAll()), get: (s, id) => tx(s, 'readonly', o => o.get(id)), put: (s, v) => tx(s, 'readwrite', o => o.put(v)), del: (s, id) => tx(s, 'readwrite', o => o.delete(id)), clear: s => tx(s, 'readwrite', o => o.clear()) };
 })();
 
 const STYLES = { normal: '', ringkas: 'Gaya jawaban: sangat ringkas dan langsung ke inti, tanpa basa-basi.', penjelas: 'Gaya jawaban: menjelaskan bertahap seperti guru sabar, dengan contoh dan analogi.', formal: 'Gaya jawaban: formal, runtut, dan sopan, cocok untuk dokumen resmi.', santai: 'Gaya jawaban: santai dan akrab, seperti teman yang pintar.' };
@@ -622,7 +622,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });

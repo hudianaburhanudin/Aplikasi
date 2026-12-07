@@ -3,7 +3,7 @@
    Berkas dibaca server (baca-saja) → teks diekstrak di browser → dipotong, diindeks (kata kunci + embedding) di IndexedDB.
    Dipakai di obrolan dan Terjemah Kitab agar istilah, tata bahasa, dan kedalaman jawaban mengikuti bacaan pengguna.
    Catatan: ini bukan melatih ulang model; bobot model tidak berubah. */
-let libDocs = [], libJob = null, LIBC = null;
+let libDocs = [], libJob = null, LIBC = null; // LIBC dipertahankan hanya agar kode lain yang mereset tetap valid
 const libRoots = () => JSON.parse(localStorage.getItem('om-lib-roots') || '[]');
 const setLibRoots = l => localStorage.setItem('om-lib-roots', JSON.stringify(l));
 const docId = (root, p) => root + '::' + p;
@@ -19,7 +19,7 @@ function tokens(s) {
   }
   return out;
 }
-function chunkWords(text, size = 1000, overlap = 150) {
+function chunkWords(text, size = 1400, overlap = 100) {
   const out = []; text = text.replace(/\s+/g, ' ').trim();
   for (let i = 0; i < text.length;) {
     let end = Math.min(text.length, i + size);
@@ -54,8 +54,11 @@ async function libBytes(root, p) {
 }
 
 /* ---------- Indeks ---------- */
-async function libLoad() { libDocs = await DB.all('libdocs'); }
-const libStats = root => { const d = libDocs.filter(x => !root || x.root === root); return { files: d.length, ok: d.filter(x => x.status === 'ok').length, bad: d.filter(x => x.status === 'noText' || x.status === 'error').length, chunks: d.reduce((a, x) => a + (x.n || 0), 0), pending: d.filter(x => x.status === 'pending').length }; };
+async function libLoad() {
+  libDocs = await DB.all('libdocs');
+  for (const d of libDocs) if (d.status === 'ok' && d.fmt !== LIB_FMT) { d.status = 'pending'; await DB.put('libdocs', d); } // format lama (v3.2) → indeks ulang dalam format padat
+}
+const libStats = root => { const d = libDocs.filter(x => !root || x.root === root); return { files: d.length, ok: d.filter(x => x.status === 'ok').length, bad: d.filter(x => x.status === 'noText' || x.status === 'error').length, chunks: d.reduce((a, x) => a + (x.n || 0), 0), bytes: d.reduce((a, x) => a + (x.bytes || 0), 0), pending: d.filter(x => x.status === 'pending').length }; };
 async function libModel() {
   try { const names = ((await (await fetch('/api/tags')).json()).models || []).map(m => m.name); const has = m => names.find(n => n === m || n.startsWith(m + ':')); return has(settings.libEmb || 'bge-m3') || has(settings.emb) || null; }
   catch { return null; }
@@ -70,75 +73,111 @@ async function libScan(root) {
     await DB.put('libdocs', nd); const i = libDocs.findIndex(x => x.id === nd.id); i >= 0 ? libDocs[i] = nd : libDocs.push(nd);
   }
   for (const d of libDocs.filter(x => x.root === root && !seen.has(x.path))) { await DB.del('libdocs', d.id); await DB.del('libchunks', d.id); }
-  libDocs = libDocs.filter(x => x.root !== root || seen.has(x.path)); LIBC = null;
+  libDocs = libDocs.filter(x => x.root !== root || seen.has(x.path));
   return root;
+}
+/* ---------- Format simpan padat (fmt 2) ----------
+   Teks: gzip satu blob per berkas (dibuka hanya untuk hasil teratas). Vektor: int8 + skala per vektor (¼ ukuran float32).
+   Kata kunci: hash 32-bit terurut + tf 1 byte per potongan (tanpa menyimpan kata). Pencarian membaca berkas satu per satu
+   dari IndexedDB, sehingga memori yang terpakai hanya sebesar satu berkas, berapa pun besar perpustakaannya. */
+const LIB_FMT = 2;
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+async function gzip(str) {
+  if (typeof CompressionStream === 'undefined') return { gz: false, z: new TextEncoder().encode(str) };
+  return { gz: true, z: new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()) };
+}
+async function gunzip(z, gz) {
+  if (!gz) return new TextDecoder().decode(z);
+  return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function libPack(chunks, vecs) {
+  const n = chunks.length, off = new Uint32Array(n + 1), hs = [], tfs = [], pg = new Int32Array(n), len = new Uint16Array(n);
+  chunks.forEach((c, i) => {
+    const m = new Map(); const tk = tokens(c.t); tk.forEach(t => { const h = fnv(t); m.set(h, (m.get(h) || 0) + 1); });
+    const e = [...m.entries()].sort((a, b) => a[0] - b[0]); off[i] = hs.length; for (const [h, f] of e) { hs.push(h); tfs.push(Math.min(255, f)); }
+    pg[i] = c.pg || 0; len[i] = Math.min(65535, tk.length);
+  });
+  off[n] = hs.length;
+  const { gz, z } = await gzip(JSON.stringify(chunks.map(c => c.t)));
+  const rec = { fmt: LIB_FMT, n, gz, z, pg, len, off, th: Uint32Array.from(hs), tf: Uint8Array.from(tfs), q: null, sc: null, dim: 0 };
+  if (vecs) {
+    const dim = vecs[0].length, q = new Int8Array(n * dim), sc = new Float32Array(n);
+    vecs.forEach((v, i) => { let mx = 0; for (let d = 0; d < dim; d++) mx = Math.max(mx, Math.abs(v[d])); const s = mx / 127 || 1; sc[i] = s; for (let d = 0; d < dim; d++) q[i * dim + d] = Math.round(v[d] / s); });
+    rec.q = q; rec.sc = sc; rec.dim = dim;
+  }
+  rec.bytes = z.byteLength + pg.byteLength + len.byteLength + off.byteLength + rec.th.byteLength + rec.tf.byteLength + (rec.q?.byteLength || 0) + (rec.sc?.byteLength || 0);
+  return rec;
 }
 async function libIndex() {
   if (libJob) return; const ctl = new AbortController(), todo = libDocs.filter(d => d.status === 'pending' || d.status === 'error');
   libJob = { ctl, total: todo.length, done: 0, cur: '', model: await libModel(), failed: [] }; libUI();
+  try { navigator.storage?.persist?.(); } catch {}
   try {
     for (const d of todo) {
       if (ctl.signal.aborted) break; libJob.cur = d.name; libUI();
       try {
-        const text = await libExtract(d.name, await libBytes(d.root, d.path));
-        if (text.replace(/\s/g, '').length < 30) { d.status = 'noText'; d.n = 0; await DB.del('libchunks', d.id); }
+        let text = await libExtract(d.name, await libBytes(d.root, d.path));
+        if (text.replace(/\s/g, '').length < 30) { d.status = 'noText'; d.n = 0; d.bytes = 0; await DB.del('libchunks', d.id); }
         else {
-          const chunks = chunkDoc(text); let vec = null, dim = 0, model = null;
+          const chunks = chunkDoc(text); text = null; let vecs = null, model = null;
           if (libJob.model) {
             try {
               const parts = [];
               for (let i = 0; i < chunks.length; i += 16) { if (ctl.signal.aborted) throw new DOMException('x', 'AbortError'); parts.push(...await embed(libJob.model, chunks.slice(i, i + 16).map(c => c.t.slice(0, 1500)))); libJob.cur = `${d.name} (${Math.min(i + 16, chunks.length)}/${chunks.length})`; libUI(); }
-              dim = parts[0].length; vec = new Float32Array(parts.length * dim); parts.forEach((v, i) => vec.set(v, i * dim)); model = libJob.model;
+              vecs = parts; model = libJob.model;
             } catch (e) { if (e.name === 'AbortError') throw e; libJob.note = 'Embedding gagal (' + e.message + '); memakai pencarian kata kunci saja untuk sebagian berkas.'; }
           }
-          await DB.put('libchunks', { id: d.id, chunks, vec, dim, model }); d.status = 'ok'; d.n = chunks.length; d.emb = !!vec; d.model = model;
+          const rec = await libPack(chunks, vecs); rec.id = d.id; rec.model = model;
+          await DB.put('libchunks', rec); d.status = 'ok'; d.n = chunks.length; d.emb = !!vecs; d.model = model; d.fmt = LIB_FMT; d.bytes = rec.bytes;
         }
         delete d.error;
       } catch (e) { if (e.name === 'AbortError') { break; } d.status = 'error'; d.error = e.message; libJob.failed.push(d); }
-      await DB.put('libdocs', d); libJob.done++; LIBC = null; libUI();
+      await DB.put('libdocs', d); libJob.done++; libUI();
     }
-  } finally { libJob = null; LIBC = null; libUI(); }
+  } finally { libJob = null; libUI(); }
 }
 
-/* ---------- Pencarian hibrida (BM25 kata kunci + kemiripan makna) ---------- */
-async function libCache() {
-  if (LIBC) return LIBC;
-  const recs = await DB.all('libchunks'), all = [], post = new Map(); let hasVec = false, model = null, total = 0;
-  for (const r of recs) {
-    const doc = libDocs.find(d => d.id === r.id); if (!doc) continue; if (r.vec) { hasVec = true; model ||= r.model; }
-    r.chunks.forEach((c, ci) => {
-      const idx = all.length, tk = tokens(c.t), tf = new Map(); tk.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
-      all.push({ doc, c, ci, len: tk.length, r }); total += tk.length;
-      for (const [t, n] of tf) { let l = post.get(t); if (!l) post.set(t, l = []); l.push(idx, n); }
-    });
-  }
-  return LIBC = { all, post, avg: total / Math.max(1, all.length), hasVec, model };
-}
+/* ---------- Pencarian hibrida (BM25 kata kunci + kemiripan makna), hemat memori ---------- */
+function hasHash(r, ci, h) { let lo = r.off[ci], hi = r.off[ci + 1] - 1; while (lo <= hi) { const m = (lo + hi) >> 1, v = r.th[m]; if (v === h) return r.tf[m]; v < h ? lo = m + 1 : hi = m - 1; } return 0; }
 async function libSearch(query, k = 6, perDoc = 2) {
-  const C = await libCache(); if (!C.all.length) return [];
-  const N = C.all.length, bm = new Map();
-  for (const t of new Set(tokens(query))) {
-    const l = C.post.get(t); if (!l) continue; const df = l.length / 2, idf = Math.log(1 + (N - df + .5) / (df + .5));
-    for (let i = 0; i < l.length; i += 2) { const ch = C.all[l[i]], tf = l[i + 1]; bm.set(l[i], (bm.get(l[i]) || 0) + idf * tf * 2.4 / (tf + 1.4 * (.25 + .75 * ch.len / C.avg))); }
+  const docs = libDocs.filter(d => d.status === 'ok' && d.fmt === LIB_FMT); if (!docs.length) return [];
+  const qh = [...new Set(tokens(query))].map(fnv), model = docs.find(d => d.model)?.model; let qv = null;
+  if (model) { try { [qv] = await embed(model, [query.slice(0, 1000)]); } catch {} }
+  let N = 0, tot = 0; const df = qh.map(() => 0), kw = [], semTop = [];
+  for (const d of docs) {
+    const r = await DB.get('libchunks', d.id); if (!r || r.fmt !== LIB_FMT) continue; N += r.n;
+    for (let ci = 0; ci < r.n; ci++) {
+      tot += r.len[ci]; let tfs = null;
+      for (let j = 0; j < qh.length; j++) { const f = hasHash(r, ci, qh[j]); if (f) { (tfs ||= new Array(qh.length).fill(0))[j] = f; df[j]++; } }
+      if (tfs) kw.push({ d, ci, len: r.len[ci], tfs });
+    }
+    if (qv && r.q && r.dim === qv.length) {
+      const dim = r.dim;
+      for (let ci = 0; ci < r.n; ci++) { let s = 0; const o = ci * dim; for (let x = 0; x < dim; x++) s += r.q[o + x] * qv[x]; semTop.push({ d, ci, s: s * r.sc[ci] }); }
+      if (semTop.length > 400) { semTop.sort((a, b) => b.s - a.s); semTop.length = 60; }
+    }
   }
-  let sem = null;
-  if (C.hasVec) {
-    try {
-      const [q] = await embed(C.model, [query.slice(0, 1000)]); sem = new Map();
-      for (let i = 0; i < N; i++) { const ch = C.all[i]; if (!ch.r.vec || ch.r.dim !== q.length) continue; let s = 0, o = ch.ci * ch.r.dim; for (let d = 0; d < q.length; d++) s += ch.r.vec[o + d] * q[d]; sem.set(i, s); }
-    } catch { sem = null; }
+  const avg = tot / Math.max(1, N), key = (d, ci) => d.id + '#' + ci, cand = new Map();
+  for (const m of kw) {
+    let s = 0; m.tfs.forEach((tf, j) => { if (!tf) return; const idf = Math.log(1 + (N - df[j] + .5) / (df[j] + .5)); s += idf * tf * 2.4 / (tf + 1.4 * (.25 + .75 * m.len / avg)); });
+    cand.set(key(m.d, m.ci), { d: m.d, ci: m.ci, b: s, s: 0 });
   }
-  const topOf = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
-  const cand = new Set([...topOf(bm, 40), ...(sem ? topOf(sem, 40) : [])].map(x => x[0]));
-  const maxB = Math.max(1e-9, ...[...cand].map(i => bm.get(i) || 0)), maxS = Math.max(1e-9, ...[...cand].map(i => sem?.get(i) || 0));
-  const scored = [...cand].map(i => ({ i, s: sem ? .6 * Math.max(0, sem.get(i) || 0) / maxS + .4 * (bm.get(i) || 0) / maxB : (bm.get(i) || 0) / maxB })).sort((a, b) => b.s - a.s);
-  const out = [], per = new Map();
-  for (const x of scored) {
-    const ch = C.all[x.i]; if ((per.get(ch.doc.id) || 0) >= perDoc) continue; if (x.s < 0.08) continue;
-    per.set(ch.doc.id, (per.get(ch.doc.id) || 0) + 1); out.push({ name: ch.doc.name, path: ch.doc.path, pg: ch.c.pg, text: ch.c.t, score: x.s }); if (out.length >= k) break;
+  const bTop = [...cand.values()].sort((a, b) => b.b - a.b).slice(0, 40); cand.clear(); bTop.forEach(c => cand.set(key(c.d, c.ci), c));
+  semTop.sort((a, b) => b.s - a.s); for (const x of semTop.slice(0, 40)) { const c = cand.get(key(x.d, x.ci)); if (c) c.s = x.s; else cand.set(key(x.d, x.ci), { d: x.d, ci: x.ci, b: 0, s: x.s }); }
+  // skor semantik untuk kandidat kata kunci yang tidak masuk 40 teratas semantik
+  const list = [...cand.values()], maxB = Math.max(1e-9, ...list.map(c => c.b)), maxS = Math.max(1e-9, ...list.map(c => c.s));
+  const scored = list.map(c => ({ c, s: qv ? .6 * Math.max(0, c.s) / maxS + .4 * c.b / maxB : c.b / maxB })).sort((a, b) => b.s - a.s);
+  const pick = [], per = new Map();
+  for (const x of scored) { if (x.s < 0.08) continue; if ((per.get(x.c.d.id) || 0) >= perDoc) continue; per.set(x.c.d.id, (per.get(x.c.d.id) || 0) + 1); pick.push(x); if (pick.length >= k) break; }
+  const out = [], texts = new Map();
+  for (const x of pick) {
+    const d = x.c.d; let rec = texts.get(d.id);
+    if (!rec) { const r = await DB.get('libchunks', d.id); rec = { t: JSON.parse(await gunzip(r.z, r.gz)), pg: r.pg }; texts.set(d.id, rec); }
+    out.push({ name: d.name, path: d.path, pg: rec.pg[x.c.ci] || undefined, text: rec.t[x.c.ci], score: x.s });
   }
   return out;
 }
+const libMB = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const libCite = h => `${h.name}${h.pg ? `, hal. ${h.pg}` : ''}`;
 
 /* ---------- Halaman ---------- */
@@ -148,9 +187,9 @@ function pageLibrary(pg) {
     <p class="muted">Pilih folder berisi kitab dan buku (.pdf berteks, .docx, .txt, .md, .html). Berkas diindeks di komputer ini lalu dipakai sebagai <b>rujukan</b> saat obrolan dan menerjemahkan, agar istilah, tata bahasa, dan kedalaman jawaban mengikuti bacaan Anda. Ini bukan melatih ulang model. Berkas hanya dibaca, tidak pernah diubah atau dikirim ke internet.</p>
     <div class="ktrep" id="libHint"></div>
     <div class="srow" style="margin:12px 0"><div><b>Pakai perpustakaan di obrolan</b><div class="muted">Setiap pertanyaan dicarikan rujukannya di buku Anda dan sumbernya ditampilkan. Aktifkan juga “Berpikir” untuk jawaban yang lebih mendalam.</div></div><label class="sw"><input type="checkbox" id="libOnSw" ${libOn ? 'checked' : ''}><i></i></label></div>
-    <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan</span></div>
+    <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan · ${libMB(st.bytes)}</span></div>
     <div id="libStatus"></div>
-    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'}</div></div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
+    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'}</div></div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
     <h3 style="margin-top:22px">Uji pencarian</h3><div class="row"><input id="libQ" style="flex:1" placeholder="Ketik pertanyaan atau kata kunci, mis. شروط الوضوء"><button type="button" id="libGo">Cari</button></div><div id="libRes" style="margin-top:10px"></div></div>`;
   libUI();
   libModel().then(m => { const el = $('#libHint'); if (el) el.innerHTML = m ? `${ic('check', 14)} Pencarian makna aktif dengan model <b>${esc(m)}</b> + kata kunci.${/bge-m3/.test(m) ? '' : ' Untuk teks Arab yang lebih baik, jalankan <code>ollama pull bge-m3</code> lalu pindai ulang.'}` : `${ic('alert', 14)} Model embedding belum terpasang: hanya pencarian kata kunci. Untuk pencarian makna (termasuk Arab) jalankan <code>ollama pull bge-m3</code> di Terminal, lalu klik “Pindai &amp; indeks”.`; });
@@ -178,7 +217,7 @@ function libUI() {
   if (bad.length) h += `<details class="ktrep"><summary>${bad.length} berkas tidak terindeks (scan tanpa teks / galat)</summary><ul class="kiss">${bad.slice(0, 40).map(d => `<li><b>${esc(d.name)}</b> — ${d.status === 'noText' ? 'tidak berisi teks (mungkin hasil scan; OCR belum didukung)' : esc(d.error || 'galat')}</li>`).join('')}</ul></details>`;
   el.innerHTML = h;
   $('#libStop')?.addEventListener('click', () => libJob?.ctl.abort()); $('#libResume')?.addEventListener('click', () => libIndex());
-  if (!j && view === 'library') { const sub = $('#libRoots'); if (sub) sub.querySelectorAll('[data-root]').forEach(c => { const s = libStats(c.dataset.root); c.querySelector('.muted').textContent = s.files ? `${s.ok} terindeks · ${s.chunks} potongan${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'; }); }
+  if (!j && view === 'library') { const sub = $('#libRoots'); if (sub) sub.querySelectorAll('[data-root]').forEach(c => { const s = libStats(c.dataset.root); c.querySelector('.muted').textContent = s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'; }); }
 }
 function toggleLib() {
   if (!libOn && !libStats().ok) { showBanner('Perpustakaan masih kosong. Tambahkan folder kitab dan buku dulu.'); go('library'); return; }
