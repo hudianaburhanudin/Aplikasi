@@ -288,3 +288,10 @@ button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{displa
 @keyframes pulse{50%{opacity:.45}}
 .item .x{display:inline-flex;align-items:center}
 .err .i,.sources .chip .i{margin-right:2px}
+
+/* tombol pesan instan & folder per proyek */
+.instant{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:var(--accent);color:var(--accent-t);border:1px solid var(--accent);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.instant:hover{filter:brightness(1.08)}
+@media(max-width:760px){.instant span{display:none}.instant{padding:8px}}
+#folderDrop.off{opacity:.65}
+.grp.proj-head{margin-top:14px}

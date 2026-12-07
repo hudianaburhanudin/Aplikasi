@@ -122,40 +122,37 @@ function renderSidebar() {
     };
     return d;
   };
-  const pinnedProj = projects.filter(p => p.pinned && !p.archived && (!q || p.name.toLowerCase().includes(q))).sort((a, b) => projUpdated(b) - projUpdated(a));
   const pinnedChats = chats.filter(c => c.starred && match(c)).sort(byUpd);
-  if (pinnedProj.length || pinnedChats.length) {
+  if (pinnedChats.length) {
     const folded = localStorage.getItem('om-fold') === '1';
     const h = document.createElement('div'); h.className = 'grp fold'; h.innerHTML = 'Disematkan ' + ic(folded ? 'chevR' : 'chevD', 12);
     h.onclick = () => { localStorage.setItem('om-fold', folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
-    if (!folded) {
-      for (const p of pinnedProj) {
-        const d = document.createElement('div'); const active = (view === 'project' && viewProj === p.id) || (view === 'chat' && current?.projectId === p.id);
-        d.className = 'item' + (view === 'project' && viewProj === p.id ? ' active' : ''); d.innerHTML = `<span class="pi">${I.stack}</span><span class="t">${esc(p.name)}</span>`;
-        d.onclick = () => go('project', p.id); nodes.push(d);
-        if (active) {
-          const pc = chats.filter(c => c.projectId === p.id && !c.starred).sort(byUpd).slice(0, 2);
-          nodes.push(...pc.map(c => item(c, true)));
-          const more = document.createElement('div'); more.className = 'item nested muted'; more.textContent = 'Lihat semua'; more.onclick = () => go('project', p.id); nodes.push(more);
-        }
-      }
-      nodes.push(...pinnedChats.map(c => item(c)));
-    }
+    if (!folded) nodes.push(...pinnedChats.map(c => item(c)));
   }
   const day = 864e5, t0 = new Date().setHours(0, 0, 0, 0);
   const groupOf = c => c.updated >= t0 ? 'Hari ini' : c.updated >= t0 - day ? 'Kemarin' : c.updated >= t0 - 7 * day ? '7 hari terakhir' : 'Lebih lama';
   const live = new Set(projects.filter(p => !p.archived).map(p => p.id));
-  for (const p of projects.filter(p => !p.archived && !p.pinned).sort((a, b) => projUpdated(b) - projUpdated(a))) {
-    const items = chats.filter(c => c.projectId === p.id && !c.starred && match(c)).sort(byUpd); if (!items.length) continue;
-    const key = 'om-fold-' + p.id, folded = localStorage.getItem(key) === '1';
-    const h = document.createElement('div'); h.className = 'grp fold'; h.innerHTML = esc(p.name) + ' ' + ic(folded ? 'chevR' : 'chevD', 12);
-    h.onclick = () => { localStorage.setItem(key, folded ? '0' : '1'); renderSidebar(); }; nodes.push(h);
-    if (!folded) nodes.push(...items.map(c => item(c)));
-  }
   const rest = chats.filter(c => !c.starred && !(c.projectId && live.has(c.projectId)) && match(c)).sort(byUpd);
   for (const g of ['Hari ini', 'Kemarin', '7 hari terakhir', 'Lebih lama']) {
     const items = rest.filter(c => groupOf(c) === g); if (!items.length) continue;
     const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nodes.push(h, ...items.map(c => item(c)));
+  }
+  /* Proyek: di bagian bawah daftar */
+  const projList = projects.filter(p => !p.archived && (!q || p.name.toLowerCase().includes(q) || chats.some(c => c.projectId === p.id && match(c))))
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || projUpdated(b) - projUpdated(a));
+  if (projList.length) {
+    const h = document.createElement('div'); h.className = 'grp proj-head'; h.innerHTML = 'Proyek'; nodes.push(h);
+    for (const p of projList) {
+      const active = (view === 'project' && viewProj === p.id) || (view === 'chat' && current?.projectId === p.id);
+      const d = document.createElement('div'); d.className = 'item' + (view === 'project' && viewProj === p.id ? ' active' : '');
+      d.innerHTML = `<span class="pi">${I.stack}</span><span class="t">${esc(p.name)}</span>${p.folder && !p.folderOff ? `<span class="pi" title="${esc(p.folder)}">${ic('folder', 14)}</span>` : ''}${p.pinned ? `<span class="pi">${ic('pin', 14)}</span>` : ''}`;
+      d.onclick = () => go('project', p.id); nodes.push(d);
+      if (active || q) {
+        const all = chats.filter(c => c.projectId === p.id && !c.starred && match(c)).sort(byUpd), pc = q ? all : all.slice(0, 4);
+        nodes.push(...pc.map(c => item(c, true)));
+        if (all.length > pc.length) { const more = document.createElement('div'); more.className = 'item nested muted'; more.textContent = 'Lihat semua (' + all.length + ')'; more.onclick = () => go('project', p.id); nodes.push(more); }
+      }
+    }
   }
   $('#chatList').replaceChildren(...nodes);
   const sel = $('#projSel'); sel.innerHTML = '<option value="">Tanpa proyek</option>' + projects.filter(p => !p.archived).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
@@ -280,9 +277,14 @@ function newChat(projectId = '', temp = false) {
 }
 const mkChat = (projectId = '', temp = false) => ({ temp, id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true });
 function openChat(c) { current = c; if (c.unread) { delete c.unread; DB.put('chats', c); } $('#sidebar').classList.remove('open'); go('chat'); }
-async function ensureFolderFor(chat) {
-  const p = projects.find(x => x.id === chat?.projectId), path = chat?.folder || p?.folder;
-  if (path && path !== rootPath) { try { await setFolder(path); } catch {} }
+/* Folder kerja milik PROYEK: pindah proyek (atau obrolan di luar proyek) → folder ikut berganti. */
+const activeProject = () => projects.find(x => x.id === (view === 'project' ? viewProj : current?.projectId));
+async function applyProjectFolder() {
+  const p = activeProject();
+  rootPath = p?.folder || ''; folderOn = !!(p && p.folder && !p.folderOff); syncFolder();
+  if (!folderOn) return;
+  try { await fsCall('/fs/root', { path: rootPath }); }
+  catch (e) { folderOn = false; syncFolder(); showBanner('Folder proyek “' + p.name + '” tidak bisa dibuka: ' + e.message); }
 }
 const persistIfReal = () => { if (!current.draft && !current.temp) return persist(); };
 const persist = () => { if (current.temp) return; if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
@@ -318,7 +320,7 @@ async function send(text) {
   if (!settings.model) return showBanner('Belum ada model. Buka Pengaturan, lalu Unduh model (mis. qwen3:8b).');
   if (!current) newChat();
   if (view !== 'chat') go('chat');
-  await ensureFolderFor(current);
+  await applyProjectFolder();
   const cmd = text.trim().match(/^\/(\S+)\s*([\s\S]*)$/), sk = cmd && skills.find(k => slug(k.name) === cmd[1].toLowerCase());
   if (sk) { (current.skills ??= []).includes(sk.id) || current.skills.push(sk.id); text = cmd[2]; renderSkillChips(); if (!text.trim() && !pending.images.length && !pending.files.length) return persistIfReal(); }
   const m = { role: 'user', content: text.trim() };
@@ -331,7 +333,7 @@ async function send(text) {
 }
 
 async function generate() {
-  busy = true; $('#send').hidden = true; $('#stop').hidden = false; showBanner('');
+  busy = true; $('#send').hidden = true; $('#stop').hidden = false; showBanner(''); genRoot = folderOn ? rootPath : '';
   const a = { role: 'assistant', content: '', thinking: '', model: settings.model };
   const chat = current; chat.messages.push(a); await persist(); render();
   abortCtl = new AbortController();
@@ -552,7 +554,8 @@ async function loadModels() {
 $('#styleSel').value = settings.style;
 $('#styleSel').onchange = e => { settings.style = e.target.value; saveSettings(); };
 $('#modelSel').onchange = e => { settings.model = e.target.value; saveSettings(); };
-$('#projSel').onchange = e => { if (current) { current.projectId = e.target.value; if (!current.draft) persist(); } };
+$('#projSel').onchange = async e => { if (current) { current.projectId = e.target.value; if (!current.draft) persist(); await applyProjectFolder(); renderSidebar(); } };
+$('#instant').onclick = () => newChat();
 $('#newChat').onclick = () => newChat();
 $('#tempChat').onclick = () => { if (busy) return; if (current?.temp) newChat(); else newChat('', true); syncTemp(); };
 const syncTemp = () => { const b = $('#tempChat'); b.style.background = current?.temp ? 'var(--accent)' : ''; b.style.color = current?.temp ? '#fff' : ''; b.title = current?.temp ? 'Keluar dari obrolan sementara' : 'Obrolan sementara (tidak disimpan)'; };
@@ -605,7 +608,7 @@ $('#pullBtn').onclick = async () => {
 };
 
 /* ---------- Akses folder ---------- */
-let rootPath = localStorage.getItem('ai-lokal-root') || '', folderOn = localStorage.getItem('ai-lokal-folder') === '1' && !!rootPath;
+let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
@@ -617,15 +620,19 @@ const folderName = () => rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPa
 function syncFolder() {
   const b = $('#folderBtn'); b.style.background = folderOn ? 'var(--accent)' : ''; b.style.color = folderOn ? '#fff' : '';
   b.textContent = folderOn ? folderName() : 'Folder'; b.title = folderOn ? `Akses folder AKTIF: ${rootPath}` : 'Beri model akses ke satu folder';
-  $('#rootInfo').textContent = rootPath ? 'Folder kerja: ' + rootPath : 'Belum ada folder kerja.'; renderFeat(); if (typeof updateFolderBtn === 'function') updateFolderBtn();
+  { const p = typeof activeProject === 'function' && activeProject(); $('#rootInfo').textContent = !p ? 'Folder hanya bisa dipilih di dalam proyek. Buka atau buat proyek dulu.' : rootPath ? `Folder proyek “${p.name}”: ${rootPath}${p.folderOff ? ' (dimatikan)' : ''}` : `Proyek “${p.name}” belum punya folder.`; } renderFeat(); if (typeof updateFolderBtn === 'function') updateFolderBtn();
 }
+const NO_PROJ_MSG = 'Folder hanya bisa dipakai di dalam proyek. Buka atau buat proyek dulu; tiap proyek punya foldernya sendiri.';
 async function setFolder(p) {
-  const j = await fsCall('/fs/root', { path: p }); rootPath = j.path; localStorage.setItem('ai-lokal-root', rootPath);
-  folderOn = true; localStorage.setItem('ai-lokal-folder', '1'); addRecentFolder(rootPath); syncFolder();
+  const pr = activeProject(); if (!pr) throw new Error(NO_PROJ_MSG);
+  const j = await fsCall('/fs/root', { path: p }); rootPath = j.path;
+  pr.folder = rootPath; delete pr.folderOff; await DB.put('projects', pr);
+  folderOn = true; addRecentFolder(rootPath); syncFolder(); renderSidebar();
 }
-$('#folderBtn').onclick = () => {
-  if (!rootPath) return openBrowse();
-  folderOn = !folderOn; localStorage.setItem('ai-lokal-folder', folderOn ? '1' : '0'); syncFolder();
+$('#folderBtn').onclick = async () => {
+  const pr = activeProject(); if (!pr) return showBanner(NO_PROJ_MSG);
+  if (!pr.folder) return openBrowse();
+  folderOn = !folderOn; if (folderOn) delete pr.folderOff; else pr.folderOff = true; await DB.put('projects', pr); syncFolder(); renderSidebar();
 };
 $('#pickFolder').onclick = () => openBrowse();
 $('#testFolder').onclick = async () => {
@@ -655,7 +662,7 @@ const folderText = () => folderOn ? `Kamu punya akses ke folder kerja pengguna "
 const cd = $('#confirmDlg');
 function askWrite(args) {
   return new Promise(async res => {
-    let exists = 'false'; try { exists = (await fsCall('/fs/tool', { name: '_exists', args: { path: args.path } })).result; } catch {}
+    let exists = 'false'; try { exists = (await fsCall('/fs/tool', { name: '_exists', args: { path: args.path }, root: genRoot })).result; } catch {}
     $('#cTitle').textContent = exists === 'true' ? 'Timpa berkas?' : 'Buat berkas baru?';
     $('#cInfo').textContent = `${args.path} — ${String(args.content ?? '').length} karakter` + (exists === 'true' ? ' (berkas lama dicadangkan otomatis)' : '');
     $('#cPrev').textContent = String(args.content ?? '').slice(0, 1500) + (String(args.content ?? '').length > 1500 ? '\n…' : '');
@@ -667,9 +674,9 @@ async function runTool(call) {
   if (typeof args === 'string') try { args = JSON.parse(args); } catch { args = {}; }
   const step = { name, label: args.path || args.query || '.', ok: false };
   let text;
-  if (!folderOn) text = 'Akses folder tidak aktif.';
+  if (!genRoot) text = 'Akses folder tidak aktif.';
   else if (name === 'write_file' && !(await askWrite(args))) text = 'Pengguna menolak penulisan berkas ini.';
-  else { try { const j = await fsCall('/fs/tool', { name, args, root: rootPath }); if (j.ok === false) throw new Error(j.error); text = j.result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
+  else { try { const j = await fsCall('/fs/tool', { name, args, root: genRoot }); if (j.ok === false) throw new Error(j.error); text = j.result; step.ok = true; } catch (e) { text = 'Galat: ' + e.message; } }
   step.path = args.path; const dm = text.match(/\[\+(\d+) −(\d+)\]/); if (dm) step.diff = { a: +dm[1], r: +dm[2] };
   step.note = step.ok ? `${text.length} karakter` : text.slice(0, 400);
   return { step, text };
@@ -761,14 +768,13 @@ $('#pSave').onclick = async () => {
 $('#pDelete').onclick = async () => {
   if (!confirm(`Hapus proyek “${editing.name}”? Obrolan di dalamnya tidak dihapus.`)) return;
   await DB.del('projects', editing.id); projects = projects.filter(p => p !== editing);
-  chats.forEach(c => { if (c.projectId === editing.id) { c.projectId = ''; DB.put('chats', c); } }); pd.close(); if (view === 'project' && viewProj === editing.id) go('projects'); else { renderSidebar(); if (view !== 'chat') renderPage(); }
+  chats.forEach(c => { if (c.projectId === editing.id) { c.projectId = ''; DB.put('chats', c); } }); pd.close(); if (view === 'project' && viewProj === editing.id) go('projects'); else { applyProjectFolder(); renderSidebar(); if (view !== 'chat') renderPage(); }
 };
 
 /* ---------- Mulai ---------- */
 window.addEventListener('load', async () => {
   applyTheme();
   [chats, projects, skills, schedules] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills'), DB.all('schedules')]);
-  if (rootPath) { try { await fsCall('/fs/root', { path: rootPath }); } catch { rootPath = ''; folderOn = false; localStorage.removeItem('ai-lokal-root'); } }
   syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
   fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner(OLD_SERVER_MSG));
 });
@@ -781,15 +787,15 @@ function docFences(text) {
 }
 // Bila folder kerja aktif, simpan dokumen hasil kerja langsung ke folder itu (berkas lama dicadangkan oleh server).
 async function autoSaveDocs(a) {
-  if (!folderOn || !rootPath || !a.content) return;
+  if (!genRoot || !a.content) return;
   const fences = docFences(a.content); if (!fences.length) return;
   a.saved = [];
   for (const f of fences) {
     let name = f.info || f.lang;
     try {
       const d = DOCS.build(f.lang, f.info, f.code); name = d.name;
-      const j = await fsCall('/fs/save', { path: d.name, b64: DOCS.b64(d.bytes), root: rootPath });
-      a.saved.push({ name: j.path, where: rootPath + '/' + j.path + ' — ' + j.note });
+      const j = await fsCall('/fs/save', { path: d.name, b64: DOCS.b64(d.bytes), root: genRoot });
+      a.saved.push({ name: j.path, where: genRoot + '/' + j.path + ' — ' + j.note });
     } catch (e) { a.saved.push({ name, err: e.message }); }
   }
 }

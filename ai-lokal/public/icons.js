@@ -48,6 +48,7 @@ const ICONP = {
   dot: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/>',
   globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.3 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.3-3.5-8.5s1-6 3.5-8.5z"/>',
   save: '<path d="M5 5.5A1.5 1.5 0 016.5 4H16l3 3v11.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 18.5z"/><path d="M8.5 4v4.5h6V4M8.5 20v-6h7v6"/>',
+  chat: '<path d="M5 6.5A2.5 2.5 0 017.5 4h9A2.5 2.5 0 0119 6.5v6a2.5 2.5 0 01-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 014 12.5z"/><path d="M12.7 6.6L10 10h2.5l-.9 2.9 3-3.7h-2.5z" fill="currentColor" stroke-width=".6"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 114.2 1.8c-.8.7-1.8 1.2-1.8 2.4M12 16.9h.01"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.3M12 7.7h.01"/>',
   dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',

@@ -44,6 +44,7 @@
       <button id="toggleSide" class="ghost icon" title="Buka sidebar"><i data-ic="menu" data-s="18"></i></button>
       <div id="crumb"></div>
       <span class="spacer"></span>
+      <button id="instant" class="instant" type="button" title="Obrolan instan di luar proyek (tanpa folder)"><i data-ic="chat" data-s="16"></i><span>Pesan instan</span></button>
       <select id="projSel" title="Proyek untuk obrolan ini"></select>
       <button id="exportChat" class="ghost icon" title="Ekspor obrolan (Markdown)"><i data-ic="download" data-s="18"></i></button>
       <button id="tempChat" class="ghost icon" title="Obrolan sementara (tidak disimpan)"><i data-ic="ghost" data-s="18"></i></button>
@@ -125,7 +126,7 @@
       </section>
       <section data-p="kemampuan" hidden><h4>Kemampuan</h4>
         <div class="srow"><div><b>Pencarian web (Riset) aktif secara bawaan</b><div class="muted">Pertanyaan dikirim ke DuckDuckGo saat aktif</div></div><label class="sw"><input type="checkbox" id="setWebDef"><i></i></label></div>
-        <label class="col"><b>Folder kerja</b><div class="muted">Model boleh membaca, mencari, dan menulis (dengan persetujuan Anda) di sini</div>
+        <label class="col"><b>Folder proyek aktif</b><div class="muted">Folder hanya dipilih di dalam proyek dan ikut proyeknya: pindah proyek, folder ikut berganti. Model boleh membaca, mencari, dan menulis (dengan persetujuan Anda) di sini</div>
           <div class="row"><input id="rootInput" placeholder="~/Documents/kitab"><button type="button" id="setRootBtn">Atur</button><button type="button" id="pickFolder">Pilih…</button></div></label>
         <div id="rootInfo" class="muted"></div><div id="rootErr" class="err"></div>
         <div class="row" style="margin-top:8px"><button type="button" id="testFolder">Tes akses folder</button></div><div id="testOut" class="muted" style="margin-top:6px;word-break:break-word"></div>

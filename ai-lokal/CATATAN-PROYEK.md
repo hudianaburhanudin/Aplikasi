@@ -46,3 +46,9 @@
 ## v2.6 — Ikon buatan sendiri
 - Semua emoji dan simbol keyboard (⚡ 📁 🎤 ✕ ▾ dst.) diganti set ikon SVG khusus di `public/icons.js` (garis 1.7px, ujung membulat, 24×24, mengikuti warna teks sehingga ikut tema gelap/terang).
 - Pakai `ic('nama', ukuran)` di JS, `I.nama`, atau `<i data-ic="nama" data-s="16"></i>` di HTML. Ikon baru cukup ditambah ke `ICONP`.
+
+## v2.7 — Folder per proyek, Pesan instan, sidebar
+- Folder kerja kini milik PROYEK (`project.folder`, `project.folderOff`). `applyProjectFolder()` dipanggil tiap pindah tampilan/proyek: pindah proyek → folder ikut berganti; obrolan di luar proyek → tanpa folder. Memilih folder hanya bisa di dalam proyek. Penyimpanan dokumen dan tool folder memakai folder yang terkunci saat pesan dikirim (`genRoot`), jadi pindah proyek di tengah jawaban tidak salah folder.
+- Tombol "Pesan instan" (header): obrolan baru di luar proyek tanpa folder, tampil bila sedang di halaman proyek/halaman lain atau obrolan milik proyek.
+- Sidebar: Proyek dipindah ke bagian bawah (setelah obrolan per tanggal).
+- Perbaikan: kotak pesan hilang saat berpindah dari satu halaman proyek ke proyek lain.

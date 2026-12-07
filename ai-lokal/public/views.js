@@ -16,7 +16,7 @@ function go(v, id = null, push = true) {
   view = v; viewProj = id; closePop(); if (narrow()) $('#sidebar').classList.remove('open');
   if (push) { hist.splice(hi + 1); hist.push({ v, id, chat: current?.id }); hi = hist.length - 1; }
   if (v === 'project') { if (!current || current.messages.length || current.projectId !== id || current.temp) current = mkChat(id); }
-  if (v === 'chat' && current) ensureFolderFor(current);
+  applyProjectFolder();
   if (v === 'schedules') { settings.schedDot = false; saveSettings(); }
   render(); syncNav();
 }
@@ -66,7 +66,8 @@ function applyView() {
   const chatView = view === 'chat', pg = $('#page');
   document.querySelectorAll('.navitem').forEach(b => b.classList.toggle('active', b.dataset.v === view || (b.dataset.v === 'projects' && view === 'project') || (b.id === 'newChat' && chatView && (!current || !current.messages.length))));
   $('#dotSched').hidden = !settings.schedDot;
-  ['#projSel', '#exportChat', '#tempChat', '#panelBtn'].forEach(sel => $(sel).hidden = !chatView); $('#panelBtn').innerHTML = I.list;
+  ['#projSel', '#exportChat', '#tempChat', '#panelBtn'].forEach(sel => $(sel).hidden = !chatView);
+  $('#instant').hidden = chatView && !current?.projectId; $('#panelBtn').innerHTML = I.list;
   $('#hSearch').hidden = view !== 'project'; $('#hPin').hidden = view !== 'project';
   const showComposer = chatView || view === 'project'; $('#composer').hidden = !showComposer; $('#modelRow').hidden = !showComposer;
   const crumb = $('#crumb'); crumb.replaceChildren();
@@ -87,6 +88,7 @@ function applyView() {
 let projTab = 'mine', projSort = 'recent', projQuery = '';
 function renderPage() {
   const pg = $('#page');
+  if (pg.contains($('#composer'))) placeComposer(false); // selamatkan kotak pesan sebelum isi halaman diganti
   ({ projects: pageProjects, project: pageProject, artifacts: pageArtifacts, schedules: pageSchedules, skills: pageSkills }[view] || (() => {}))(pg);
   renderSidebar();
 }
@@ -165,12 +167,15 @@ function pageSkills(pg) {
 /* ---------- Folder: menu di bawah kotak pesan ---------- */
 const recentFolders = () => JSON.parse(localStorage.getItem('om-folders') || '[]');
 function addRecentFolder(p) { const l = [p, ...recentFolders().filter(x => x !== p)].slice(0, 12); localStorage.setItem('om-folders', JSON.stringify(l)); }
-function updateFolderBtn() { const b = $('#folderDrop'); if (!b) return; const on = folderOn && rootPath; b.innerHTML = ic('folder', 16) + ' ' + esc(on ? folderName() : 'Tambahkan folder') + ' ' + ic('chevD', 12); b.classList.toggle('on', !!on); b.title = on ? rootPath : 'Beri model akses ke satu folder'; }
+function updateFolderBtn() { const b = $('#folderDrop'); if (!b) return; const pr = typeof activeProject === 'function' && activeProject(), on = folderOn && rootPath;
+  b.innerHTML = ic('folder', 16) + ' ' + esc(!pr ? 'Folder hanya di proyek' : on ? folderName() : 'Tambahkan folder') + ' ' + ic('chevD', 12);
+  b.classList.toggle('on', !!on); b.classList.toggle('off', !pr); b.title = !pr ? NO_PROJ_MSG : on ? rootPath : 'Pilih folder untuk proyek ini'; }
 async function chooseFolder(path) {
-  try { await setFolder(path); if (current) current.folder = rootPath; const p = projects.find(x => x.id === current?.projectId); if (p) { p.folder = rootPath; await DB.put('projects', p); } persistIfReal(); }
+  try { await setFolder(path); }
   catch (e) { showBanner('Folder ditolak: ' + e.message); }
 }
 $('#folderDrop').onclick = e => {
+  if (!activeProject()) return popMenu(e.currentTarget, [{ i: I.folder, t: 'Folder hanya tersedia di dalam proyek', always: 1, f: () => {} }, { i: I.stack, t: 'Buka daftar proyek', always: 1, f: () => go('projects') }]);
   const items = [...recentFolders().map(f => ({ i: I.folder, t: f.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), c: folderOn && f === rootPath, f: () => chooseFolder(f) })), { sep: 1 }];
   if (folderOn) items.push({ i: ic('power'), t: 'Matikan akses folder', always: 1, f: () => { $('#folderBtn').click(); } });
   items.push({ i: I.plus, t: 'Tambahkan folder', always: 1, f: () => openBrowse() });
@@ -292,7 +297,7 @@ function moveMenu(anchor) {
   popMenu(anchor, [{ i: ic('circle'), t: 'Tanpa proyek', c: !current.projectId, f: () => setChatProject('') },
     ...projects.filter(p => !p.archived).map(p => ({ i: I.stack, t: p.name, c: current.projectId === p.id, f: () => setChatProject(p.id) }))], { right: true });
 }
-async function setChatProject(id) { current.projectId = id; await ensureFolderFor(current); persistIfReal(); render(); }
+async function setChatProject(id) { current.projectId = id; await applyProjectFolder(); persistIfReal(); render(); }
 function chatMenu(anchor) {
   popMenu(anchor, [
     { i: ic('pencil'), t: 'Ganti nama', f: async () => { const t = prompt('Ganti nama obrolan:', current.title); if (t?.trim()) { current.title = t.trim().slice(0, 80); current.titled = true; await persistIfReal(); render(); } } },
