@@ -3,9 +3,9 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { setRoot, getRoot, runTool, browse, saveBinary } from './fs-tools.js';
+import { setRoot, getRoot, runTool, browse, saveBinary, libList, libFile } from './fs-tools.js';
 
-const VERSION = '3.1';
+const VERSION = '3.2';
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
@@ -65,10 +65,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
       if (!loop) return send(403, { error: 'Akses folder dinonaktifkan karena server tidak terikat ke 127.0.0.1.' });
       if (!hostOk || !originOk || req.headers['x-ai-lokal'] !== '1') return send(403, { error: 'Permintaan ditolak' });
       try {
+        if (url.pathname === '/fs/lib/file' && req.method === 'GET') {
+          const buf = await libFile(url.searchParams.get('root'), url.searchParams.get('path'));
+          res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); return res.end(buf);
+        }
         if (url.pathname === '/fs/root' && req.method === 'GET') return send(200, { path: getRoot() });
         if (url.pathname === '/fs/browse' && req.method === 'GET') return send(200, await browse(url.searchParams.get('path') || ''));
         const body = JSON.parse((await readBody(req, url.pathname === '/fs/save' ? 40 * 1024 * 1024 : 5 * 1024 * 1024)).toString() || '{}');
         if (url.pathname === '/fs/root' && req.method === 'POST') return send(200, { path: await setRoot(body.path) });
+        if (url.pathname === '/fs/lib/list' && req.method === 'POST') return send(200, { ok: true, ...(await libList(body.path)) });
         if (url.pathname === '/fs/save' && req.method === 'POST') {
           if (body.root && body.root !== getRoot()) await setRoot(body.root);
           return send(200, { ok: true, ...(await saveBinary(body.path, body.b64)) });

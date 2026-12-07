@@ -73,3 +73,11 @@
 - Setelah dimulai, halaman berupa percakapan: pesan pengguna (ringkasan permintaan) + pesan asisten berisi progres (bar + "n/total · %") dan laporan ringkas. Isi terjemahan TIDAK ditampilkan selama proses.
 - Kendala (model berhenti, format gagal, harakat tidak diterapkan, bacaan meragukan) dirangkum di "Laporan": 5 catatan pertama tampil, sisanya dilipat; kendala yang menghentikan proses disimpan di `work.lastError` dan ada tombol Lanjutkan.
 - "Tinjau dan sunting hasil" (dilipat, dibuat saat dibuka) untuk menyunting Arab/terjemah dan Ulangi per alinea.
+
+## v3.2 — Perpustakaan (rujukan dari kitab & buku di komputer)
+- Bukan melatih ulang model: berkas pengguna diindeks lalu potongan yang relevan disisipkan sebagai rujukan (RAG) di obrolan dan Terjemah Kitab. Sumber (nama berkas, halaman PDF) ditampilkan; prompt melarang mengarang kutipan/halaman.
+- Server: `/fs/lib/list` (POST) dan `/fs/lib/file` (GET biner), hanya-baca; folder harus di dalam home (bukan home), tanpa berkas tersembunyi/symlink, ekstensi pdf/docx/txt/md/html, ≤200 MB, ≤20000 berkas. Galat dikirim sebagai JSON `{ok:false}`.
+- Klien (`public/library.js`): ekstraksi teks di browser (pdf.js, DOCX, teks utf-8 / windows-1256), pemotongan ±1000 kata, indeks di IndexedDB (`libdocs`, `libchunks`, DB v5), pemindaian inkremental (ukuran+mtime). Pencarian hibrida: BM25 dengan normalisasi Arab (harakat, alif/ya/waw, awalan ال) + embedding `bge-m3` (cadangan: `nomic-embed-text`; tanpa model → kata kunci saja).
+- Pengaktifan: menu Perpustakaan (tambah folder, indeks, uji cari), chip/menu "+" di obrolan, kotak centang di Terjemah Kitab (`useLib`).
+- Perbaikan: model embedding tidak lagi muncul di pilihan model obrolan. Installer menarik `bge-m3`.
+- Belum: OCR PDF scan; indeks berjalan di browser selama halaman terbuka.

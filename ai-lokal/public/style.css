@@ -329,3 +329,7 @@ button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{displa
 .ktrep details summary{cursor:pointer;color:var(--muted);font-size:13.5px;margin-top:4px}
 .ktreview{margin-top:14px;width:100%}.ktreview summary{cursor:pointer;color:var(--muted);font-size:14px}
 .ktreview[open] summary{margin-bottom:10px}
+
+.klib .srow{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.klib .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.klib input#libQ{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}

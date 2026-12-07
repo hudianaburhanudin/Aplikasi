@@ -145,6 +145,44 @@ export async function saveBinary(p, b64) {
     return { path: rel(abs), bytes: buf.length, note };
   } catch (e) { throw new Error(friendly(e, p)); }
 }
+// Perpustakaan (kitab & buku): folder BACA-SAJA yang dipilih pengguna. Tidak ada penulisan; hanya jenis berkas buku; di dalam home; tanpa berkas tersembunyi/symlink.
+const LIB_EXT = new Set(['.pdf', '.docx', '.txt', '.md', '.markdown', '.html', '.htm']);
+async function libDir(p) {
+  if (!p || typeof p !== 'string') throw new Error('Path folder kosong');
+  p = p.trim().replace(/^['"]|['"]$/g, '').replace(/^file:\/\//i, '').replace(/[\\/]+$/, '') || p;
+  p = p.replace(/^~(?=$|[\\/])/, os.homedir());
+  const real = await fs.realpath(path.resolve(p));
+  if (!(await fs.stat(real)).isDirectory()) throw new Error('Itu bukan folder');
+  if (real === os.homedir() || !inside(real, os.homedir())) throw new Error('Pilih subfolder di dalam home (bukan home itu sendiri)');
+  if (real.split(path.sep).some(s => FORBIDDEN_DIRS.has(s))) throw new Error('Folder ini tidak boleh diakses');
+  return real;
+}
+export async function libList(p) {
+  try {
+    const root = await libDir(p), files = [];
+    const walk = async (dir, depth) => {
+      if (depth > 10 || files.length >= 20000) return;
+      for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        if (e.name.startsWith('.') || SKIP.has(e.name)) continue;
+        const abs = path.join(dir, e.name);
+        if (e.isDirectory()) await walk(abs, depth + 1);
+        else if (e.isFile() && LIB_EXT.has(path.extname(e.name).toLowerCase())) { const st = await fs.stat(abs).catch(() => null); if (st) files.push({ p: path.relative(root, abs), s: st.size, m: Math.round(st.mtimeMs) }); }
+      }
+    };
+    await walk(root, 0); return { root, files };
+  } catch (e) { throw new Error(friendly(e, p)); }
+}
+export async function libFile(p, relPath) {
+  try {
+    const root = await libDir(p), abs = path.resolve(root, String(relPath || ''));
+    if (!inside(abs, root)) throw new Error('Path di luar folder perpustakaan');
+    if (path.relative(root, abs).split(path.sep).some(s => s.startsWith('.'))) throw new Error('Berkas tersembunyi tidak boleh diakses');
+    if (!LIB_EXT.has(path.extname(abs).toLowerCase())) throw new Error('Jenis berkas tidak didukung');
+    const real = await fs.realpath(abs); if (!inside(real, root)) throw new Error('Symlink keluar dari folder perpustakaan');
+    const st = await fs.stat(real); if (!st.isFile() || st.size > 200 * 1024 * 1024) throw new Error('Berkas tidak valid atau lebih dari 200 MB');
+    return await fs.readFile(real);
+  } catch (e) { throw new Error(friendly(e, relPath)); }
+}
 export async function browse(p) { try { return await browse0(p); } catch (e) { throw new Error(friendly(e, p)); } }
 async function browse0(p) {
   const home = os.homedir(); const abs = p ? await fs.realpath(path.resolve(p.replace(/^~(?=$|[\\/])/, home))) : home;

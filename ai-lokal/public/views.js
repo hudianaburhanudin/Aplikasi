@@ -89,7 +89,7 @@ let projTab = 'mine', projSort = 'recent', projQuery = '';
 function renderPage() {
   const pg = $('#page');
   if (pg.contains($('#composer'))) placeComposer(false); // selamatkan kotak pesan sebelum isi halaman diganti
-  ({ projects: pageProjects, project: pageProject, artifacts: pageArtifacts, schedules: pageSchedules, skills: pageSkills, translate: pageTranslate }[view] || (() => {}))(pg);
+  ({ projects: pageProjects, project: pageProject, artifacts: pageArtifacts, schedules: pageSchedules, skills: pageSkills, translate: pageTranslate, library: pageLibrary }[view] || (() => {}))(pg);
   renderSidebar();
 }
 async function togglePin(p) { p.pinned = !p.pinned; await DB.put('projects', p); renderPage(); }
@@ -232,7 +232,7 @@ $('#dataExport').onclick = exportAll; $('#dataImport').onclick = () => $('#impor
 $('#importAll').onchange = e => { if (e.target.files[0]) importAll(e.target.files[0]); e.target.value = ''; };
 $('#dataWipe').onclick = async () => {
   if (!confirm('Hapus SEMUA obrolan, proyek, skill, dan tugas terjadwal dari browser ini? Tidak bisa dibatalkan (ekspor dulu bila perlu).')) return;
-  for (const s of ['chats', 'projects', 'skills', 'schedules', 'works']) await DB.clear(s); chats = []; projects = []; skills = []; schedules = []; works = []; tw = null;
+  for (const s of ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks']) await DB.clear(s); libDocs = []; LIBC = null; chats = []; projects = []; skills = []; schedules = []; works = []; tw = null;
   $('#settings').close(); current = mkChat(); go('chat');
 };
 

@@ -23,6 +23,8 @@ if [ "$RAM_GB" -ge 16 ]; then MODEL="qwen3:8b"; else MODEL="qwen3:4b"; fi
 say "RAM ${RAM_GB} GB → mengunduh model $MODEL dan nomic-embed-text (bisa beberapa menit)"
 ollama pull "$MODEL"
 ollama pull nomic-embed-text
+say "Mengunduh bge-m3 (pencarian makna multibahasa, termasuk Arab, untuk menu Perpustakaan; opsional)"
+ollama pull bge-m3 || echo "  (dilewati; Perpustakaan tetap jalan dengan pencarian kata kunci)"
 
 say "Mengambil aplikasi ke $DIR"
 if [ -d "$DIR/.git" ]; then

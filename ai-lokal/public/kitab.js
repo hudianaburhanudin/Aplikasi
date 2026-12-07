@@ -95,12 +95,12 @@ async function llm(messages, { signal, onToken } = {}) {
 const TR_STYLE = { setia: 'Gaya terjemah: setia pada susunan kalimat Arab (lebih harfiah), tetap dalam bahasa Indonesia yang benar.', mengalir: 'Gaya terjemah: mengalir dan enak dibaca dalam bahasa Indonesia baku, tanpa mengubah makna.' };
 const glossOf = w => [TR_DOMAINS[w.domain]?.[1], w.glossary].filter(Boolean).join('\n');
 const clip = (s, n) => s.length > n ? '…' + s.slice(-n) : s;
-function trMessages(w, it, piece, ctx) {
+function trMessages(w, it, piece, ctx, refs = []) {
   const gl = glossOf(w);
   const kind = it.k === 'fn' ? 'catatan kaki (tulis ARAB berharakat saja; TERJEMAH dikosongkan)' : it.k === 'p' ? 'alinea' : (TR_KIND[it.k].toLowerCase() + ' (terjemahkan singkat)');
   return [
     { role: 'system', content: TR_SYSTEM + '\n' + (TR_STYLE[w.style] || '') },
-    { role: 'user', content: (gl ? `Glosarium (ikuti padanan ini bila istilahnya muncul):\n${gl}\n\n` : '') + (ctx ? `Alinea sebelumnya (HANYA untuk menjaga konsistensi istilah dan alur; jangan diproses ulang):\n${clip(ctx.ar, 400)}\n→ ${clip(ctx.idn, 400)}\n\n` : '') + `Jenis: ${kind}\nAlinea yang harus diproses:\n${piece}` },
+    { role: 'user', content: (gl ? `Glosarium (ikuti padanan ini bila istilahnya muncul):\n${gl}\n\n` : '') + (ctx ? `Alinea sebelumnya (HANYA untuk menjaga konsistensi istilah dan alur; jangan diproses ulang):\n${clip(ctx.ar, 400)}\n→ ${clip(ctx.idn, 400)}\n\n` : '') + (refs.length ? `Rujukan dari kitab/buku pengguna (untuk menjaga istilah, tata bahasa, dan gaya; JANGAN disalin kecuali bagian yang sama persis; bila ada teks yang sama persis dengan harakat, ikuti harakatnya):\n${refs.map(h => `--- (${libCite(h)})\n${clip(h.text, 450)}`).join('\n')}\n\n` : '') + `Jenis: ${kind}\nAlinea yang harus diproses:\n${piece}` },
   ];
 }
 function parseOut(raw, kind) {
@@ -130,7 +130,7 @@ async function trItem(w, it, ctl) {
   const pieces = splitLong(it.src), ars = [], ids = [], notes = []; let warn = '';
   const prevDone = () => { for (let i = w.items.indexOf(it) - 1; i >= 0; i--) { const p = w.items[i]; if (p.state === 'done' && p.k !== 'fn') return { ar: p.ar, idn: p.idn }; } return null; };
   for (let pi = 0; pi < pieces.length; pi++) {
-    const piece = pieces[pi], msgs = trMessages(w, it, piece, pi ? { ar: ars.at(-1), idn: ids.at(-1) } : prevDone());
+    const piece = pieces[pi], refs = w.useLib && it.k === 'p' ? await libSearch(piece, 3, 1).catch(() => []) : [], msgs = trMessages(w, it, piece, pi ? { ar: ars.at(-1), idn: ids.at(-1) } : prevDone(), refs);
     let res = null, raw = '';
     for (let attempt = 0; attempt < 2 && !res; attempt++) {
       raw = await llm(attempt ? [...msgs, { role: 'assistant', content: raw }, { role: 'user', content: 'Format salah. Ulangi dengan format persis: ARAB:, TERJEMAH:, CATATAN:.' }] : msgs,
@@ -181,10 +181,12 @@ function trHome(pg) {
       <label class="col"><b>Teks Arab</b><div class="muted">Tempel teks, atau ambil dari berkas (.docx, .pdf berteks, .txt). Pisahkan alinea dengan baris kosong. Awali <code>#</code> untuk judul bab, <code>##</code> subjudul; baris yang diawali (١) dibaca sebagai catatan kaki.</div>
         <textarea id="trSrc" dir="rtl" rows="9" placeholder="الصق النص هنا…"></textarea></label>
       <div class="row"><button type="button" id="trPick">${ic('upload', 16)} Ambil dari berkas…</button><input type="file" id="trFileIn" accept=".txt,.md,.docx,.pdf" hidden><span class="muted" id="trCount"></span></div>
+      <label class="srow" style="margin-bottom:12px"><span><b>Pakai perpustakaan sebagai rujukan</b><span class="muted" style="display:block">Istilah, tata bahasa, dan harakat dicocokkan dengan kitab/buku Anda (menu Perpustakaan)</span></span><span class="sw"><input type="checkbox" id="trLib"><i></i></span></label>
       <label class="col"><b>Glosarium istilah (opsional)</b><div class="muted">Satu baris satu istilah, contoh: <code>مَذْهَب = madzhab</code>. Tersimpan dan dipakai di semua pekerjaan.</div>
         <textarea id="trGloss" rows="3"></textarea></label>
       <div class="row"><button type="button" class="primary" id="trStart">${ic('play', 14)} Mulai menerjemah</button></div></div>
     ${works.length ? `<h3 style="margin-top:28px">Terjemahan tersimpan</h3><div class="pgrid">${[...works].sort((a, b) => b.updated - a.updated).map(w => { const d = w.items.filter(i => i.state === 'done').length; return `<div class="pcard" data-id="${w.id}"><div class="pic">${I.doc}</div><div class="pt"><b>${esc(w.titleId || w.title || 'Tanpa judul')}</b><span>${d}/${w.items.length} alinea · ${ago(w.updated)}</span></div></div>`; }).join('')}</div>` : ''}</div>`;
+  $('#trLib').checked = libOn || (typeof libStats === 'function' && libStats().ok > 0);
   $('#trGloss').value = localStorage.getItem('om-glossary') || ''; $('#trGloss').oninput = e => localStorage.setItem('om-glossary', e.target.value);
   const src = $('#trSrc'), cnt = () => { const n = src.value.trim() ? parseSource(src.value).length : 0; $('#trCount').textContent = n ? `${n} alinea terdeteksi` : ''; };
   src.oninput = cnt;
@@ -197,7 +199,7 @@ function trHome(pg) {
   $('#trStart').onclick = () => {
     if (!src.value.trim()) return showBanner('Tempel atau ambil teks Arab dulu.');
     const items = parseSource(src.value); if (!items.length) return showBanner('Tidak ada alinea terdeteksi.');
-    const w = { id: uid(), title: $('#trTitle').value.trim(), titleId: $('#trTitleId').value.trim(), domain: $('#trDomain').value, style: $('#trStyle').value, glossary: $('#trGloss').value.trim(), items, created: Date.now(), updated: Date.now() };
+    const w = { id: uid(), title: $('#trTitle').value.trim(), titleId: $('#trTitleId').value.trim(), domain: $('#trDomain').value, style: $('#trStyle').value, glossary: $('#trGloss').value.trim(), useLib: $('#trLib').checked, items, created: Date.now(), updated: Date.now() };
     works.push(w); DB.put('works', w); tw = w; renderPage(); runWork(w);
   };
   pg.querySelectorAll('.pcard').forEach(c => c.onclick = () => { tw = works.find(w => w.id === c.dataset.id); renderPage(); });

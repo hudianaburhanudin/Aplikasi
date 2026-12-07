@@ -6,8 +6,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DB = (() => {
   let db;
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('ai-lokal', 4);
-    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules', 'works'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
+    const r = indexedDB.open('ai-lokal', 5);
+    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   const tx = async (s, mode, fn) => {
@@ -18,14 +18,14 @@ const DB = (() => {
 })();
 
 const STYLES = { normal: '', ringkas: 'Gaya jawaban: sangat ringkas dan langsung ke inti, tanpa basa-basi.', penjelas: 'Gaya jawaban: menjelaskan bertahap seperti guru sabar, dengan contoh dan analogi.', formal: 'Gaya jawaban: formal, runtut, dan sopan, cocok untuk dokumen resmi.', santai: 'Gaya jawaban: santai dan akrab, seperti teman yang pintar.' };
-const defaults = { emb: 'nomic-embed-text', style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
+const defaults = { emb: 'nomic-embed-text', libEmb: 'bge-m3', style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem('ai-lokal-settings') || '{}') };
 const saveSettings = () => localStorage.setItem('ai-lokal-settings', JSON.stringify(settings));
 const applyTheme = () => { document.documentElement.dataset.theme = settings.theme; document.documentElement.style.fontSize = (settings.font || 16) + 'px'; };
 
 let chats = [], projects = [], skills = [], schedules = [], current = null, busy = false, abortCtl = null;
 let pending = { images: [], files: [] };
-let webOn = localStorage.getItem('ai-lokal-web') === '1';
+let webOn = localStorage.getItem('ai-lokal-web') === '1', libOn = localStorage.getItem('om-lib') === '1';
 const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau. Jika pengguna meminta berkas Word, Excel, PowerPoint, atau PDF, tulis ISI-nya dalam satu blok kode dengan bahasa docx, xlsx, pptx, atau pdf, dan nama berkas setelah bahasa (contoh: ```docx laporan-bulanan). Isi ditulis dalam Markdown: docx/pdf = judul #, paragraf, daftar -, tabel |; xlsx = tabel Markdown (| a | b |), judul ## memulai sheet baru, rumus seperti =SUM(B2:B5) boleh; pptx = tiap slide dipisah baris ---, judul slide dengan #, poin dengan -. Aplikasi mengubah blok itu menjadi berkas sungguhan yang bisa diunduh, jadi jangan menulis kode pembuat berkas dan jangan menjelaskan cara membuatnya manual. Untuk PDF gunakan huruf Latin saja.';
 
 /* ---------- Markdown ringan (aman: semua teks di-escape lebih dulu) ---------- */
@@ -360,6 +360,17 @@ async function generate() {
       } catch (e) { showBanner(`Pencarian dokumen gagal: ${e.message}. Pastikan model embedding terpasang: ollama pull ${proj.index.model}`); }
       delete a.status;
     }
+    if (libOn && lastUser?.content) {
+      a.status = 'Mencari di perpustakaan…'; renderLast();
+      try {
+        const hits = await libSearch(lastUser.content, 6);
+        if (hits.length) {
+          a.docs = [...(a.docs || []), ...hits.map(h => ({ f: libCite(h), t: h.text.slice(0, 240) }))];
+          rag += (rag ? '\n\n' : '') + 'Rujukan dari perpustakaan pengguna (kitab dan buku di komputernya). Jadikan sumber utama bila relevan: sebut sumber dengan nomor [n] beserta nama berkas dan halamannya, dan ikuti istilah serta tata bahasa pada rujukan. Bila rujukan tidak relevan atau tidak cukup, katakan terus terang; jangan mengarang kutipan atau nomor halaman.\n' + hits.map((h, i) => `[${i + 1}] (${libCite(h)})\n${h.text}`).join('\n\n');
+        }
+      } catch (e) { showBanner('Pencarian perpustakaan gagal: ' + e.message); }
+      delete a.status;
+    }
     const work = buildMessages(extra, rag), useTools = folderOn;
     if (useTools) { a.loop = []; a.steps = []; }
     for (let turn = 0; turn < 10; turn++) {
@@ -415,10 +426,10 @@ $('#stop').onclick = () => abortCtl?.abort();
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|html?|css|js|mjs|ts|py|java|c|cpp|h|go|rs|sql|xml|yaml|yml|ini|log|sh|php|rb)$/i;
 const readAs = (f, how) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r[how](f); });
 let pdfjs;
-async function pdfToText(f) {
+async function pdfToText(f, max = 300000) {
   pdfjs ??= await import('/vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
   const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; let out = '';
-  for (let n = 1; n <= doc.numPages && out.length < 300000; n++) {
+  for (let n = 1; n <= doc.numPages && out.length < max; n++) {
     const tc = await (await doc.getPage(n)).getTextContent();
     out += `\n[Halaman ${n}]\n` + tc.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('');
   }
@@ -459,16 +470,16 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', async e => { e.preventDefault(); await addFiles(e.dataTransfer.files, pending); renderAttachments(); });
 
 /* ---------- Menu + dan chip fitur ---------- */
-const FEAT_ICON = { web: ic('globe', 14), think: ic('brain', 14), folder: ic('folder', 14) };
-function featState() { return { web: webOn, think: thinkOn, folder: typeof folderOn !== 'undefined' && folderOn }; }
+const FEAT_ICON = { lib: ic('library', 14), web: ic('globe', 14), think: ic('brain', 14), folder: ic('folder', 14) };
+function featState() { return { lib: libOn, web: webOn, think: thinkOn, folder: typeof folderOn !== 'undefined' && folderOn }; }
 function renderFeat() {
   try {
     const st = featState(), box = $('#featChips'); box.replaceChildren();
-    const lab = { web: 'Riset', think: 'Berpikir', folder: typeof folderName === 'function' && rootPath ? folderName() : 'Folder' };
+    const lab = { lib: 'Perpustakaan', web: 'Riset', think: 'Berpikir', folder: typeof folderName === 'function' && rootPath ? folderName() : 'Folder' };
     const btn = { web: '#web', think: '#thinkBtn', folder: '#folderBtn' };
-    for (const k of ['web', 'think', 'folder']) if (st[k]) {
+    for (const k of ['lib', 'web', 'think', 'folder']) if (st[k]) {
       const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `${FEAT_ICON[k]} ${esc(lab[k])} <b>${ic('x', 12)}</b>`; c.title = 'Klik untuk mematikan';
-      c.onclick = () => $(btn[k]).click(); box.append(c);
+      c.onclick = () => k === 'lib' ? toggleLib() : $(btn[k]).click(); box.append(c);
     }
     if (!$('#plusMenu').hidden) drawPlus();
     if (typeof renderPanel === 'function') renderPanel();
@@ -481,6 +492,7 @@ function drawPlus() {
     { i: ic('folder'), t: 'Folder kerja', c: st.folder, f: () => $('#folderBtn').click(), close: !rootPath },
     { i: ic('bolt'), t: 'Skill', f: () => { $('#input').value = '/'; $('#input').focus(); updateSlash(); }, close: 1 },
     { sep: 1 },
+    { i: ic('library'), t: 'Perpustakaan (kitab & buku saya)', c: st.lib, f: () => toggleLib() },
     { i: ic('globe'), t: 'Riset (cari di web)', c: st.web, f: () => $('#web').click() },
     { i: ic('brain'), t: 'Berpikir', c: st.think, f: () => $('#thinkBtn').click() },
     { i: ic('memory'), t: 'Memori', c: settings.memory !== false, f: () => { settings.memory = settings.memory === false; saveSettings(); drawPlus(); } },
@@ -544,7 +556,7 @@ async function loadModels() {
   const sel = $('#modelSel');
   try {
     const r = await fetch('/api/tags'); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || r.status);
-    const names = (j.models || []).map(m => m.name).sort();
+    const names = (j.models || []).map(m => m.name).filter(n => !/embed|bge-|minilm|e5-|gte-/i.test(n)).sort();
     sel.innerHTML = names.length ? names.map(n => `<option>${esc(n)}</option>`).join('') : '<option value="">(belum ada model)</option>';
     if (!names.includes(settings.model)) settings.model = names[0] || '';
     sel.value = settings.model; saveSettings();
@@ -610,7 +622,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
@@ -642,7 +654,7 @@ $('#testFolder').onclick = async () => {
   catch (e) { o.textContent = 'Gagal: ' + e.message; }
 };
 $('#setRootBtn').onclick = async () => { const v = $('#rootInput').value.trim(); if (!v) return; try { await setFolder(v); $('#rootInput').value = ''; $('#rootErr').textContent = ''; } catch (e) { $('#rootErr').textContent = e.message; } };
-const bd = $('#browseDlg'); let browsePath = '';
+const bd = $('#browseDlg'); let browsePath = '', browseCb = null; bd.addEventListener('close', () => { browseCb = null; });
 async function openBrowse(p = '') {
   try {
     const j = await fsCall('/fs/browse?path=' + encodeURIComponent(p)); browsePath = j.path;
@@ -652,7 +664,7 @@ async function openBrowse(p = '') {
     if (!bd.open) bd.showModal();
   } catch (e) { showBanner('Akses folder tidak tersedia: ' + e.message); }
 }
-$('#bChoose').onclick = async () => { try { await setFolder(browsePath); bd.close(); } catch (e) { $('#bErr').textContent = e.message; } };
+$('#bChoose').onclick = async () => { try { if (browseCb) { const cb = browseCb; browseCb = null; await cb(browsePath); } else await setFolder(browsePath); bd.close(); } catch (e) { $('#bErr').textContent = e.message; } };
 const TOOLS = [
   { type: 'function', function: { name: 'list_files', description: 'Daftar isi sebuah folder di folder kerja pengguna.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Path relatif dari folder kerja; "." untuk folder kerja itu sendiri' } } } } },
   { type: 'function', function: { name: 'read_file', description: 'Baca isi berkas teks di folder kerja (maks 20.000 karakter per panggilan; gunakan start untuk melanjutkan).', parameters: { type: 'object', properties: { path: { type: 'string' }, start: { type: 'number', description: 'Offset karakter awal' } }, required: ['path'] } } },
