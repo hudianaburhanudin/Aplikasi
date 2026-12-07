@@ -65,6 +65,7 @@ async function libModel() {
 }
 async function libScan(root) {
   const j = await fsCall('/fs/lib/list', { path: root }); root = j.root;
+  try { const sk = JSON.parse(localStorage.getItem('om-lib-skip') || '{}'); sk[root] = j.skipped || {}; localStorage.setItem('om-lib-skip', JSON.stringify(sk)); } catch {}
   const have = new Map(libDocs.filter(d => d.root === root).map(d => [d.path, d])), seen = new Set();
   for (const f of j.files) {
     seen.add(f.p); const d = have.get(f.p);
@@ -110,7 +111,7 @@ async function libPack(chunks, vecs) {
 }
 async function libIndex() {
   if (libJob) return; const ctl = new AbortController(), todo = libDocs.filter(d => d.status === 'pending' || d.status === 'error');
-  libJob = { ctl, total: todo.length, done: 0, cur: '', model: await libModel(), failed: [] }; libUI();
+  libJob = { t0: Date.now(), ctl, total: todo.length, done: 0, cur: '', model: await libModel(), failed: [] }; libUI();
   try { navigator.storage?.persist?.(); } catch {}
   try {
     for (const d of todo) {
@@ -177,6 +178,8 @@ async function libSearch(query, k = 6, perDoc = 2) {
   }
   return out;
 }
+const libSkipNote = r => { try { const k = JSON.parse(localStorage.getItem('om-lib-skip') || '{}')[r] || {}, e = Object.entries(k); return e.length ? `<div class="knote">Tidak terbaca (format belum didukung): ${e.map(([x, n]) => n + ' ' + x).join(', ')}. Ubah ke .docx / .pdf berteks / .txt agar ikut terindeks.</div>` : ''; } catch { return ''; } };
+const libEta = ms => { const m = Math.round(ms / 60000); return m < 1 ? '<1 menit' : m < 90 ? m + ' menit' : (m / 60).toFixed(1) + ' jam'; };
 const libMB = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const libCite = h => `${h.name}${h.pg ? `, hal. ${h.pg}` : ''}`;
 
@@ -189,7 +192,7 @@ function pageLibrary(pg) {
     <div class="srow" style="margin:12px 0"><div><b>Pakai perpustakaan di obrolan</b><div class="muted">Setiap pertanyaan dicarikan rujukannya di buku Anda dan sumbernya ditampilkan. Aktifkan juga “Berpikir” untuk jawaban yang lebih mendalam.</div></div><label class="sw"><input type="checkbox" id="libOnSw" ${libOn ? 'checked' : ''}><i></i></label></div>
     <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan · ${libMB(st.bytes)}</span></div>
     <div id="libStatus"></div>
-    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'}</div></div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
+    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}` : 'Belum dipindai'}</div>${libSkipNote(r)}</div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
     <h3 style="margin-top:22px">Uji pencarian</h3><div class="row"><input id="libQ" style="flex:1" placeholder="Ketik pertanyaan atau kata kunci, mis. شروط الوضوء"><button type="button" id="libGo">Cari</button></div><div id="libRes" style="margin-top:10px"></div></div>`;
   libUI();
   libModel().then(m => { const el = $('#libHint'); if (el) el.innerHTML = m ? `${ic('check', 14)} Pencarian makna aktif dengan model <b>${esc(m)}</b> + kata kunci.${/bge-m3/.test(m) ? '' : ' Untuk teks Arab yang lebih baik, jalankan <code>ollama pull bge-m3</code> lalu pindai ulang.'}` : `${ic('alert', 14)} Model embedding belum terpasang: hanya pencarian kata kunci. Untuk pencarian makna (termasuk Arab) jalankan <code>ollama pull bge-m3</code> di Terminal, lalu klik “Pindai &amp; indeks”.`; });
@@ -212,7 +215,7 @@ function libUI() {
   const el = $('#libStatus'); if (!el || view !== 'library') return;
   const j = libJob, st = libStats(), bad = libDocs.filter(d => d.status === 'error' || d.status === 'noText');
   let h = '';
-  if (j) h += `<div class="ktrep"><p style="margin:0 0 6px">${ic('clock', 15)} Mengindeks ${j.done}/${j.total} berkas — ${esc(j.cur)}</p><div class="ktbar"><div class="meter"><i style="width:${Math.round(j.done / Math.max(1, j.total) * 100)}%"></i></div><button type="button" id="libStop">${ic('stop', 13)} Hentikan</button></div>${j.model ? '' : '<div class="knote">Tanpa model embedding: hanya kata kunci.</div>'}${j.note ? `<div class="knote">${esc(j.note)}</div>` : ''}</div>`;
+  if (j) h += `<div class="ktrep"><p style="margin:0 0 6px">${ic('clock', 15)} Mengindeks ${j.done}/${j.total} berkas${j.done >= 3 ? ` · sisa ± ${libEta((Date.now() - j.t0) / j.done * (j.total - j.done))}` : ''} — ${esc(j.cur)}</p><div class="ktbar"><div class="meter"><i style="width:${Math.round(j.done / Math.max(1, j.total) * 100)}%"></i></div><button type="button" id="libStop">${ic('stop', 13)} Hentikan</button></div>${j.model ? '' : '<div class="knote">Tanpa model embedding: hanya kata kunci.</div>'}${j.note ? `<div class="knote">${esc(j.note)}</div>` : ''}</div>`;
   else if (st.pending) h += `<div class="ktacts"><button type="button" class="primary" id="libResume">${ic('play', 14)} Lanjutkan mengindeks (${st.pending} berkas)</button></div>`;
   if (bad.length) h += `<details class="ktrep"><summary>${bad.length} berkas tidak terindeks (scan tanpa teks / galat)</summary><ul class="kiss">${bad.slice(0, 40).map(d => `<li><b>${esc(d.name)}</b> — ${d.status === 'noText' ? 'tidak berisi teks (mungkin hasil scan; OCR belum didukung)' : esc(d.error || 'galat')}</li>`).join('')}</ul></details>`;
   el.innerHTML = h;
@@ -223,5 +226,8 @@ function toggleLib() {
   if (!libOn && !libStats().ok) { showBanner('Perpustakaan masih kosong. Tambahkan folder kitab dan buku dulu.'); go('library'); return; }
   libOn = !libOn; localStorage.setItem('om-lib', libOn ? '1' : '0'); renderFeat(); if (typeof drawPlus === 'function') drawPlus();
 }
-window.addEventListener('load', async () => { try { await libLoad(); if (view === 'library') renderPage(); } catch {} });
+window.addEventListener('load', async () => {
+  try { await libLoad(); if (view === 'library') renderPage(); } catch {}
+  setTimeout(() => { if (!libJob && libDocs.some(d => d.status === 'pending')) { showBanner('Melanjutkan pengindeksan perpustakaan di latar belakang… (lihat menu Perpustakaan)'); libIndex().finally(() => showBanner('')); } }, 3000);
+});
 $('#navLibrary').onclick = () => go('library');

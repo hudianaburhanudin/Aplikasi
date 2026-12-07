@@ -86,3 +86,8 @@
 - Format simpan baru (`fmt:2`): teks digzip per berkas (dibuka hanya untuk hasil teratas), vektor int8 + skala (¼ float32), kata kunci berupa hash 32-bit terurut + tf 1 byte. Potongan 1400 karakter (tumpang tindih 100) → ±30% lebih sedikit potongan.
 - Pencarian membaca berkas satu per satu dari IndexedDB (tanpa cache global), jadi RAM hanya sebesar satu berkas. Uji 6000 potongan×1024 dim: 46,8 MB → 11,9 MB, cari 126 ms.
 - Indeks format lama otomatis ditandai "menunggu" dan diindeks ulang. Halaman menampilkan ukuran indeks per folder; `navigator.storage.persist()` diminta agar tidak dihapus browser.
+
+## v3.4 — Indeks seluruh Maktabah
+- Satu folder induk (mis. Maktabah) dipindai rekursif (kedalaman 10, 20000 berkas). Indeks yang belum selesai dilanjutkan otomatis 3 detik setelah aplikasi dibuka (banner info); estimasi sisa waktu tampil di halaman Perpustakaan.
+- Server melaporkan berkas format belum didukung (.doc .epub .rtf .odt .djvu .chm .mobi .bok .shamela) per folder; ditampilkan sebagai catatan di kartu folder.
+- Batas praktis: pencarian ~126 ms per 6000 potongan (linear); ratusan ribu potongan masih terasa wajar (beberapa detik), jutaan lambat. Waktu indeks didominasi embedding bge-m3.

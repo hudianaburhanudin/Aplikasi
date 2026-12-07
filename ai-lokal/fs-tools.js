@@ -157,19 +157,21 @@ async function libDir(p) {
   if (real.split(path.sep).some(s => FORBIDDEN_DIRS.has(s))) throw new Error('Folder ini tidak boleh diakses');
   return real;
 }
+const LIB_UNSUP = new Set(['.doc', '.epub', '.rtf', '.odt', '.djvu', '.chm', '.mobi', '.bok', '.shamela']);
 export async function libList(p) {
   try {
-    const root = await libDir(p), files = [];
+    const root = await libDir(p), files = [], skipped = {};
     const walk = async (dir, depth) => {
       if (depth > 10 || files.length >= 20000) return;
       for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
         if (e.name.startsWith('.') || SKIP.has(e.name)) continue;
         const abs = path.join(dir, e.name);
         if (e.isDirectory()) await walk(abs, depth + 1);
+        else if (e.isFile() && !LIB_EXT.has(path.extname(e.name).toLowerCase())) { const x = path.extname(e.name).toLowerCase(); if (LIB_UNSUP.has(x)) skipped[x] = (skipped[x] || 0) + 1; }
         else if (e.isFile() && LIB_EXT.has(path.extname(e.name).toLowerCase())) { const st = await fs.stat(abs).catch(() => null); if (st) files.push({ p: path.relative(root, abs), s: st.size, m: Math.round(st.mtimeMs) }); }
       }
     };
-    await walk(root, 0); return { root, files };
+    await walk(root, 0); return { root, files, skipped };
   } catch (e) { throw new Error(friendly(e, p)); }
 }
 export async function libFile(p, relPath) {
