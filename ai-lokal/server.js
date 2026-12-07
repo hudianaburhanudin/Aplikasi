@@ -42,7 +42,7 @@ async function webSearch(q) {
   return results;
 }
 
-const ALLOWED = /^\/api\/(chat|tags|pull|show|delete|version|generate)$/;
+const ALLOWED = /^\/api\/(chat|tags|pull|show|delete|version|generate|embed)$/;
 
 async function readBody(req, max = 100 * 1024 * 1024) {
   const parts = []; let n = 0;

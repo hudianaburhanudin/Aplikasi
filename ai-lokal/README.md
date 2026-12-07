@@ -7,6 +7,7 @@ Asisten AI ala Claude yang berjalan 100% di komputer Anda, memakai [Ollama](http
 ```bash
 # 1. Pasang Ollama (ollama.com), lalu unduh model:
 ollama pull qwen3:8b        # model umum yang bagus; untuk gambar: llava / gemma3 / qwen2.5vl
+ollama pull nomic-embed-text  # untuk pencarian dokumen (RAG); teks Arab/campuran: bge-m3
 
 # 2. Jalankan aplikasi (butuh Node 18+)
 cd ai-lokal && npm start    # buka http://127.0.0.1:3000
@@ -20,7 +21,7 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 |---|---|
 | Chat streaming, riwayat, cari obrolan | ✅ tersimpan di browser (IndexedDB) |
 | Ganti model kapan saja | ✅ + unduh model dari Pengaturan |
-| Proyek (instruksi + basis pengetahuan berkas) | ✅ |
+| Proyek (instruksi + basis pengetahuan berkas) | ✅ berkas besar (>12 rb karakter) otomatis diindeks (RAG), hanya bagian relevan yang dikirim + sumbernya |
 | Profil/preferensi (mirip memori) | ✅ Pengaturan |
 | Artefak (pratinjau HTML/SVG, unduh) | ✅ tombol “Pratinjau” pada blok kode |
 | Lampiran PDF, berkas teks & gambar (model visi) | ✅ klik 📎, seret, atau tempel (PDF dibaca lokal via pdf.js) |

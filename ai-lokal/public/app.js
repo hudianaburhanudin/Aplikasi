@@ -18,7 +18,7 @@ const DB = (() => {
 })();
 
 const STYLES = { normal: '', ringkas: 'Gaya jawaban: sangat ringkas dan langsung ke inti, tanpa basa-basi.', penjelas: 'Gaya jawaban: menjelaskan bertahap seperti guru sabar, dengan contoh dan analogi.', formal: 'Gaya jawaban: formal, runtut, dan sopan, cocok untuk dokumen resmi.', santai: 'Gaya jawaban: santai dan akrab, seperti teman yang pintar.' };
-const defaults = { style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
+const defaults = { emb: 'nomic-embed-text', style: 'normal', model: '', temp: 0.7, ctx: 8192, theme: 'auto', profile: '' };
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem('ai-lokal-settings') || '{}') };
 const saveSettings = () => localStorage.setItem('ai-lokal-settings', JSON.stringify(settings));
 const applyTheme = () => document.documentElement.dataset.theme = settings.theme;
@@ -138,8 +138,9 @@ function msgEl(m, i) {
   } else {
     const streaming = busy && last;
     if (m.thinking) h += `<details class="think"${streaming && !m.content ? ' open' : ''}><summary>Proses berpikir</summary><div>${esc(m.thinking)}</div></details>`;
-    if (m.status) h += `<div class="muted">🌐 ${esc(m.status)}</div>`;
+    if (m.status) h += `<div class="muted">⏳ ${esc(m.status)}</div>`;
     h += `<div class="bubble md${streaming ? ' cursor' : ''}">${renderMD(m.content)}</div>`;
+    if (m.docs?.length) h += '<div class="sources">' + [...new Map(m.docs.map(d => [d.f, d])).values()].map(d => `<span class="chip" title="${esc(d.t)}">📄 ${esc(d.f)}</span>`).join('') + '</div>';
     if (m.sources?.length) h += '<div class="sources">' + m.sources.filter(s => /^https?:\/\//.test(s.url)).map((s, i) => `<a class="chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title)}">[${i + 1}] ${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</a>`).join('') + '</div>';
     if (m.error) h += `<div class="err">⚠ ${esc(m.error)}</div>`;
     if (!streaming) h += `<div class="acts"><button data-act="copymsg">Salin</button>${last ? '<button data-act="regen">↻ Ulangi</button>' : ''}<span class="muted" style="padding:2px 8px">${esc(m.model || '')}</span></div>`;
@@ -186,6 +187,38 @@ function startEdit(node, i) {
   $('#editOk').onclick = () => { const v = t.value.trim(); if (!v) return; m.content = v; current.messages.length = i + 1; generate(); };
 }
 
+/* ---------- RAG: pencarian semantik di basis pengetahuan proyek ---------- */
+const RAG_MIN = 12000; // di bawah ini berkas dikirim utuh
+function chunkText(name, text, size = 900, overlap = 150) {
+  const out = []; let cur = '';
+  const push = () => { if (cur.trim()) out.push({ f: name, t: cur.trim() }); cur = ''; };
+  for (let p of text.split(/\n{2,}/)) {
+    while (p.length > size) { if (cur) push(); out.push({ f: name, t: p.slice(0, size) }); p = p.slice(size - overlap); }
+    if (cur.length + p.length + 2 > size) { const tail = cur.slice(-overlap); push(); cur = tail; }
+    cur += (cur ? '\n\n' : '') + p;
+  }
+  push(); return out;
+}
+async function embed(model, texts) {
+  const r = await fetch('/api/embed', { method: 'POST', body: JSON.stringify({ model, input: texts }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+  return j.embeddings.map(v => { const f = Float32Array.from(v); let n = Math.hypot(...f) || 1; for (let i = 0; i < f.length; i++) f[i] /= n; return f; });
+}
+async function buildIndex(files, sig, onProgress) {
+  const chunks = files.flatMap(f => chunkText(f.name, f.text));
+  for (let i = 0; i < chunks.length; i += 16) {
+    onProgress(i, chunks.length);
+    const vs = await embed(settings.emb, chunks.slice(i, i + 16).map(c => c.t));
+    vs.forEach((v, k) => chunks[i + k].v = v);
+  }
+  return { sig, model: settings.emb, chunks };
+}
+async function ragSearch(index, query, k = 6) {
+  const [q] = await embed(index.model, [query.slice(0, 1000)]);
+  const dot = v => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * q[i]; return s; };
+  return index.chunks.map(c => ({ c, s: dot(c.v) })).sort((a, b) => b.s - a.s).slice(0, k).map(x => x.c);
+}
+
 /* ---------- Percakapan ---------- */
 function newChat(projectId = '') {
   if (busy) return;
@@ -199,12 +232,12 @@ async function webContext(query) {
   if (j.error) throw new Error(j.error);
   return j.results || [];
 }
-function buildMessages(extra = '') {
+function buildMessages(extra = '', rag = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
     STYLES[settings.style], settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
-    extra, proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
+    extra, rag, !proj?.index && proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
   const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && m.error)).map(m => ({
     role: m.role,
     content: m.content + (m.files || []).map(f => `\n\n[Berkas terlampir: ${f.name}]\n${f.text}`).join(''),
@@ -243,9 +276,20 @@ async function generate() {
       } catch (e) { showBanner('Pencarian web gagal: ' + e.message + '. Menjawab tanpa web.'); }
       delete a.status;
     }
+    let rag = '';
+    const proj = projects.find(p => p.id === chat.projectId);
+    if (proj?.index?.chunks.length && lastUser?.content) {
+      a.status = 'Mencari di dokumen proyek…'; renderLast();
+      try {
+        const top = await ragSearch(proj.index, lastUser.content);
+        a.docs = top.map(c => ({ f: c.f, t: c.t.slice(0, 240) }));
+        rag = `Kutipan paling relevan dari basis pengetahuan proyek "${proj.name}". Jawab berdasarkan kutipan ini, sebutkan nama berkas sumbernya, dan katakan terus terang bila jawabannya tidak ada di sana:\n` + top.map(c => `--- (${c.f})\n${c.t}`).join('\n\n');
+      } catch (e) { showBanner(`Pencarian dokumen gagal: ${e.message}. Pastikan model embedding terpasang: ollama pull ${proj.index.model}`); }
+      delete a.status;
+    }
     const r = await fetch('/api/chat', {
       method: 'POST', signal: abortCtl.signal,
-      body: JSON.stringify({ model: settings.model, messages: buildMessages(extra), stream: true, options: { temperature: settings.temp, num_ctx: settings.ctx } }),
+      body: JSON.stringify({ model: settings.model, messages: buildMessages(extra, rag), stream: true, options: { temperature: settings.temp, num_ctx: settings.ctx } }),
     });
     if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).error || t; } catch {} throw new Error(t); }
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
@@ -298,11 +342,12 @@ async function addFiles(fileList, target) {
       try {
         showBanner(`Membaca ${f.name}…`); const text = await pdfToText(f); showBanner('');
         if (text.replace(/\s/g, '').length < 20) showBanner(`“${f.name}” tidak berisi teks (mungkin hasil scan/gambar). OCR belum didukung.`);
-        else target.files.push({ name: f.name, text });
+        else { target.files.push({ name: f.name, text }); if (target === pending && text.length > 24000) showBanner(`“${f.name}” besar (${Math.round(text.length / 1000)} rb karakter) dan bisa terpotong oleh konteks model. Untuk dokumen besar, masukkan ke Proyek agar dicari per bagian.`); }
       } catch (e) { showBanner(`Gagal membaca PDF “${f.name}”: ${e.message}`); }
     } else if (f.type.startsWith('text/') || TEXT_EXT.test(f.name)) {
       if (f.size > 400 * 1024) { showBanner(`“${f.name}” terlalu besar (maks 400 KB per berkas teks).`); continue; }
-      target.files.push({ name: f.name, text: await readAs(f, 'readAsText') });
+      const text = await readAs(f, 'readAsText'); target.files.push({ name: f.name, text });
+      if (target === pending && text.length > 24000) showBanner(`“${f.name}” besar (${Math.round(text.length / 1000)} rb karakter) dan bisa terpotong oleh konteks model. Untuk dokumen besar, masukkan ke Proyek agar dicari per bagian.`);
     } else showBanner(`Format “${f.name}” belum didukung. Gunakan PDF, berkas teks, atau gambar.`);
   }
 }
@@ -372,11 +417,11 @@ $('#exportChat').onclick = () => {
 const dlg = $('#settings');
 $('#openSettings').onclick = () => {
   $('#setProfile').value = settings.profile; $('#setTemp').value = settings.temp; $('#tempVal').textContent = settings.temp;
-  $('#setCtx').value = settings.ctx; $('#setTheme').value = settings.theme; dlg.showModal();
+  $('#setCtx').value = settings.ctx; $('#setEmb').value = settings.emb; $('#setTheme').value = settings.theme; dlg.showModal();
 };
 $('#setTemp').oninput = e => $('#tempVal').textContent = e.target.value;
 dlg.addEventListener('close', () => {
-  settings.profile = $('#setProfile').value; settings.temp = +$('#setTemp').value; settings.ctx = +$('#setCtx').value; settings.theme = $('#setTheme').value;
+  settings.profile = $('#setProfile').value; settings.temp = +$('#setTemp').value; settings.ctx = +$('#setCtx').value; settings.emb = $('#setEmb').value.trim() || defaults.emb; settings.theme = $('#setTheme').value;
   saveSettings(); applyTheme();
 });
 $('#pullBtn').onclick = async () => {
@@ -412,6 +457,16 @@ $('#pFiles').onchange = async e => { const t = { files: draftFiles }; await addF
 $('#pSave').onclick = async () => {
   const name = $('#pName').value.trim(); if (!name) return $('#pName').focus();
   Object.assign(editing, { name, instructions: $('#pInstr').value.trim(), files: draftFiles });
+  const st = $('#pStatus'), total = draftFiles.reduce((n, f) => n + f.text.length, 0);
+  if (total > RAG_MIN) {
+    const sig = settings.emb + '|' + draftFiles.map(f => f.name + ':' + f.text.length).join(',');
+    if (editing.index?.sig !== sig) {
+      $('#pSave').disabled = true;
+      try { editing.index = await buildIndex(draftFiles, sig, (d, n) => st.textContent = `Mengindeks ${d}/${n} potongan…`); }
+      catch (e) { editing.index = null; showBanner(`Indeks dokumen gagal (${e.message}). Jalankan “ollama pull ${settings.emb}”, lalu simpan proyek lagi. Untuk sementara berkas dikirim utuh.`); }
+      st.textContent = ''; $('#pSave').disabled = false;
+    }
+  } else editing.index = null;
   await DB.put('projects', editing); if (!projects.includes(editing)) projects.push(editing); pd.close(); renderSidebar();
 };
 $('#pDelete').onclick = async () => {

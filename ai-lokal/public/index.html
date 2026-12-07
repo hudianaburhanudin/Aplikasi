@@ -76,6 +76,8 @@
       <label>Konteks (token)
         <select id="setCtx"><option>2048</option><option>4096</option><option>8192</option><option>16384</option><option>32768</option></select></label>
     </div>
+    <label>Model embedding untuk pencarian dokumen (ollama pull …; untuk teks Arab/campuran coba bge-m3)
+      <input id="setEmb" placeholder="nomic-embed-text"></label>
     <label>Tema
       <select id="setTheme"><option value="auto">Otomatis</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
     <hr>
@@ -94,6 +96,7 @@
     <label>Basis pengetahuan (PDF atau berkas teks)
       <input type="file" id="pFiles" multiple></label>
     <div id="pFileList"></div>
+    <div id="pStatus" class="muted"></div>
     <div class="row end">
       <button type="button" id="pDelete" class="danger">Hapus</button>
       <button value="cancel" class="ghost">Batal</button>
