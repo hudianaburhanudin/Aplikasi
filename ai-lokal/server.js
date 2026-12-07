@@ -5,6 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setRoot, getRoot, runTool, browse } from './fs-tools.js';
 
+const VERSION = '2.3';
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
@@ -54,6 +55,7 @@ async function readBody(req, max = 100 * 1024 * 1024) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/version') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ app: 'open-mind', version: VERSION, fs: true })); }
     if (url.pathname.startsWith('/fs/')) {
       // Perlindungan: hanya loopback, header khusus (memicu preflight CORS sehingga situs lain tak bisa memanggil), dan Origin harus sama.
       const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
@@ -112,4 +114,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
   } catch (e) {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500); res.end(e.code === 'ENOENT' ? 'Tidak ditemukan' : String(e.message));
   }
+}).on('error', e => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n✗ Port ${PORT} sudah dipakai — kemungkinan Open Mind VERSI LAMA masih berjalan, sehingga fitur baru (akses folder) tidak aktif.\n  Hentikan yang lama:   lsof -ti tcp:${PORT} | xargs kill\n  lalu jalankan lagi:   npm start\n  (atau pakai port lain: PORT=${PORT + 1} npm start)\n`);
+  } else console.error('Server gagal start:', e.message);
+  process.exit(1);
 }).listen(PORT, HOST, () => console.log(`Open Mind berjalan di http://${HOST}:${PORT}  (Ollama: ${OLLAMA})`));

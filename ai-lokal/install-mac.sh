@@ -31,6 +31,13 @@ else
   git clone -b "$BRANCH" "$REPO" "$DIR"
 fi
 
-say "Selesai. Membuka Open Mind di http://127.0.0.1:3000 (tekan Ctrl+C di sini untuk menghentikan)"
-(sleep 2 && open "http://127.0.0.1:3000") &
-cd "$DIR/ai-lokal" && exec node server.js
+PORT=3000
+say "Memeriksa port $PORT (menghentikan Open Mind versi lama bila ada)"
+for pid in $(lsof -ti tcp:$PORT -sTCP:LISTEN 2>/dev/null || true); do
+  if ps -p "$pid" -o command= | grep -q "server.js"; then kill "$pid" 2>/dev/null || true; sleep 1; fi
+done
+while lsof -ti tcp:$PORT -sTCP:LISTEN >/dev/null 2>&1; do PORT=$((PORT+1)); done
+
+say "Selesai. Membuka Open Mind di http://127.0.0.1:$PORT (tekan Ctrl+C di sini untuk menghentikan)"
+(sleep 2 && open "http://127.0.0.1:$PORT") &
+cd "$DIR/ai-lokal" && PORT=$PORT exec node server.js

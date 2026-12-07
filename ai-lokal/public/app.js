@@ -603,8 +603,10 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = localStorage.getItem('ai-lokal-root') || '', folderOn = localStorage.getItem('ai-lokal-folder') === '1' && !!rootPath;
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
+const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
+  if (r.status === 404) throw new Error(OLD_SERVER_MSG);
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status); return j;
 }
 const folderName = () => rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPath;
@@ -764,4 +766,5 @@ window.addEventListener('load', async () => {
   [chats, projects, skills, schedules] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills'), DB.all('schedules')]);
   if (rootPath) { try { await fsCall('/fs/root', { path: rootPath }); } catch { rootPath = ''; folderOn = false; localStorage.removeItem('ai-lokal-root'); } }
   syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
+  fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner('⚠ ' + OLD_SERVER_MSG));
 });

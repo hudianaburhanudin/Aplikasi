@@ -26,3 +26,9 @@
 
 - Terjadwal: penjadwal di sisi klien (hanya saat browser terbuka). Opsi lanjut: penjadwal server + simpan hasil ke berkas.
 - Belum ada: pemisahan Proyek Diarsipkan di sidebar, urutan manual proyek, ikon SVG untuk semua tombol.
+
+## v2.3 — Server lama masih berjalan
+- Gejala: banner "Akses folder tidak tersedia: HTTP 404" + Terminal `EADDRINUSE` = server versi lama masih memakai port 3000.
+- Server: endpoint `/version`, pesan jelas saat port terpakai. Klien: banner bila server tidak punya `/version` / `/fs/*`.
+- `install-mac.sh`: menghentikan `server.js` lama di port itu, atau memakai port bebas berikutnya.
+- Setelah `git pull`, selalu hentikan server lama: `lsof -ti tcp:3000 | xargs kill` lalu `npm start`.
