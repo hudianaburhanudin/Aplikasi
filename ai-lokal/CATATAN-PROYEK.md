@@ -6,6 +6,7 @@
 - Diuji dengan Ollama tiruan; pencarian web langsung belum teruji di sandbox (jaringan dibatasi).
 
 - v1.3: RAG proyek (chunk 900 karakter, embedding via /api/embed, indeks di IndexedDB, cosine top-6). Diuji dengan embedding tiruan; kualitas nyata bergantung model embedding.
+- v1.4: Skill (store IndexedDB `skills`, DB v2), menu `/`, impor/ekspor SKILL.md, 2 skill contoh. Perbaikan: pesan asisten kosong tidak lagi ikut terkirim ke model.
 
 ## Keputusan
 - Tanpa dependensi npm; server hanya menyajikan UI dan meneruskan /api/* ke Ollama.

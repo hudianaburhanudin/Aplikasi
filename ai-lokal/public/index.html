@@ -20,6 +20,8 @@
     <div class="side-scroll">
       <div class="side-label">Proyek <button id="newProject" class="link" title="Proyek baru">+</button></div>
       <div id="projectList"></div>
+      <div class="side-label">Skill <button id="newSkill" class="link" title="Skill baru">+</button></div>
+      <div id="skillList"></div>
       <div class="side-label">Obrolan</div>
       <div id="chatList"></div>
     </div>
@@ -37,6 +39,8 @@
     <div id="banner" hidden></div>
     <div id="messages"><div id="empty"></div></div>
     <form id="composer">
+      <div id="slashMenu" hidden></div>
+      <div id="activeSkills"></div>
       <div id="attachments"></div>
       <textarea id="input" rows="1" placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"></textarea>
       <div class="bar">
@@ -85,6 +89,24 @@
       <div class="row"><input id="pullName" placeholder="contoh: qwen3:8b, llama3.2, gemma3, llava"><button type="button" id="pullBtn" class="primary">Unduh</button></div></label>
     <div id="pullStatus" class="muted"></div>
     <div class="row end"><button value="close" class="primary">Selesai</button></div>
+  </form>
+</dialog>
+
+<dialog id="skillDlg">
+  <form method="dialog">
+    <h3>Skill</h3>
+    <label>Nama (dipanggil dengan /nama-skill) <input id="kName" placeholder="mis. Rapikan Tulisan"></label>
+    <label>Deskripsi singkat <input id="kDesc" placeholder="Kapan skill ini dipakai"></label>
+    <label>Instruksi <textarea id="kInstr" rows="8" placeholder="Langkah, aturan, format keluaran…"></textarea></label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kAlways" style="width:auto"> Selalu aktif di semua obrolan</label>
+    <div class="row end">
+      <button type="button" id="kImportBtn" class="ghost">Impor</button>
+      <button type="button" id="kExport" class="ghost">Ekspor .SKILL.md</button>
+      <button type="button" id="kDelete" class="danger">Hapus</button>
+      <button value="cancel" class="ghost">Batal</button>
+      <button type="button" id="kSave" class="primary">Simpan</button>
+    </div>
+    <input type="file" id="kImport" accept=".md,.json,.txt" hidden>
   </form>
 </dialog>
 

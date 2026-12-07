@@ -100,3 +100,7 @@ dialog hr{border:0;border-top:1px solid var(--line)}
 .sources{margin-top:6px}
 .sources a{text-decoration:none;color:var(--muted)}
 .runout{border-top:1px solid rgba(255,255,255,.15);background:#000;color:#9fe8a8}
+#composer{position:relative}
+#slashMenu{position:absolute;bottom:100%;left:0;right:0;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);max-height:240px;overflow:auto;padding:4px}
+#slashMenu[hidden]{display:none}
+#activeSkills:empty{display:none}

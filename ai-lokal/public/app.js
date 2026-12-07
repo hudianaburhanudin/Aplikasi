@@ -6,8 +6,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DB = (() => {
   let db;
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('ai-lokal', 1);
-    r.onupgradeneeded = () => ['chats', 'projects'].forEach(s => r.result.createObjectStore(s, { keyPath: 'id' }));
+    const r = indexedDB.open('ai-lokal', 2);
+    r.onupgradeneeded = () => ['chats', 'projects', 'skills'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   const tx = async (s, mode, fn) => {
@@ -23,7 +23,7 @@ const settings = { ...defaults, ...JSON.parse(localStorage.getItem('ai-lokal-set
 const saveSettings = () => localStorage.setItem('ai-lokal-settings', JSON.stringify(settings));
 const applyTheme = () => document.documentElement.dataset.theme = settings.theme;
 
-let chats = [], projects = [], current = null, busy = false, abortCtl = null;
+let chats = [], projects = [], skills = [], current = null, busy = false, abortCtl = null;
 let pending = { images: [], files: [] };
 let webOn = localStorage.getItem('ai-lokal-web') === '1';
 const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau.';
@@ -134,7 +134,7 @@ function msgEl(m, i) {
   if (m.role === 'user') {
     if (m.images?.length) h += '<div class="thumbs">' + m.images.map(s => `<img src="${s}">`).join('') + '</div>';
     if (m.files?.length) h += m.files.map(f => `<span class="chip">📄 ${esc(f.name)}</span>`).join('');
-    h += `<div class="bubble">${esc(m.content)}</div><div class="acts"><button data-act="edit">Ubah</button><button data-act="copymsg">Salin</button></div>`;
+    h += `<div class="bubble">${esc(m.content)}</div><div class="acts"><button data-act="edit">Ubah</button><button data-act="copymsg">Salin</button><button data-act="mkskill">Jadikan skill</button></div>`;
   } else {
     const streaming = busy && last;
     if (m.thinking) h += `<details class="think"${streaming && !m.content ? ' open' : ''}><summary>Proses berpikir</summary><div>${esc(m.thinking)}</div></details>`;
@@ -149,7 +149,7 @@ function msgEl(m, i) {
 }
 const SUGGEST = ['Jelaskan konsep ini dengan sederhana: …', 'Buatkan halaman web satu file: kalkulator zakat', 'Bantu saya merapikan dan memperbaiki tulisan berikut: …', 'Tulis fungsi Python untuk membaca CSV dan merangkum datanya'];
 function render() {
-  renderSidebar();
+  renderSidebar(); renderSkillChips();
   const box = $('#messages');
   if (!current || !current.messages.length) {
     box.innerHTML = `<div id="empty"><h1>✦ Apa yang ingin Anda kerjakan?</h1><div>Berjalan 100% di komputer Anda. Data tidak keluar ke internet.</div><div class="sug">${SUGGEST.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div></div>`;
@@ -177,6 +177,7 @@ $('#messages').addEventListener('click', async e => {
   else if (act === 'preview') openArtifact(b.closest('.codebox').querySelector('pre').textContent);
   else if (act === 'copymsg') { await navigator.clipboard.writeText(current.messages[i].content); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
   else if (act === 'regen' && !busy) { current.messages.pop(); generate(); }
+  else if (act === 'mkskill') editSkill(null, { instructions: current.messages[i].content });
   else if (act === 'edit' && !busy) startEdit(msgNode, i);
 });
 function startEdit(node, i) {
@@ -225,6 +226,7 @@ function newChat(projectId = '') {
   current = { id: uid(), title: 'Obrolan baru', projectId, created: Date.now(), updated: Date.now(), messages: [], draft: true };
   $('#sidebar').classList.remove('open'); render(); $('#input').focus();
 }
+const persistIfReal = () => { if (!current.draft) return persist(); };
 const persist = () => { if (current.draft && !current.messages.length) return; delete current.draft; current.updated = Date.now(); if (!chats.includes(current)) chats.push(current); return DB.put('chats', current); };
 
 async function webContext(query) {
@@ -232,13 +234,17 @@ async function webContext(query) {
   if (j.error) throw new Error(j.error);
   return j.results || [];
 }
+function skillsText() {
+  const on = skills.filter(k => k.always || current?.skills?.includes(k.id));
+  return on.length ? 'Skill aktif — ikuti instruksi berikut bila relevan dengan permintaan pengguna:\n' + on.map(k => `### Skill: ${k.name}\n${k.instructions}`).join('\n\n') : '';
+}
 function buildMessages(extra = '', rag = '') {
   const proj = projects.find(p => p.id === current.projectId);
   const sys = [BASE_SYSTEM,
-    STYLES[settings.style], settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
+    STYLES[settings.style], skillsText(), settings.profile && 'Profil & preferensi pengguna:\n' + settings.profile,
     proj?.instructions && `Instruksi proyek "${proj.name}":\n${proj.instructions}`,
     extra, rag, !proj?.index && proj?.files?.length && 'Basis pengetahuan proyek (gunakan sebagai rujukan):\n' + proj.files.map(f => `### ${f.name}\n${f.text}`).join('\n\n')].filter(Boolean).join('\n\n');
-  const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content && m.error)).map(m => ({
+  const msgs = current.messages.filter(m => !(m.role === 'assistant' && !m.content)).map(m => ({
     role: m.role,
     content: m.content + (m.files || []).map(f => `\n\n[Berkas terlampir: ${f.name}]\n${f.text}`).join(''),
     ...(m.images?.length ? { images: m.images.map(d => d.split(',')[1]) } : {}),
@@ -250,6 +256,8 @@ async function send(text) {
   if (busy || !text.trim() && !pending.images.length && !pending.files.length) return;
   if (!settings.model) return showBanner('Belum ada model. Buka Pengaturan → Unduh model (mis. qwen3:8b).');
   if (!current) newChat();
+  const cmd = text.trim().match(/^\/(\S+)\s*([\s\S]*)$/), sk = cmd && skills.find(k => slug(k.name) === cmd[1].toLowerCase());
+  if (sk) { (current.skills ??= []).includes(sk.id) || current.skills.push(sk.id); text = cmd[2]; renderSkillChips(); if (!text.trim() && !pending.images.length && !pending.files.length) return persistIfReal(); }
   const m = { role: 'user', content: text.trim() };
   if (pending.images.length) m.images = pending.images.map(x => x.dataUrl);
   if (pending.files.length) m.files = pending.files;
@@ -374,8 +382,8 @@ const syncWeb = () => { webBtn.style.background = webOn ? 'var(--accent)' : ''; 
 webBtn.onclick = () => { webOn = !webOn; localStorage.setItem('ai-lokal-web', webOn ? '1' : '0'); syncWeb(); };
 syncWeb();
 const input = $('#input');
-input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; });
-input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } });
+input.addEventListener('input', () => { updateSlash(); input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 220) + 'px'; });
+input.addEventListener('keydown', e => { if (!sm.hidden && (e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) { e.preventDefault(); const k = skills.find(x => slug(x.name) === sm.firstChild.dataset.s); if (k) pickSlash(k); return; } if (e.key === 'Escape') sm.hidden = true; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } });
 $('#composer').onsubmit = e => { e.preventDefault(); const t = input.value; input.value = ''; input.style.height = 'auto'; send(t); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (!SR) $('#mic').hidden = true; else {
@@ -443,6 +451,71 @@ $('#pullBtn').onclick = async () => {
   $('#pullBtn').disabled = false;
 };
 
+/* ---------- Skill ---------- */
+const slug = n => n.toLowerCase().trim().replace(/[^a-z0-9\u00C0-\u024F]+/g, '-').replace(/^-|-$/g, '');
+const sd = $('#skillDlg'); let editingSkill = null;
+function renderSkills() {
+  $('#skillList').replaceChildren(...skills.map(k => {
+    const d = document.createElement('div'); d.className = 'item'; d.title = k.description || '';
+    d.innerHTML = `<span>⚡</span><span class="t">${esc(k.name)}</span>${k.always ? '<span class="muted" title="Selalu aktif">●</span>' : ''}`;
+    d.onclick = () => editSkill(k); return d;
+  }));
+}
+function renderSkillChips() {
+  const box = $('#activeSkills'); box.replaceChildren();
+  (current?.skills || []).map(id => skills.find(k => k.id === id)).filter(Boolean).forEach(k => {
+    const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = `⚡ ${esc(k.name)} <b title="Nonaktifkan di obrolan ini">✕</b>`;
+    s.querySelector('b').onclick = () => { current.skills = current.skills.filter(x => x !== k.id); renderSkillChips(); persistIfReal(); }; box.append(s);
+  });
+}
+function editSkill(k, prefill = {}) {
+  editingSkill = k || { id: uid(), name: '', description: '', instructions: '', always: false, ...prefill };
+  $('#kName').value = editingSkill.name; $('#kDesc').value = editingSkill.description; $('#kInstr').value = editingSkill.instructions;
+  $('#kAlways').checked = !!editingSkill.always; $('#kDelete').hidden = !k; sd.showModal();
+}
+$('#newSkill').onclick = () => editSkill(null);
+$('#kSave').onclick = async () => {
+  const name = $('#kName').value.trim(), instructions = $('#kInstr').value.trim();
+  if (!name) return $('#kName').focus(); if (!instructions) return $('#kInstr').focus();
+  if (skills.some(k => k !== editingSkill && slug(k.name) === slug(name))) return alert('Nama skill sudah dipakai.');
+  Object.assign(editingSkill, { name, description: $('#kDesc').value.trim(), instructions, always: $('#kAlways').checked });
+  await DB.put('skills', editingSkill); if (!skills.includes(editingSkill)) skills.push(editingSkill); sd.close(); renderSkills();
+};
+$('#kDelete').onclick = async () => {
+  if (!confirm(`Hapus skill “${editingSkill.name}”?`)) return;
+  await DB.del('skills', editingSkill.id); skills = skills.filter(k => k !== editingSkill); sd.close(); renderSkills(); renderSkillChips();
+};
+$('#kExport').onclick = () => {
+  const md = `---\nname: ${$('#kName').value.trim()}\ndescription: ${$('#kDesc').value.trim().replace(/\n/g, ' ')}\n---\n\n${$('#kInstr').value.trim()}\n`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = (slug($('#kName').value) || 'skill') + '.SKILL.md'; a.click();
+};
+$('#kImportBtn').onclick = () => $('#kImport').click();
+$('#kImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const t = await readAs(f, 'readAsText'); let name = '', description = '', body = t;
+  try { if (/\.json$/i.test(f.name)) { const j = JSON.parse(t); ({ name = '', description = '', instructions: body = '' } = Array.isArray(j) ? j[0] : j); }
+    else { const m = t.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/); if (m) { body = m[2].trim(); for (const l of m[1].split(/\r?\n/)) { const kv = l.match(/^(\w[\w-]*):\s*(.*)$/); if (kv?.[1] === 'name') name = kv[2]; if (kv?.[1] === 'description') description = kv[2]; } } } }
+  catch { return alert('Berkas skill tidak valid.'); }
+  $('#kName').value = name || f.name.replace(/\.(skill\.md|md|json)$/i, ''); $('#kDesc').value = description; $('#kInstr').value = body.trim();
+};
+// menu garis miring: ketik "/" di awal pesan
+const sm = $('#slashMenu');
+function updateSlash() {
+  const m = $('#input').value.match(/^\/(\S*)$/); if (!m || !skills.length) return sm.hidden = true;
+  const list = skills.filter(k => slug(k.name).startsWith(m[1].toLowerCase())); sm.hidden = !list.length;
+  sm.replaceChildren(...list.map(k => { const d = document.createElement('div'); d.className = 'item'; d.dataset.s = slug(k.name);
+    d.innerHTML = `<b>/${esc(slug(k.name))}</b><span class="muted t">${esc(k.description || '')}</span>`; d.onmousedown = e => { e.preventDefault(); pickSlash(k); }; return d; }));
+}
+function pickSlash(k) { $('#input').value = '/' + slug(k.name) + ' '; sm.hidden = true; $('#input').focus(); }
+(async () => { // skill contoh saat pertama kali dipakai
+  if (localStorage.getItem('ai-lokal-seeded')) return; localStorage.setItem('ai-lokal-seeded', '1');
+  const ex = [
+    { name: 'Rapikan Tulisan', description: 'Perbaiki ejaan, tata bahasa, dan alur tulisan Indonesia', instructions: 'Perbaiki ejaan (PUEBI/KBBI), tanda baca, tata bahasa, dan alur tulisan pengguna tanpa mengubah makna atau gaya penulis. Tampilkan hasil perbaikan lebih dulu, lalu daftar singkat perubahan penting.' },
+    { name: 'Ringkas Dokumen', description: 'Ringkasan terstruktur: inti, poin penting, tindak lanjut', instructions: 'Ringkas teks/dokumen yang diberikan dengan format: (1) Inti dalam 2 kalimat, (2) 5 poin penting, (3) Pertanyaan atau tindak lanjut yang muncul. Jangan menambah informasi yang tidak ada di dokumen.' },
+  ];
+  for (const e of ex) { const k = { id: uid(), always: false, ...e }; await DB.put('skills', k); skills.push(k); } renderSkills();
+})();
+
 /* ---------- Proyek ---------- */
 const pd = $('#projDlg'); let editing = null, draftFiles = [];
 function editProject(p) {
@@ -478,6 +551,6 @@ $('#pDelete').onclick = async () => {
 /* ---------- Mulai ---------- */
 (async () => {
   applyTheme();
-  [chats, projects] = await Promise.all([DB.all('chats'), DB.all('projects')]);
+  [chats, projects, skills] = await Promise.all([DB.all('chats'), DB.all('projects'), DB.all('skills')]); renderSkills();
   newChat(); await loadModels();
 })();
