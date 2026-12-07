@@ -32,3 +32,7 @@
 - Server: endpoint `/version`, pesan jelas saat port terpakai. Klien: banner bila server tidak punya `/version` / `/fs/*`.
 - `install-mac.sh`: menghentikan `server.js` lama di port itu, atau memakai port bebas berikutnya.
 - Setelah `git pull`, selalu hentikan server lama: `lsof -ti tcp:3000 | xargs kill` lalu `npm start`.
+
+## v2.4 — Jalan tanpa Terminal
+- `install-mac.sh` memasang LaunchAgent `com.openmind.server` (otomatis jalan saat login, restart sendiri bila mati; log `~/Library/Logs/open-mind.log`) dan ikon `~/Applications/Open Mind.app` yang memastikan Ollama + server hidup lalu membuka browser.
+- Hentikan: `launchctl bootout gui/$(id -u)/com.openmind.server`. Perbarui: jalankan ulang `install-mac.sh`.
