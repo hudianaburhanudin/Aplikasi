@@ -26,7 +26,7 @@ const applyTheme = () => { document.documentElement.dataset.theme = settings.the
 let chats = [], projects = [], skills = [], schedules = [], current = null, busy = false, abortCtl = null;
 let pending = { images: [], files: [] };
 let webOn = localStorage.getItem('ai-lokal-web') === '1';
-const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau.';
+const BASE_SYSTEM = 'Kamu adalah asisten AI yang cerdas, jujur, dan membantu. Jawab dalam bahasa yang dipakai pengguna (utamanya Bahasa Indonesia). Gunakan Markdown. Jika membuat halaman web/SVG/aplikasi kecil, tulis dalam satu blok kode ```html yang lengkap agar bisa dipratinjau. Jika pengguna meminta berkas Word, Excel, PowerPoint, atau PDF, tulis ISI-nya dalam satu blok kode dengan bahasa docx, xlsx, pptx, atau pdf, dan nama berkas setelah bahasa (contoh: ```docx laporan-bulanan). Isi ditulis dalam Markdown: docx/pdf = judul #, paragraf, daftar -, tabel |; xlsx = tabel Markdown (| a | b |), judul ## memulai sheet baru, rumus seperti =SUM(B2:B5) boleh; pptx = tiap slide dipisah baris ---, judul slide dengan #, poin dengan -. Aplikasi mengubah blok itu menjadi berkas sungguhan yang bisa diunduh, jadi jangan menulis kode pembuat berkas dan jangan menjelaskan cara membuatnya manual. Untuk PDF gunakan huruf Latin saja.';
 
 /* ---------- Markdown ringan (aman: semua teks di-escape lebih dulu) ---------- */
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +68,7 @@ function renderMD(text) {
     const m = part.match(/^```([^\n]*)\n([\s\S]*?)(?:```)?$/);
     if (!m || !part.startsWith('```')) return blocks(part);
     const lang = m[1].trim().toLowerCase().split(/\s/)[0], code = m[2].replace(/\n$/, '');
+    const dt = DOCS.norm(lang); if (dt) return `<div class="codebox docbox"><div class="codehead"><span>${DOCS.TYPES[dt].label} · .${dt}</span><span class="spacer"></span><button data-act="mkdoc" type="button" class="primary">⬇ Unduh .${dt}</button><button data-act="copy" type="button">Salin isi</button></div><pre><code>${esc(code)}</code></pre></div>`;
     const runnable = ['js', 'javascript'].includes(lang);
     const previewable = ['html', 'svg', 'xml'].includes(lang) && /<(html|svg|body|div|canvas|script)/i.test(code);
     return `<div class="codebox"><div class="codehead"><span>${esc(lang || 'teks')}</span><span class="spacer"></span>${previewable ? '<button data-act="preview" type="button">▶ Pratinjau</button>' : ''}${runnable ? '<button data-act="run" type="button">▶ Jalankan</button>' : ''}<button data-act="copy" type="button">Salin</button></div><pre><code>${esc(code)}</code></pre></div>`;
@@ -176,6 +177,7 @@ function msgEl(m, i) {
     h += `<div class="bubble md${streaming ? ' cursor' : ''}">${renderMD(m.content)}</div>`;
     if (m.docs?.length) h += '<div class="sources">' + [...new Map(m.docs.map(d => [d.f, d])).values()].map(d => `<span class="chip" title="${esc(d.t)}">📄 ${esc(d.f)}</span>`).join('') + '</div>';
     if (m.sources?.length) h += '<div class="sources">' + m.sources.filter(s => /^https?:\/\//.test(s.url)).map((s, i) => `<a class="chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.title)}">[${i + 1}] ${esc(new URL(s.url).hostname.replace(/^www\./, ''))}</a>`).join('') + '</div>';
+    if (m.saved?.length) h += '<div class="sources">' + m.saved.map(s => s.err ? `<span class="chip" title="${esc(s.err)}">⚠ ${esc(s.name)}: gagal disimpan</span>` : `<span class="chip" title="${esc(s.where)}">💾 Disimpan di folder: ${esc(s.name)}</span>`).join('') + '</div>';
     if (m.error) h += `<div class="err">⚠ ${esc(m.error)}</div>`;
     if (!streaming) h += `<div class="acts"><button data-act="copymsg">Salin</button>${last ? '<button data-act="regen">↻ Ulangi</button>' : ''}<span class="muted" style="padding:2px 8px">${esc(m.model || '')}</span></div>`;
   }
@@ -223,6 +225,7 @@ $('#messages').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act, msgNode = b.closest('.msg'), i = msgNode ? +msgNode.dataset.i : -1;
   if (act === 'copy') { await navigator.clipboard.writeText(b.closest('.codebox').querySelector('pre').textContent); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
+  else if (act === 'mkdoc') { const box = b.closest('.codebox'); try { const idx = [...msgNode.querySelectorAll('.docbox')].indexOf(box), f = docFences(current.messages[i].content)[idx], d = DOCS.build(f.lang, f.info, f.code); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.bytes], { type: d.mime })); a.download = d.name; a.click(); b.textContent = '✓ ' + d.name; setTimeout(() => b.textContent = '⬇ Unduh .' + d.type, 2500); } catch (err) { showBanner('⚠ Gagal membuat dokumen: ' + err.message); } }
   else if (act === 'run') runJS(b.closest('.codebox'));
   else if (act === 'preview') openArtifact(b.closest('.codebox').querySelector('pre').textContent);
   else if (act === 'copymsg') { await navigator.clipboard.writeText(current.messages[i].content); b.textContent = 'Tersalin ✓'; setTimeout(() => b.textContent = 'Salin', 1200); }
@@ -391,6 +394,7 @@ async function generate() {
   busy = false; abortCtl = null; $('#send').hidden = false; $('#stop').hidden = true;
   if (!a.content && !a.thinking && !a.error && !a.steps?.length) chat.messages.pop();
   if (a.content && chat.messages.length === 2 && !chat.titled && !chat.temp) autoTitle(chat);
+  await autoSaveDocs(a);
   await persist(); if (current === chat) { cancelAnimationFrame(raf); raf = 0; render(); }
 }
 async function autoTitle(chat) {
@@ -647,7 +651,7 @@ const TOOLS = [
   { type: 'function', function: { name: 'search_files', description: 'Cari teks (tanpa membedakan huruf besar/kecil) di semua berkas teks dan nama berkas di folder kerja.', parameters: { type: 'object', properties: { query: { type: 'string' }, path: { type: 'string', description: 'Subfolder untuk dibatasi, opsional' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'write_file', description: 'Buat atau timpa berkas teks di folder kerja. Pengguna akan diminta menyetujui. Berikan isi LENGKAP berkas.', parameters: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } } },
 ];
-const folderText = () => folderOn ? `Kamu punya akses ke folder kerja pengguna "${folderName()}" lewat tool list_files, read_file, search_files, dan write_file (path relatif). Jangan menebak isi berkas: telusuri dan baca dulu sebelum menjawab, dan sebutkan nama berkas yang kamu pakai. write_file hanya bila pengguna memintanya; pengguna akan menyetujui tiap penulisan. Berkas tersembunyi (diawali titik) tidak bisa diakses.` : '';
+const folderText = () => folderOn ? `Kamu punya akses ke folder kerja pengguna "${folderName()}" lewat tool list_files, read_file, search_files, dan write_file (path relatif). Jangan menebak isi berkas: telusuri dan baca dulu sebelum menjawab, dan sebutkan nama berkas yang kamu pakai. Dokumen Word/Excel/PowerPoint/PDF yang kamu buat lewat blok kode docx/xlsx/pptx/pdf otomatis disimpan langsung di folder kerja ini, jadi cukup sebutkan nama berkasnya. write_file hanya bila pengguna memintanya; pengguna akan menyetujui tiap penulisan. Berkas tersembunyi (diawali titik) tidak bisa diakses.` : '';
 const cd = $('#confirmDlg');
 function askWrite(args) {
   return new Promise(async res => {
@@ -768,3 +772,24 @@ window.addEventListener('load', async () => {
   syncFolder(); updateProfile(); current = mkChat(); go('chat'); await loadModels(); startScheduler();
   fetch('/version').then(r => r.ok ? r.json() : Promise.reject()).catch(() => showBanner('⚠ ' + OLD_SERVER_MSG));
 });
+
+/* ---------- Dokumen (Word/Excel/PowerPoint/PDF) ---------- */
+function docFences(text) {
+  const out = []; const re = /```([^\n]*)\n([\s\S]*?)```/g; let m;
+  while ((m = re.exec(text))) { const parts = m[1].trim().split(/\s+/), lang = (parts[0] || '').toLowerCase(); if (DOCS.norm(lang)) out.push({ lang, info: parts.slice(1).join(' '), code: m[2] }); }
+  return out;
+}
+// Bila folder kerja aktif, simpan dokumen hasil kerja langsung ke folder itu (berkas lama dicadangkan oleh server).
+async function autoSaveDocs(a) {
+  if (!folderOn || !rootPath || !a.content) return;
+  const fences = docFences(a.content); if (!fences.length) return;
+  a.saved = [];
+  for (const f of fences) {
+    let name = f.info || f.lang;
+    try {
+      const d = DOCS.build(f.lang, f.info, f.code); name = d.name;
+      const j = await fsCall('/fs/save', { path: d.name, b64: DOCS.b64(d.bytes), root: rootPath });
+      a.saved.push({ name: j.path, where: rootPath + '/' + j.path + ' — ' + j.note });
+    } catch (e) { a.saved.push({ name, err: e.message }); }
+  }
+}

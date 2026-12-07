@@ -36,3 +36,9 @@
 ## v2.4 — Jalan tanpa Terminal
 - `install-mac.sh` memasang LaunchAgent `com.openmind.server` (otomatis jalan saat login, restart sendiri bila mati; log `~/Library/Logs/open-mind.log`) dan ikon `~/Applications/Open Mind.app` yang memastikan Ollama + server hidup lalu membuka browser.
 - Hentikan: `launchctl bootout gui/$(id -u)/com.openmind.server`. Perbarui: jalankan ulang `install-mac.sh`.
+
+## v2.5 — Pembuat dokumen (Word / Excel / PowerPoint / PDF)
+- `public/docs.js`: tanpa pustaka (ZIP + OOXML buatan sendiri; PDF Helvetica). Model menulis Markdown di blok kode ```docx / ```xlsx / ```pptx / ```pdf (+ nama berkas), aplikasi mengubahnya jadi berkas dengan tombol unduh.
+  - docx/pdf: judul, paragraf (**tebal**, *miring*), daftar, tabel. xlsx: tabel Markdown, `##` = sheet baru, rumus `=...` didukung. pptx: slide dipisah `---`.
+- Bila folder kerja aktif, dokumen otomatis disimpan di folder itu (`POST /fs/save`; hanya .docx/.xlsx/.pptx/.pdf, cek isi berkas, path aman, berkas lama dicadangkan di `.ai-lokal-backup/`).
+- Batasan: PDF hanya huruf Latin (teks Arab/non-Latin jadi "?"); pakai Word untuk teks Arab. Diuji dengan python-docx, openpyxl, python-pptx, dan LibreOffice.

@@ -129,6 +129,22 @@ export async function runTool(name, args) {
 }
 
 // Penjelajah folder untuk pemilih folder di UI (hanya di bawah folder home, tanpa folder tersembunyi/Library).
+// Simpan dokumen biner buatan aplikasi (docx/xlsx/pptx/pdf) ke folder kerja. Tanpa fitur hapus; berkas lama dicadangkan.
+const DOC_EXT = { '.docx': 'PK', '.xlsx': 'PK', '.pptx': 'PK', '.pdf': '%PDF' };
+export async function saveBinary(p, b64) {
+  try {
+    const ext = path.extname(String(p || '')).toLowerCase();
+    if (!Object.hasOwn(DOC_EXT, ext)) throw new Error('Hanya .docx, .xlsx, .pptx, dan .pdf yang boleh disimpan dengan cara ini');
+    const buf = Buffer.from(String(b64 || ''), 'base64');
+    if (!buf.length || buf.length > 30 * 1024 * 1024) throw new Error('Ukuran dokumen tidak valid (maks 30 MB)');
+    if (buf.subarray(0, DOC_EXT[ext].length).toString('latin1') !== DOC_EXT[ext]) throw new Error('Isi berkas tidak cocok dengan ekstensinya');
+    const abs = await safe(p, false); let note = 'berkas baru';
+    const old = await fs.readFile(abs).catch(() => null);
+    if (old) { const bak = path.join(ROOT, '.ai-lokal-backup', new Date().toISOString().replace(/[:.]/g, '-'), rel(abs)); await fs.mkdir(path.dirname(bak), { recursive: true }); await fs.writeFile(bak, old); note = 'menimpa; cadangan di ' + rel(bak); }
+    await fs.mkdir(path.dirname(abs), { recursive: true }); await fs.writeFile(abs, buf);
+    return { path: rel(abs), bytes: buf.length, note };
+  } catch (e) { throw new Error(friendly(e, p)); }
+}
 export async function browse(p) { try { return await browse0(p); } catch (e) { throw new Error(friendly(e, p)); } }
 async function browse0(p) {
   const home = os.homedir(); const abs = p ? await fs.realpath(path.resolve(p.replace(/^~(?=$|[\\/])/, home))) : home;

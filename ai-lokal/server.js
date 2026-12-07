@@ -3,9 +3,9 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { setRoot, getRoot, runTool, browse } from './fs-tools.js';
+import { setRoot, getRoot, runTool, browse, saveBinary } from './fs-tools.js';
 
-const VERSION = '2.3';
+const VERSION = '2.5';
 const PORT = +process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
@@ -67,8 +67,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) http.createServer(async 
       try {
         if (url.pathname === '/fs/root' && req.method === 'GET') return send(200, { path: getRoot() });
         if (url.pathname === '/fs/browse' && req.method === 'GET') return send(200, await browse(url.searchParams.get('path') || ''));
-        const body = JSON.parse((await readBody(req, 5 * 1024 * 1024)).toString() || '{}');
+        const body = JSON.parse((await readBody(req, url.pathname === '/fs/save' ? 40 * 1024 * 1024 : 5 * 1024 * 1024)).toString() || '{}');
         if (url.pathname === '/fs/root' && req.method === 'POST') return send(200, { path: await setRoot(body.path) });
+        if (url.pathname === '/fs/save' && req.method === 'POST') {
+          if (body.root && body.root !== getRoot()) await setRoot(body.root);
+          return send(200, { ok: true, ...(await saveBinary(body.path, body.b64)) });
+        }
         if (url.pathname === '/fs/tool' && req.method === 'POST') {
           if (body.root && body.root !== getRoot()) await setRoot(body.root); // server di-restart? pulihkan folder kerja dari klien
           return send(200, { ok: true, result: await runTool(body.name, body.args) });

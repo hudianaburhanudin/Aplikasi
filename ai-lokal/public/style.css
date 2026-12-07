@@ -271,3 +271,5 @@ dialog.big[open]{display:flex;flex-direction:column}
 @media(max-width:860px){
   #sidebar.open+#scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:19}
 }
+
+.docbox .codehead button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
