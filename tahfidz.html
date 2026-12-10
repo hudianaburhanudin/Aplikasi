@@ -329,7 +329,7 @@ function build(raw){
 
 /* ---------- state ---------- */
 let P=null,wst=[],c=0,mode=S.mode,target=-1,testDone=false,loadId=0,spans=[];
-let listening=false,rec=null,recSt=null,lastLen=0,runM={},runH={},cur=null,screenNow="read";
+let peekSet=new Set(),drill=[],listening=false,rec=null,recSt=null,lastLen=0,runM={},runH={},cur=null,screenNow="read";
 const flash=new Set();
 const BSM="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 
@@ -380,7 +380,7 @@ function paintAll(){
     const w=P.W[g],s=wst[g],inT=mode!=="uji"||w.ai===target;
     let cl="w";
     if(!inT)cl+=" dim";
-    if(s===1)cl+=" on";else if(s===2)cl+=" hint";else if(s===3)cl+=" miss";
+    if(s===1)cl+=" on";else if(s===2||peekSet.has(g))cl+=" hint";else if(s===3)cl+=" miss";
     else if(mode==="baca")cl+=" pend";
     else if(!inT)cl+=" pend";
     else if(S.set.firstCue&&g===P.ayat[w.ai].start)cl+=" peek";
@@ -475,7 +475,7 @@ function pageDone(){
   if(mode==="uji"){
     if(!testDone){testDone=true;const a=P.ayat[target],m=S.mist.filter(x=>x.s===a.s&&x.n===a.n&&Date.now()-x.t<6e4).length;
       toast(`✓ ${ref(a.s,a.n)} selesai`+(m?` · ${m} kesalahan`:" · tanpa kesalahan"),3000);
-      setTimeout(()=>{if(mode==="uji"&&P){wst.fill(0);pickTarget();syncOff();paintAll();}},1800);}
+      setTimeout(()=>{if(drill.length){const nx=drill.shift();gotoAyah(nx[0],nx[1],true);return;}if(mode==="uji"&&P){wst.fill(0);pickTarget();syncOff();paintAll();}},1800);}
     return;
   }
   if(S.set.auto&&P.p<604)setTimeout(()=>loadPage(P.p+1,null,true),150);else toast("Halaman selesai ✓");
@@ -685,7 +685,8 @@ function renderAktif(){
    <div class="card"><div class="chart"><div class="y"><span>${ymax}m</span><span>${ymax>=2?Math.round(ymax/2)+"m":"30d"}</span><span>0m</span></div>${days.map(([k,v])=>`<div class="col"><i style="height:${v/(ymax*60)*100}%"></i><span>${k.slice(chartN>7?8:0)}</span></div>`).join("")}</div></div>
    <h2 class="sec">Statistik</h2><div class="card"><div class="chips">${[["hari","HARI"],["pekan","PEKAN"],["bulan","BULAN"],["tahun","TAHUN"],["all","SEUMUR HIDUP"]].map(([k,l])=>`<span class="chip${k===statR?" on":""}" data-r="${k}">${l}</span>`).join("")}</div>
    <div class="stats">${stat(fmtMS(t.app),"Waktu Bersama","🕒")}${stat(pct(Object.keys(S.read).length/TOTAL_AYAT*100),"Penamatan","📖")}${stat(t.ayat,"Ayat Dilafalkan","🎙")}${stat(fmtMS(t.rec),"Durasi Melafalkan","⏱")}${stat(badges().filter(b=>b.on).length,"Badge Diperoleh","🏅")}${stat(t.mist,"Kesalahan","⚠️")}${stat(t.search,"Pencarian","🔍")}${stat(t.words,"Kata Dibaca","✍️")}</div></div>
-   <h2 class="sec">Kesalahan Tersering</h2><div class="card">${mc.length?mc.map(([k,n])=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${ref(s,a)}<small>${n} kesalahan</small></div></div>`;}).join(""):'<div class="mid">Belum ada kesalahan 👍</div>'}</div>`;
+   <h2 class="sec">Kesalahan Tersering</h2><button class="btn full" id="riwBtn" style="margin-bottom:10px">📜 Riwayat, frekuensi & latihan ulang</button><div class="card">${mc.length?mc.map(([k,n])=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${ref(s,a)}<small>${n} kesalahan</small></div></div>`;}).join(""):'<div class="mid">Belum ada kesalahan 👍</div>'}</div>`;
+  $("riwBtn").onclick=()=>riwayatSheet();
   $("cN").value=chartN;$("cN").onchange=e=>{chartN=+e.target.value;renderAktif();};
   document.querySelectorAll("#p-aktif .chip").forEach(x=>x.onclick=()=>{statR=x.dataset.r;renderAktif();});
   document.querySelectorAll("#p-aktif .row").forEach(r=>r.onclick=()=>{const[s,a]=r.dataset.k.split(":").map(Number);gotoAyah(s,a,true);});
@@ -715,9 +716,9 @@ function mistSheet(){
 function actSheet(){
   const mb=(m,l,d)=>`<button class="srow" data-m="${m}"><span class="ic">${mode===m?"●":"○"}</span><span class="t">${l}<small style="display:block;color:var(--mute)">${d}</small></span></button>`;
   openSheet("Mode & Aksi",`<div class="sec-t">Mode</div><div class="grpc">${mb("baca","Baca","Teks terlihat, kata yang dibaca ditandai")}${mb("hafalan","Hafalan","Ayat tertutup, kata muncul saat dibaca benar")}${mb("uji","Uji Acak","Satu ayat acak ditutup penuh")}</div>
-   <div class="sec-t">Aksi</div><div class="grpc"><button class="srow" id="aHint"><span class="ic">💡</span><span class="t">Bantuan: buka kata berikutnya</span></button><button class="srow" id="aPrev"><span class="ic">⏮</span><span class="t">Ayat sebelumnya</span></button><button class="srow" id="aNext"><span class="ic">⏭</span><span class="t">Ayat berikutnya</span></button><button class="srow" id="aReset"><span class="ic">↺</span><span class="t">Ulangi halaman dari awal</span></button><button class="srow" id="aType"><span class="ic">⌨️</span><span class="t">Kotak ketik (uji tanpa mikrofon)</span><span class="v">${S.set.type?"Aktif":"Mati"}</span></button></div>`,b=>{
+   <div class="sec-t">Aksi</div><div class="grpc"><button class="srow" id="aHint"><span class="ic">💡</span><span class="t">Bantuan: buka kata berikutnya</span></button><button class="srow" id="aPeek"><span class="ic">👁️</span><span class="t">Intip ayat (sementara)</span></button><button class="srow" id="aRiw"><span class="ic">📜</span><span class="t">Riwayat & frekuensi kesalahan</span></button><button class="srow" id="aPrev"><span class="ic">⏮</span><span class="t">Ayat sebelumnya</span></button><button class="srow" id="aNext"><span class="ic">⏭</span><span class="t">Ayat berikutnya</span></button><button class="srow" id="aReset"><span class="ic">↺</span><span class="t">Ulangi halaman dari awal</span></button><button class="srow" id="aType"><span class="ic">⌨️</span><span class="t">Kotak ketik (uji tanpa mikrofon)</span><span class="v">${S.set.type?"Aktif":"Mati"}</span></button></div>`,b=>{
     b.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{setMode(x.dataset.m);closeSheet();});
-    $("aHint").onclick=()=>{closeSheet();hint();};
+    $("aHint").onclick=()=>{closeSheet();hint();};$("aPeek").onclick=()=>{closeSheet();peekAyah();};$("aRiw").onclick=()=>{closeSheet();riwayatSheet();};
     $("aPrev").onclick=()=>{closeSheet();moveAyah(-1);};$("aNext").onclick=()=>{closeSheet();moveAyah(1);};
     $("aReset").onclick=()=>{closeSheet();setMode(mode);};
     $("aType").onclick=()=>{S.set.type=!S.set.type;save();applySettings();closeSheet();};});
@@ -731,6 +732,37 @@ function moveAyah(d){
   if(mode==="uji"){target=ni;testDone=false;}
   for(let g=0;g<P.W.length;g++)wst[g]=(mode==="baca"&&g<P.ayat[ni].start)?1:0;
   c=P.ayat[ni].start;syncOff();paintAll();
+}
+function peekAyah(){
+  if(!P||mode==="baca"||c>=P.W.length)return;
+  const a=P.ayat[P.W[c].ai],k=a.s+":"+a.n;runH[k]=1;
+  peekSet=new Set();for(let g=a.start;g<a.end;g++)if(!wst[g])peekSet.add(g);
+  paintAll();toast("Mengintip ayat (dihitung tidak bersih)",1500);
+  setTimeout(()=>{peekSet=new Set();paintAll();},3500);
+}
+/* Riwayat & frekuensi kesalahan, serta latihan ulang */
+function mistWord(m){try{const pp=pg(m.p),a=pp.ayat.find(x=>x.s===m.s&&x.n===m.n),w=a&&pp.W[a.start+m.w-1];return w?w.t:"";}catch{return "";}}
+function startDrill(list){
+  drill=list.slice();const nx=drill.shift();if(!nx)return;
+  toast(`Latihan ${list.length} ayat bermasalah`,2000);gotoAyah(nx[0],nx[1],true);
+}
+function riwayatSheet(tab){
+  tab=tab||"riwayat";const all=S.mist.slice().reverse();
+  const byAyah={},byWord={};
+  S.mist.forEach(m=>{const ka=m.s+":"+m.n;byAyah[ka]=(byAyah[ka]||0)+1;const kw=ka+":"+m.w;(byWord[kw]=byWord[kw]||{n:0,m})&&byWord[kw].n++;});
+  const freq=Object.entries(byWord).sort((a,b)=>b[1].n-a[1].n).slice(0,40);
+  const bad=Object.entries(byAyah).sort((a,b)=>b[1]-a[1]).map(([k])=>k.split(":").map(Number));
+  let h=`<div class="chips" style="margin-bottom:10px">${[["riwayat","RIWAYAT"],["frekuensi","FREKUENSI"]].map(([k,l])=>`<span class="chip${k===tab?" on":""}" data-tab="${k}">${l}</span>`).join("")}</div>`;
+  if(!all.length)h+='<div class="mid">Belum ada kesalahan 👍</div>';
+  else{
+    h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">▶ Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button>`;
+    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map(m=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${m.type==="terlewat"?"⏭":"✗"}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div></div>`).join("")}</div>`;
+    else h+=`<div class="card">${freq.map(([k,v])=>{const m=v.m;return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num">${v.n}×</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w}</small></div></div>`;}).join("")}</div>`;
+  }
+  openSheet("Riwayat Kesalahan",h,b=>{
+    b.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{closeSheet();riwayatSheet(x.dataset.tab);});
+    b.querySelectorAll(".row").forEach(r=>r.onclick=()=>gotoAyah(+r.dataset.s,+r.dataset.n,true));
+    const d=b.querySelector("#drAll");if(d)d.onclick=()=>{closeSheet();startDrill(bad.slice(0,10));};});
 }
 function hint(){
   if(!P||c>=P.W.length||testDone)return;
