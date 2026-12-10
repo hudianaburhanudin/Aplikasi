@@ -1,4 +1,5 @@
 import AVFoundation
+import SystemConfiguration
 import Speech
 import UIKit
 import WebKit
@@ -63,8 +64,8 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
-        // Di perangkat bila didukung: tanpa internet, tanpa batas durasi, lebih privat.
-        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        // Tidak dipaksa di perangkat: pengenalan server Apple untuk Arab lebih akurat. Bila offline, jatuh ke di-perangkat.
+        if !NativeBridge.isOnline() && rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
         request = req
 
         let input = engine.inputNode
@@ -121,6 +122,15 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     }
 
     // MARK: util
+    private static func isOnline() -> Bool {
+        // Pemeriksaan sederhana: bila tak ada koneksi, SFSpeechRecognizer server pasti gagal.
+        var addr = sockaddr_in(); addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); addr.sin_family = sa_family_t(AF_INET)
+        guard let r = withUnsafePointer(to: &addr, { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { SCNetworkReachabilityCreateWithAddress(nil, $0) } }) else { return true }
+        var flags = SCNetworkReachabilityFlags()
+        guard SCNetworkReachabilityGetFlags(r, &flags) else { return true }
+        return flags.contains(.reachable) && !flags.contains(.connectionRequired)
+    }
+
     private func js(_ code: String) {
         DispatchQueue.main.async { self.webView?.evaluateJavaScript(code, completionHandler: nil) }
     }

@@ -252,6 +252,7 @@ select.sm{width:auto;border:0;background:none;color:var(--ink)}
   window.__nativeSpeech={
     _result:function(t,f){if(cur&&cur.onresult){var a=[{transcript:t,confidence:1}];a.isFinal=f;cur.onresult({resultIndex:0,results:[a]});}},
     _error:function(c){if(cur&&cur.onerror)cur.onerror({error:c});},
+    _start:function(){if(cur&&cur.onstart)cur.onstart();},
     _end:function(){if(cur&&cur.onend)cur.onend();}
   };
 })();
@@ -403,7 +404,7 @@ function updateChip(){
 }
 function toast(msg,ms=2200){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",ms);}
 
-async function loadPage(p,goal){
+async function loadPage(p,goal,keep){
   p=Math.max(1,Math.min(604,p));const id=++loadId;
   S.page=p;save();
   const raw=await fetchPage(p);
@@ -413,7 +414,7 @@ async function loadPage(p,goal){
   if(mode==="uji"&&!(goal&&goal.test))pickTarget();
   if(mode==="uji")c=P.ayat[target]?P.ayat[target].start:0;
   if(mode==="baca"&&c>0)for(let g=0;g<c;g++)wst[g]=1;
-  syncOff();renderPage();
+  if(keep&&recSt){recSt.miss.clear();renderPage();reconcile(recSt);paintAll();}else{syncOff();renderPage();}
 }
 function pickTarget(){
   if(!P)return;
@@ -424,7 +425,7 @@ function pickTarget(){
   target=pool.length?pool[Math.floor(Math.random()*pool.length)]:0;
   testDone=false;c=P.ayat[target]?P.ayat[target].start:0;
 }
-function syncOff(){if(recSt)recSt.off=lastLen;}
+function syncOff(){if(recSt){recSt.off=lastLen;recSt.anchor=P?gidx(P.p,c):0;recSt.target=recSt.anchor;recSt.miss.clear();}}
 
 /* ---------- inti: kemajuan, kesalahan, jadwal ulang ---------- */
 function recordMistake(g,type,heard){
@@ -448,9 +449,20 @@ function ayahDone(ai){
   }
   delete runM[k];delete runH[k];
 }
-function advance(n=1){
+/* Posisi kata global (0..77428) agar pencocokan tidak bergantung pada halaman: PO[p] = jumlah kata sampai akhir halaman p. */
+const PO=[0];QURAN.L.forEach(l=>PO.push(PO[PO.length-1]+l.reduce((a,x)=>a+(typeof x==="number"?Math.abs(x):0),0)));
+const built={};
+const pg=p=>built[p]||(built[p]=build(localPage(p)));
+const gidx=(p,local)=>PO[p-1]+local;
+function keyAt(k){
+  if(k<0||k>=PO[604])return null;
+  let lo=1,hi=604;while(lo<hi){const m=(lo+hi)>>1;if(PO[m]>k)hi=m;else lo=m+1;}
+  return pg(lo).W[k-PO[lo-1]].key;
+}
+function advance(n=1,missed){
   for(let i=0;i<n&&c<P.W.length;i++){
-    wst[c]=1;spans[c]&&(spans[c]._pop=true);D().words++;
+    const miss=missed&&missed.has(gidx(P.p,c));
+    wst[c]=miss?3:1;if(!miss){spans[c]&&(spans[c]._pop=true);D().words++;}
     const ai=P.W[c].ai;c++;
     if(c>=P.ayat[ai].end){ayahDone(ai);if(mode==="uji"&&ai===target){c=P.W.length;break;}}
   }
@@ -464,30 +476,49 @@ function pageDone(){
       setTimeout(()=>{if(mode==="uji"&&P){wst.fill(0);pickTarget();syncOff();paintAll();}},1800);}
     return;
   }
-  if(S.set.auto&&P.p<604)setTimeout(()=>loadPage(P.p+1),700);else toast("Halaman selesai ✓");
+  if(S.set.auto&&P.p<604)setTimeout(()=>loadPage(P.p+1,null,true),150);else toast("Halaman selesai ✓");
+}
+/* Menyelaraskan token suara dengan kata-kata mulai dari titik awal sesi (k = posisi global kata yang ditunggu).
+   Dihitung ulang dari awal tiap hasil, jadi revisi kata sebelumnya oleh pengenal suara tidak menggeser hitungan. */
+function align(T,final,k0){
+  let k=k0,i=0;const bad=[],miss=[];
+  while(i<T.length){
+    const w=keyAt(k);if(!w)break;
+    const t=T[i],last=(i===T.length-1&&!final);
+    if(ok(t,w,last)){k++;i++;continue;}
+    if(i+1<T.length&&ok(t+T[i+1],w,false)){k++;i+=2;continue;}
+    const w2=keyAt(k+1);
+    if(w2&&ok(t,w+w2,last)){k+=2;i++;continue;}
+    if(mode==="baca"&&!last){
+      let hit=0;for(let s=1;s<=2;s++){const x=keyAt(k+s);if(x&&x.length>2&&ok(t,x,false)){hit=s;break;}}
+      if(hit){for(let s=0;s<hit;s++)miss.push(k+s);k+=hit+1;i++;continue;}
+    }
+    if(last)break;
+    bad.push([k,t]);i++;
+  }
+  return{k,bad,miss};
+}
+function reconcile(st){
+  let guard=0;
+  while(P&&!testDone&&c<P.W.length&&gidx(P.p,c)<st.target&&guard++<500)advance(1,st.miss);
 }
 function feed(T,final,st){
-  let i=st.off,bad=false,touched=false;
-  while(i<T.length&&P&&c<P.W.length&&!testDone){
-    const w=P.W[c],t=T[i],last=(i===T.length-1&&!final);
-    let adv=0,step=1,skip=0;
-    if(ok(t,w.key,last))adv=1;
-    else if(i+1<T.length&&ok(t+T[i+1],w.key,false)){adv=1;step=2;}
-    else if(P.W[c+1]&&ok(t,w.key+P.W[c+1].key,last))adv=2;
-    else if(mode==="baca"&&!last){for(let k=1;k<=2;k++){const w2=P.W[c+k];if(w2&&w2.key.length>2&&ok(t,w2.key,false)){skip=k;adv=1;break;}}}
-    if(!adv){if(last)break;if(!st.flag.has(i)){st.flag.add(i);recordMistake(c,"salah",t);bad=true;}i++;continue;}
-    for(let k=0;k<skip;k++){wst[c]=3;recordMistake(c,"terlewat");c++;}
-    if(skip)bad=true;
-    i+=step;st.off=i;touched=true;advance(adv);if(!P)break;
-  }
+  if(!P||testDone)return;
+  const r=align(T.slice(st.off),final,st.anchor);
+  if(r.k>st.target)st.target=r.k;
+  let bad=false;
+  for(const g of r.miss){const kk="m"+g;if(st.flag.has(kk))continue;st.flag.add(kk);st.miss.add(g);
+    const loc=g-PO[P.p-1];if(loc>=0&&loc<P.W.length){recordMistake(loc,"terlewat");bad=true;}}
+  for(const [g,tok] of r.bad){const kk=g+":"+tok;if(st.flag.has(kk))continue;st.flag.add(kk);
+    const loc=g-PO[P.p-1];if(loc>=0&&loc<P.W.length){recordMistake(loc,"salah",tok);bad=true;}}
+  reconcile(st);
   if(bad)$("lines").animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:250});
-  if(touched||bad)save();
-  paintAll();
+  save();paintAll();
 }
 
 /* ---------- sesi & mikrofon ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const newSt=()=>({off:0,flag:new Set()});
+const newSt=()=>({off:0,anchor:P?gidx(P.p,c):0,target:0,flag:new Set(),miss:new Set()});
 function sessStart(){const a=P?ayAt(c):{s:1,n:1};cur={mode,start:Date.now(),from:{s:a.s,n:a.n},to:null,ayat:0,secs:0};cueSnd("start");}
 function sessEnd(){if(cur){if(cur.ayat||cur.secs>3){cur.end=Date.now();if(!cur.to)cur.to=cur.from;S.sess.unshift(cur);S.sess.length=Math.min(S.sess.length,60);}cur=null;cueSnd("end");save();}}
 function startMic(){
@@ -501,10 +532,13 @@ function startMic(){
     const txt=parts.join(" ");$("heard").textContent=txt;
     const T=tokenize(txt);lastLen=T.length;feed(T,e.results[e.results.length-1].isFinal,recSt);
   };
+  r.onstart=()=>{recSt=newSt();lastLen=0;};
   r.onerror=e=>{
-    if(e.error==="not-allowed"||e.error==="service-not-allowed"){listening=false;toast("Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini.",3500);}
+    if(e.error==="language-not-supported"){listening=false;toast("Bahasa Arab belum tersedia untuk pengenalan suara di perangkat ini. Unduh bahasa Arab di pengaturan pengenalan suara.",5000);}
+    else if(e.error==="not-allowed"||e.error==="service-not-allowed"){listening=false;toast("Izin mikrofon ditolak. Aktifkan izin mikrofon untuk aplikasi/situs ini.",3500);}
     else if(e.error==="network")toast("Pengenalan suara perlu internet.",3000);
-    else if(e.error==="audio-capture"){listening=false;toast("Mikrofon tidak ditemukan.");}
+    else if(e.error==="audio-capture"){listening=false;toast("Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.");}
+    else if(e.error!=="no-speech"&&e.error!=="aborted")toast("Mikrofon: "+e.error,2500);
   };
   r.onend=()=>{if(rec!==r)return;if(listening)setTimeout(()=>{if(listening&&rec===r){rec=null;startMic();}},250);else $("mic").classList.remove("rec");};
   try{r.start();}catch{}
@@ -525,7 +559,7 @@ function openSheet(title,html,mount){
   $("shT").textContent=title;$("shB").innerHTML=html;$("sheet").classList.add("on");$("shB").scrollTop=0;
   if(mount)mount($("shB"));
 }
-function closeSheet(){$("sheet").classList.remove("on");}
+function closeSheet(){if(window.__sheetStop){const f=window.__sheetStop;window.__sheetStop=null;f();}$("sheet").classList.remove("on");}
 function homeTab(t){
   document.querySelectorAll("#htabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+t));
@@ -702,6 +736,29 @@ function hint(){
   const ai=w.ai;c++;if(c>=a.end){ayahDone(ai);if(mode==="uji"&&ai===target)c=P.W.length;}
   if(c>=P.W.length)pageDone();syncOff();paintAll();save();
 }
+function micTestSheet(){
+  if(listening)stopMic();
+  openSheet("Uji Mikrofon",`<p class="note">Tekan Mulai, lalu ucapkan satu ayat. Teks yang terdengar tampil di bawah beserta kunci pencocokannya, dan jejak kejadian membantu mencari penyebab bila tidak ada yang terdengar.</p>
+   <div class="grpc"><div class="srow"><span class="t">Status</span><span class="v" id="mtS">siap</span></div></div>
+   <button class="btn full" id="mtGo" style="margin:14px 0">Mulai</button>
+   <div class="card pad ar" dir="rtl" id="mtT" style="font-size:1.4rem;min-height:3rem"></div>
+   <div class="note" id="mtK" dir="rtl" style="word-break:break-all;margin:6px 2px"></div>
+   <div class="note" id="mtL" style="margin:10px 2px"></div>`,b=>{
+    let r=null,on=false;const log=[];
+    const L=m=>{log.unshift(m);$("mtL").textContent="Jejak: "+log.slice(0,8).join(" · ");};
+    const stop=()=>{on=false;const x=r;r=null;try{x&&x.stop();}catch{}if($("mtGo")){$("mtGo").textContent="Mulai";$("mtS").textContent="berhenti";}};
+    const go=()=>{
+      const x=r=new SR();x.lang="ar-SA";x.continuous=true;x.interimResults=true;
+      x.onstart=()=>L("mulai");
+      x.onresult=e=>{const txt=Array.from(e.results).map(q=>q[0].transcript).join(" ");$("mtT").textContent=txt;$("mtK").textContent=tokenize(txt).join(" ");$("mtS").textContent="mendengar";};
+      x.onerror=e=>L("galat "+e.error);
+      x.onend=()=>{if(r!==x)return;L("sesi berakhir");if(on)setTimeout(()=>{if(on&&r===x)go();},250);};
+      try{x.start();}catch(err){L("gagal: "+err);}
+    };
+    $("mtGo").onclick=()=>{if(on){stop();return;}if(!SR){L("pengenalan suara tidak didukung");return;}on=true;$("mtGo").textContent="Berhenti";$("mtS").textContent="memulai…";go();};
+    window.__sheetStop=stop;
+  });
+}
 function helpSheet(){
   openSheet("Cara kerja & batasan",`<p class="note"><b>Baca</b>: teks terlihat, kata yang Anda baca ditandai (kata terlewat merah). <b>Hafalan</b>: teks tertutup; kata muncul hanya saat dibaca benar dan berurutan. <b>Uji Acak</b>: satu ayat acak di halaman, ditutup penuh. Ketuk sebuah kata untuk mulai dari situ; geser layar kiri/kanan untuk pindah halaman.</p>
    <p class="note">Pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf/makhraj yang jauh berbeda biasanya membuat kata tidak dikenali; mad, dengung, dan perbedaan halus tidak dinilai. Gunakan sebagai pendamping setoran, bukan pengganti guru/muqri.</p>
@@ -736,7 +793,7 @@ const chk=k=>`<input type="checkbox" data-k="${k}"${S.set[k]?" checked":""}>`;
 function setSheet(k){
   const L=(t,ctl)=>`<div class="srow"><label>${t}${ctl}</label></div>`;
   const M={
-   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type")),"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
+   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type"))+`<div class="srow"><button class="t" id="mtOpen" style="text-align:left;padding:18px 0;font-size:1rem">🎤 Uji Mikrofon</button></div>`,"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
    mushaf:["Tampilan Mushaf",L("Ukuran huruf",`<input type="range" data-k="size" min=".7" max="1" step=".05" value="${S.set.size}">`),"Huruf otomatis menyesuaikan lebar layar; geser untuk memperkecil."],
    hide:["Penyembunyian Ayat",L("Gaya penyembunyian",sel("hide",[["garis","Garis (seperti mushaf)"],["kotak","Kotak"]]))+L("Tampilkan kata pertama tiap ayat",chk("firstCue")),"Berlaku di mode Hafalan dan Uji Acak."],
    hl:["Penyorotan",L("Warna kata yang dibaca",sel("hl",[["hijau","Hijau"],["emas","Emas"],["biru","Biru"],["merah","Merah"]])),""],
@@ -748,7 +805,7 @@ function setSheet(k){
   if(k==="wipe"){if(confirm("Hapus kemajuan, jadwal tinjauan, aktivitas, dan catatan kesalahan?")){const set=S.set;S=structuredClone(DEF);S.set=set;save();renderSettings();toast("Data dihapus");}return;}
   const [t,body,note]=M[k];
   openSheet(t,(body?`<div class="grpc">${body}</div>`:"")+(note?`<p class="note" style="margin:12px 4px">${note}</p>`:""),b=>{
-    b.querySelectorAll("[data-k]").forEach(e=>{const h=()=>{const kk=e.dataset.k;S.set[kk]=e.type==="checkbox"?e.checked:e.type==="range"?+e.value:e.value;save();applySettings();renderSettings();};e.onchange=h;if(e.type==="range")e.oninput=h;});});
+    b.querySelectorAll("[data-k]").forEach(e=>{const h=()=>{const kk=e.dataset.k;S.set[kk]=e.type==="checkbox"?e.checked:e.type==="range"?+e.value:e.value;save();applySettings();renderSettings();};e.onchange=h;if(e.type==="range")e.oninput=h;});const mo=b.querySelector("#mtOpen");if(mo)mo.onclick=micTestSheet;});
 }
 
 /* ---------- init ---------- */

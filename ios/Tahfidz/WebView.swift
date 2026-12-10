@@ -129,6 +129,7 @@ enum NativeScripts {
           }
         },
         _error: function(code){ if (cur && cur.onerror) cur.onerror({error:code}); },
+        _start: function(){ if (cur && cur.onstart) cur.onstart(); },
         _end: function(){ if (cur && cur.onend) cur.onend(); }
       };
     })();
