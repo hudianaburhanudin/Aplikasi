@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c">
+<title>Tahfidz Al-Qur'an 30 Juz</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2b27;--mute:#6b7a75;--brand:#1f6f5c;--brand2:#e3f1ec;--line:#d9ded9;--ok:#1f8f5f;--bad:#c0392b;--gold:#b8860b}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a2320;--ink:#e8efec;--mute:#93a39d;--brand:#3fb596;--brand2:#1f322c;--line:#2c3a35;--ok:#4cd18f;--bad:#ff7b6b;--gold:#e0b84a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--brand);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0;flex:1 1 auto}
+header select{font:inherit;padding:6px 8px;border-radius:8px;border:0;max-width:100%}
+main{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.bar{height:8px;background:var(--brand2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .4s}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin-top:6px;gap:8px;flex-wrap:wrap}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nav select{flex:1 1 140px;font:inherit;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#prevCue{font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl;text-align:center;color:var(--mute);font-size:1.3rem;line-height:2.1;margin-bottom:8px;opacity:.85}
+#prevCue.hidecue{animation:fade 2.2s forwards}
+@keyframes fade{0%{opacity:.9;color:var(--ok)}100%{opacity:0;height:0;margin:0;overflow:hidden}}
+.head{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--brand);gap:8px}
+#ayah{font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl;text-align:center;font-size:2.2rem;line-height:2.6;margin:10px 0 4px;min-height:5rem;word-spacing:.15em}
+.w{display:inline-block;margin:0 .12em}
+.w.on{color:var(--ink);animation:pop .45s}
+.w.off{border-bottom:3px dotted var(--line);min-width:1.4em;height:1.1em;vertical-align:baseline;color:var(--mute);font-size:.7em;line-height:1.2}
+.w.off.len{min-width:calc(var(--n)*.62em)}
+.w.off.next{border-bottom-color:var(--brand);border-bottom-style:solid}
+#ayah.shake{animation:shake .35s}
+@keyframes pop{0%{transform:scale(.6);opacity:0;color:var(--ok)}60%{transform:scale(1.15);color:var(--ok)}100%{transform:scale(1)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#heard{min-height:1.6rem;text-align:center;color:var(--mute);direction:rtl;font-size:1.05rem}
+#status{text-align:center;color:var(--mute);font-size:.9rem;margin:4px 0 10px;min-height:1.3rem}
+.ctl{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--brand)}
+#mic{width:76px;height:76px;border-radius:50%;background:var(--brand);color:#fff;border:0;font-size:2rem;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#mic.on{background:var(--bad);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(192,57,43,.15)}}
+details summary{cursor:pointer;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.set label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.set select,.set input[type=range]{max-width:55%}
+.note{font-size:.85rem;color:var(--mute)}
+.warn{background:#fff6e0;color:#6b5200;border:1px solid #ecd48a;border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:12px}
+@media (prefers-color-scheme:dark){.warn{background:#3a3217;color:#f0dc9a;border-color:#6b5a1f}}
+#typed{display:flex;gap:8px;margin-top:8px}
+#typed input{flex:1;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);direction:rtl}
+#done{display:none;text-align:center}
+#done h2{color:var(--ok)}
+.stats{display:flex;gap:14px;justify-content:center;color:var(--mute);font-size:.85rem;margin-top:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>🕌 Tahfidz Al-Qur'an · 30 Juz</h1>
+  <label>Juz <select id="juz"></select></label>
+</header>
+<main>
+  <div class="warn" id="unsup" style="display:none">Peramban ini belum mendukung pengenalan suara. Pakai <b>Chrome</b>, <b>Edge</b>, atau <b>Safari</b> terbaru. Sementara itu Anda tetap bisa mencoba lewat kotak <i>Ketik bacaan</i> di bawah.</div>
+
+  <div class="card">
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="meta"><span id="progtxt"></span><span id="surahtxt"></span></div>
+    <div class="nav">
+      <select id="selSurah" aria-label="Surah"></select>
+      <select id="selAyah" aria-label="Ayat"></select>
+    </div>
+  </div>
+
+  <div class="card" id="stage">
+    <div id="prevCue"></div>
+    <div class="head"><span id="surahName"></span><span id="ayahNo"></span></div>
+    <div id="ayah" lang="ar" dir="rtl"></div>
+    <div id="heard"></div>
+    <div id="status">Tekan tombol mikrofon lalu lantunkan ayat dari hafalan.</div>
+    <div class="ctl">
+      <button id="btnPrev" title="Ayat sebelumnya">⏮</button>
+      <button id="btnHint" title="Tampilkan kata berikutnya">💡 Bantuan</button>
+      <button id="mic" aria-label="Mikrofon">🎙️</button>
+      <button id="btnReset" title="Ulangi ayat ini dari awal">↺ Ulang</button>
+      <button id="btnNext" title="Ayat berikutnya">⏭</button>
+    </div>
+    <div class="stats"><span>Ayat selesai: <b id="stDone">0</b></span><span>Bantuan: <b id="stHint">0</b></span><span>Salah baca: <b id="stMiss">0</b></span></div>
+  </div>
+
+  <div class="card" id="done">
+    <h2>الحمد لله، juz ini selesai 🎉</h2>
+    <p>Anda telah menamatkan seluruh ayat pada juz ini.</p>
+    <button id="btnNextJuz">Lanjut ke juz berikutnya</button>
+    <button id="btnRestart">Ulangi juz ini</button>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Pengaturan</summary>
+      <div class="set">
+        <label>Ketelitian bacaan
+          <select id="setStrict"><option value="longgar">Longgar</option><option value="sedang">Sedang</option><option value="ketat">Ketat</option></select></label>
+        <label>Ukuran huruf <input type="range" id="setSize" min="1.4" max="3.4" step=".1"></label>
+        <label>Tampilkan ayat sebelumnya <input type="checkbox" id="setPrev"></label>
+        <label>Garis sesuai panjang kata <input type="checkbox" id="setLen"></label>
+        <label>Bantuan huruf pertama <input type="checkbox" id="setFirst"></label>
+        <label>Lanjut ayat otomatis <input type="checkbox" id="setAuto"></label>
+      </div>
+    </details>
+    <details style="margin-top:10px">
+      <summary>Ketik bacaan (uji tanpa mikrofon)</summary>
+      <form id="typed"><input id="typedIn" placeholder="اكتب الكلمات هنا" autocomplete="off"><button>Kirim</button></form>
+    </details>
+    <details style="margin-top:10px">
+      <summary>Cara kerja &amp; batasan</summary>
+      <p class="note">Ayat ditampilkan kosong. Saat Anda melantunkan ayat, suara dikenali oleh mesin pengenal suara bahasa Arab di peramban, lalu dicocokkan kata demi kata <b>secara berurutan</b>. Kata yang cocok muncul di tempatnya; kata yang salah atau terlewat membuat kata berikutnya tertahan sampai Anda mengucapkannya dengan benar.</p>
+      <p class="note"><b>Batasan jujur:</b> pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf atau makhraj yang jauh berbeda biasanya membuat kata tidak dikenali (atau dikenali sebagai kata lain), tetapi panjang mad, dengung, atau perbedaan halus tidak dinilai. Gunakan sebagai pendamping setoran hafalan, bukan pengganti guru/muqri. Teks ayat diambil dari internet (api.alquran.cloud, cadangan api.quran.com) lalu disimpan di perangkat. Kemajuan hafalan tersimpan otomatis di perangkat ini.</p>
+    </details>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SURAH = ["Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa'","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Taubah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta Ha","Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Asy-Syu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Yasin","As-Saffat","Sad","Az-Zumar","Gafir","Fussilat","Asy-Syura","Az-Zukhruf","Ad-Dukhan","Al-Jasiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Az-Zariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadalah","Al-Hasyr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Tagabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddassir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Insyiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Gasyiyah","Al-Fajr","Al-Balad","Asy-Syams","Al-Lail","Ad-Duha","Asy-Syarh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takasur","Al-'Asr","Al-Humazah","Al-Fil","Quraisy","Al-Ma'un","Al-Kausar","Al-Kafirun","An-Nasr","Al-Lahab","Al-Ikhlas","Al-Falaq","An-Nas"];
+
+/* ---------- normalisasi & pencocokan ---------- */
+function key(s){
+  return s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ࣓-ࣿ‌-‏]/g,"")
+    .replace(/[أإآٱ]/g,"ا").replace(/[ىیئ]/g,"ي").replace(/ؤ/g,"و").replace(/ء/g,"")
+    .replace(/ة/g,"ه").replace(/ک/g,"ك")
+    .replace(/ا/g,"")                       // alif dibuang: pengenal suara sering beda soal alif
+    .replace(/[^ء-ي]/g,"");
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[n];
+}
+const TH={longgar:.65,sedang:.75,ketat:.85};
+function ok(t,k,interimLast){
+  if(!t||!k) return false;
+  if(t===k) return true;
+  if(interimLast && k.length<=3) return false;
+  const L=Math.max(t.length,k.length);
+  if(L<=2) return false;
+  return 1-lev(t,k)/L >= TH[S.set.strict];
+}
+const tokenize = s => s.split(/\s+/).map(key).filter(Boolean);
+
+/* ---------- penyimpanan ---------- */
+const defaults={juz:30,pos:{},set:{strict:"sedang",prev:true,len:true,first:false,auto:true,size:2.2}};
+let S=(()=>{ try{ const j=JSON.parse(localStorage.getItem("thf.v1")||"{}"); return {juz:j.juz||defaults.juz,pos:j.pos||{},set:Object.assign({},defaults.set,j.set)}; }catch{ return structuredClone(defaults); } })();
+const save=()=>{ try{ localStorage.setItem("thf.v1",JSON.stringify(S)); }catch{} };
+
+/* ---------- data ayat ---------- */
+async function getJson(url){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+  try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); }
+}
+async function fetchJuz(n){
+  const ck="thf.juz."+n;
+  try{ const c=localStorage.getItem(ck); if(c) return JSON.parse(c); }catch{}
+  let raw;
+  try{
+    const j=await getJson(`https://api.alquran.cloud/v1/juz/${n}/quran-uthmani`);
+    raw=j.data.ayahs.map(a=>({s:a.surah.number,n:a.numberInSurah,text:a.text}));
+  }catch(e){
+    const j=await getJson(`https://api.quran.com/api/v4/quran/verses/uthmani?juz_number=${n}`);
+    raw=j.verses.map(v=>{ const [s,a]=v.verse_key.split(":").map(Number); return {s,n:a,text:v.text_uthmani}; });
+  }
+  if(!raw.length) throw new Error("kosong");
+  try{ localStorage.setItem(ck,JSON.stringify(raw)); }catch{}
+  return raw;
+}
+function buildAyat(raw){
+  return raw.map(r=>{
+    const parts=r.text.trim().split(/\s+/), words=[];
+    for(const p of parts){
+      const k=key(p);
+      if(!k && words.length){ words[words.length-1].t+=" "+p; continue; }   // tanda baca/waqaf menempel ke kata sebelumnya
+      if(k) words.push({t:p,key:k,first:[...p.replace(/[ً-ٰٟۖ-ۭ]/g,"")][0]||""});
+    }
+    if(r.n===1 && r.s!==1 && r.s!==9 && words.length>4 && words.slice(0,4).map(w=>w.key).join(" ")==="بسم لله لرحمن لرحيم") words.splice(0,4);
+    return {s:r.s,n:r.n,words};
+  });
+}
+
+/* ---------- state ---------- */
+let A=[], ci=0, wi=0, listening=false, rec=null, recSt=null, lastLen=0;
+const stat={done:0,hint:0,miss:0};
+let lastWi=0;
+
+function render(){
+  const fin = ci>=A.length;
+  $("done").style.display=fin?"block":"none";
+  $("stage").style.display=fin?"none":"block";
+  const pct=A.length?Math.min(100,Math.round(ci/A.length*100)):0;
+  $("barfill").style.width=pct+"%";
+  $("progtxt").textContent=`Juz ${S.juz} · ${Math.min(ci+1,A.length)} / ${A.length} ayat (${pct}%)`;
+  if(fin){ $("surahtxt").textContent=""; return; }
+  const a=A[ci];
+  $("surahtxt").textContent=`${a.s}. ${SURAH[a.s-1]}`;
+  $("surahName").textContent=`${SURAH[a.s-1]}`;
+  $("ayahNo").textContent=`Ayat ${a.n}`;
+  $("selSurah").value=a.s; fillAyahSel(a.s); $("selAyah").value=a.n;
+  const cue=$("prevCue"), p=ci>0&&A[ci-1].s===a.s?A[ci-1]:null;
+  cue.textContent=p?p.words.map(w=>w.t).join(" "):"";
+  cue.className=S.set.prev?"":"hidecue";
+  if(!S.set.prev){ cue.style.animation="none"; void cue.offsetWidth; cue.style.animation=""; }
+  $("ayah").style.fontSize=S.set.size+"rem";
+  $("ayah").innerHTML=a.words.map((w,k)=> k<wi
+    ? `<span class="w on" style="${k>=lastWi?"":"animation:none"}">${w.t}</span>`
+    : `<span class="w off${S.set.len?" len":""}${k===wi?" next":""}" style="--n:${w.key.length}">${S.set.first?w.first:""}</span>`).join(" ");
+  lastWi=wi;
+  $("stDone").textContent=stat.done; $("stHint").textContent=stat.hint; $("stMiss").textContent=stat.miss;
+}
+function gotoAyah(i){ ci=Math.max(0,Math.min(A.length,i)); wi=0; lastWi=0; off(); S.pos[S.juz]=ci; save(); render(); }
+function off(){ if(recSt) recSt.off=lastLen; }
+function completeAyah(){
+  stat.done++;
+  if(S.set.auto){ ci++; wi=0; lastWi=0; S.pos[S.juz]=ci; save(); }
+  else { wi=A[ci].words.length-1; stopMic(); $("status").textContent="Ayat selesai ✓ — tekan ⏭ untuk lanjut."; }
+}
+
+/* ---------- inti: cocokkan token suara ---------- */
+function feed(T,final,st){
+  let i=st.off, sawBad=false;
+  while(i<T.length && ci<A.length){
+    const a=A[ci], w=a.words[wi], t=T[i], last=(i===T.length-1 && !final);
+    let adv=0, step=1;
+    if(ok(t,w.key,last)) adv=1;
+    else if(i+1<T.length && ok(t+T[i+1],w.key,false)){ adv=1; step=2; }
+    else if(a.words[wi+1] && ok(t,w.key+a.words[wi+1].key,last)) adv=2;
+    if(!adv){
+      if(last) break;                        // kata terakhir masih sementara: tunggu
+      if(!st.flag.has(i)){ st.flag.add(i); sawBad=true; }
+      i++; continue;
+    }
+    i+=step; st.off=i; wi+=adv;
+    if(wi>=a.words.length){
+      if(!S.set.auto){ render(); completeAyah(); return; }
+      completeAyah();
+    }
+  }
+  if(sawBad){ stat.miss++; const e=$("ayah"); e.classList.remove("shake"); void e.offsetWidth; e.classList.add("shake"); }
+  render();
+}
+
+/* ---------- mikrofon ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function newSt(){ return {off:0,flag:new Set()}; }
+function startMic(){
+  if(!SR){ $("status").textContent="Pengenalan suara tidak tersedia di peramban ini."; return; }
+  listening=true; $("mic").classList.add("on"); $("status").textContent="Mendengarkan… lantunkan ayat.";
+  const r=rec=new SR(); recSt=newSt(); lastLen=0;
+  r.lang="ar-SA"; r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+  r.onresult=e=>{
+    const parts=[]; for(let k=0;k<e.results.length;k++) parts.push(e.results[k][0].transcript);
+    const txt=parts.join(" "); $("heard").textContent=txt;
+    const T=tokenize(txt); lastLen=T.length;
+    feed(T,e.results[e.results.length-1].isFinal,recSt);
+  };
+  r.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){ listening=false; $("status").textContent="Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini."; }
+    else if(e.error==="network"){ $("status").textContent="Pengenalan suara perlu internet. Periksa koneksi."; }
+    else if(e.error==="audio-capture"){ listening=false; $("status").textContent="Mikrofon tidak ditemukan."; }
+  };
+  r.onend=()=>{ if(rec!==r) return; if(listening){ setTimeout(()=>{ if(listening&&rec===r) restartMic(); },250); } else $("mic").classList.remove("on"); };
+  try{ r.start(); }catch{}
+}
+function restartMic(){ const keep=listening; rec=null; if(keep) startMic(); }
+function stopMic(){ listening=false; $("mic").classList.remove("on"); const r=rec; rec=null; try{ r&&r.stop(); }catch{} $("status").textContent="Mikrofon berhenti."; }
+
+/* ---------- UI ---------- */
+function fillAyahSel(s){
+  const el=$("selAyah"); if(el.dataset.s==s) return; el.dataset.s=s;
+  el.innerHTML=A.filter(a=>a.s===s).map(a=>`<option value="${a.n}">Ayat ${a.n}</option>`).join("");
+}
+function fillSurahSel(){
+  const seen=[...new Set(A.map(a=>a.s))];
+  $("selSurah").innerHTML=seen.map(s=>{ const l=A.filter(a=>a.s===s); return `<option value="${s}">${s}. ${SURAH[s-1]} (${l[0].n}–${l[l.length-1].n})</option>`; }).join("");
+  $("selAyah").dataset.s="";
+}
+async function loadJuz(n,keepPos){
+  if(listening) stopMic();
+  S.juz=n; save(); $("juz").value=n;
+  $("status").textContent="Memuat teks juz…"; $("ayah").innerHTML=""; $("done").style.display="none"; $("stage").style.display="block";
+  try{
+    A=buildAyat(await fetchJuz(n));
+  }catch(e){
+    A=[]; $("status").innerHTML="Gagal memuat teks ayat (perlu internet pada pemakaian pertama tiap juz). <button id='retry'>Coba lagi</button>";
+    $("retry").onclick=()=>loadJuz(n); return;
+  }
+  fillSurahSel();
+  ci=Math.min(S.pos[n]||0,A.length); wi=0; lastWi=0; recSt=null;
+  $("status").textContent="Tekan tombol mikrofon lalu lantunkan ayat dari hafalan.";
+  render();
+}
+function applySettings(){
+  const s=S.set;
+  $("setStrict").value=s.strict; $("setSize").value=s.size; $("setPrev").checked=s.prev; $("setLen").checked=s.len; $("setFirst").checked=s.first; $("setAuto").checked=s.auto;
+}
+function init(){
+  $("juz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">Juz ${i+1}</option>`).join("");
+  $("juz").onchange=e=>loadJuz(+e.target.value);
+  applySettings();
+  const bind=(id,k,cb,prop="value")=>{ $(id).onchange=$(id).oninput=e=>{ let v=e.target[prop]; if(k==="size") v=+v; S.set[k]=v; save(); render(); }; };
+  bind("setStrict","strict"); bind("setSize","size"); bind("setPrev","prev",0,"checked"); bind("setLen","len",0,"checked"); bind("setFirst","first",0,"checked"); bind("setAuto","auto",0,"checked");
+  $("mic").onclick=()=>listening?stopMic():startMic();
+  $("btnPrev").onclick=()=>gotoAyah(ci-1);
+  $("btnNext").onclick=()=>gotoAyah(ci+1);
+  $("btnReset").onclick=()=>{ wi=0; lastWi=0; off(); render(); };
+  $("btnHint").onclick=()=>{
+    if(ci>=A.length) return;
+    stat.hint++; off(); wi++;
+    if(wi>=A[ci].words.length){ render(); completeAyah(); }
+    render();
+  };
+  $("selSurah").onchange=e=>{ const s=+e.target.value, i=A.findIndex(a=>a.s===s); gotoAyah(i); };
+  $("selAyah").onchange=e=>{ const s=A[ci]?A[ci].s:+$("selSurah").value, i=A.findIndex(a=>a.s===s&&a.n===+e.target.value); gotoAyah(i); };
+  $("btnNextJuz").onclick=()=>loadJuz(S.juz<30?S.juz+1:1);
+  $("btnRestart").onclick=()=>{ S.pos[S.juz]=0; save(); loadJuz(S.juz); };
+  $("typed").onsubmit=e=>{ e.preventDefault(); const T=tokenize($("typedIn").value); $("typedIn").value=""; if(T.length) feed(T,true,newSt()); };
+  if(!SR) $("unsup").style.display="block";
+  loadJuz(S.juz);
+}
+init();
+</script>
+</body>
+</html>

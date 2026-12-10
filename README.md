@@ -60,3 +60,8 @@ Tombol **Unduh audio** membuat satu file MP3 untuk bab yang dibuka atau seluruh 
 - Suara memakai Web Speech API bawaan perangkat. Kualitas dan ketersediaan suara bahasa Indonesia tergantung sistem (pasang suara id-ID di pengaturan sistem jika tidak muncul).
 - PDF hasil scan (gambar) tidak bisa dibacakan tanpa OCR.
 - PDF/EPUB memuat pustaka pdf.js/JSZip dari CDN, jadi butuh internet saat pertama kali membuka file jenis itu.
+
+## Tahfidz Al-Qur'an 30 Juz (`tahfidz.html`)
+Buka `tahfidz.html` (Chrome/Edge/Safari; perlu internet untuk teks ayat dan pengenalan suara). Pilih juz, tekan 🎙️, lantunkan ayat dari hafalan: ayat tampil kosong dan kata muncul satu per satu setiap kali dibaca dengan benar, berurutan. Fitur: 30 juz, lompat surah/ayat, bantuan kata/huruf pertama, tingkat ketelitian, kemajuan tersimpan otomatis, mode ketik untuk uji tanpa mikrofon.
+
+Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru.
