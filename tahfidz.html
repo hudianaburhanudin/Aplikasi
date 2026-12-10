@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
 <style>
 :root{--bg:#0f0f10;--page:#0f0f10;--card:#1c1c1e;--card2:#26262a;--line:#34343a;--ink:#f4f4f5;--mute:#9d9da3;--brand:#4fd68e;--onb:#07281a;--gold:#e0b84a;--bad:#ff7b6b;--mask:#3a3a40;--hl:#4fd68e}
+:root[data-theme=amoled]{--bg:#000;--page:#000;--card:#0b0b0c;--card2:#161617;--line:#222;--mask:#1c1c1d}
+:root[data-theme=sepia]{--bg:#efe3c8;--page:#f7ecd3;--card:#fbf3de;--card2:#e6d6b2;--line:#d3c19a;--ink:#3b2d1a;--mute:#7a6a50;--brand:#8a5a1c;--onb:#fff;--gold:#8a5a1c;--bad:#b03a2e;--mask:#d9c8a0}
 :root[data-theme=light]{--bg:#f4f1ea;--page:#fffdf8;--card:#ffffff;--card2:#ece8dc;--line:#d8d3c4;--ink:#1d2b27;--mute:#6f7c77;--brand:#1f8f5f;--onb:#fff;--gold:#a97b00;--bad:#c0392b;--mask:#d9d4c5}
 @media (prefers-color-scheme:light){:root[data-theme=auto]{--bg:#f4f1ea;--page:#fffdf8;--card:#ffffff;--card2:#ece8dc;--line:#d8d3c4;--ink:#1d2b27;--mute:#6f7c77;--brand:#1f8f5f;--onb:#fff;--gold:#a97b00;--bad:#c0392b;--mask:#d9d4c5}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -284,7 +286,7 @@ function ok(t,k,interimLast){
 const tokenize=s=>s.split(/\s+/).map(key).filter(Boolean);
 
 /* ---------- penyimpanan ---------- */
-const DEF={page:1,mode:"hafalan",set:{strict:"sedang",size:1,auto:true,type:false,theme:"dark",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
+const DEF={rem:{on:false,time:"20:00",last:""},page:1,mode:"hafalan",set:{strict:"sedang",size:1,auto:true,type:false,theme:"dark",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
   mist:[],srs:{},read:{},daily:{},sess:[],targets:{},arch:[],bm:[],flags:{}};
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem("thf3")||"{}");const d=structuredClone(DEF);return Object.assign(d,j,{set:Object.assign(d.set,j.set)});}catch{return structuredClone(DEF);}})();
 const save=()=>{try{localStorage.setItem("thf3",JSON.stringify(S));}catch{}};
@@ -782,8 +784,9 @@ const SETROWS=[
  ["Tampilan Al Qur'an",[["📖","Tampilan Mushaf","mushaf"],["🙈","Penyembunyian Ayat","hide"],["🖍️","Penyorotan","hl"]]],
  ["Tampilan",[["🌗","Tema","theme"]]],
  ["Suara & Getaran",[["❗","Peringatan Kesalahan","err"],["⏹️","Mulai & Selesainya Sesi","cue"],["🧪","Mode Pengujian","test"]]],
+ ["Fitur Tambahan",[["⏰","Pengingat Harian","remind"],["💾","Cadangkan & Pulihkan","backup"]]],
  ["Privasi",[["🔒","Penggunaan Data","data"],["⛔","Hapus Seluruh Data","wipe",1]]]];
-const TNAME={auto:"Otomatis",dark:"Gelap",light:"Terang"};
+const TNAME={auto:"Otomatis",dark:"Gelap",amoled:"Hitam (AMOLED)",sepia:"Sepia",light:"Terang"};
 function renderSettings(){
   $("setBody").innerHTML=SETROWS.map(([sec,rows])=>`<div class="sec-t">${sec}</div><div class="grpc">${rows.map(([ic,t,k,red])=>`<button class="srow${red?" red":""}" data-s="${k}"><span class="ic">${ic}</span><span class="t">${t}</span>${k==="theme"?`<span class="v">${TNAME[S.set.theme]}</span>`:""}<span class="v">›</span></button>`).join("")}</div>`).join("");
   $("setBody").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setSheet(b.dataset.s));
@@ -797,16 +800,45 @@ function setSheet(k){
    mushaf:["Tampilan Mushaf",L("Ukuran huruf",`<input type="range" data-k="size" min=".7" max="1" step=".05" value="${S.set.size}">`),"Huruf otomatis menyesuaikan lebar layar; geser untuk memperkecil."],
    hide:["Penyembunyian Ayat",L("Gaya penyembunyian",sel("hide",[["garis","Garis (seperti mushaf)"],["kotak","Kotak"]]))+L("Tampilkan kata pertama tiap ayat",chk("firstCue")),"Berlaku di mode Hafalan dan Uji Acak."],
    hl:["Penyorotan",L("Warna kata yang dibaca",sel("hl",[["hijau","Hijau"],["emas","Emas"],["biru","Biru"],["merah","Merah"]])),""],
-   theme:["Tema",L("Tema",sel("theme",[["auto","Otomatis"],["dark","Gelap"],["light","Terang"]])),""],
+   theme:["Tema",L("Tema",sel("theme",[["auto","Otomatis"],["dark","Gelap"],["amoled","Hitam (AMOLED)"],["sepia","Sepia"],["light","Terang"]])),""],
    err:["Peringatan Kesalahan",L("Bunyi saat salah",chk("beep"))+L("Getar saat salah",chk("vib")),(window.__isNativeApp?"Getaran haptik aktif di aplikasi.":"Getar bekerja di aplikasi Android/iOS, bukan di peramban iPhone.")],
    cue:["Mulai & Selesainya Sesi",L("Bunyi mulai & selesai",chk("cue")),""],
    test:["Mode Pengujian",L("Utamakan ayat jatuh tempo",chk("dueFirst")),"Uji Acak lebih dulu memilih ayat yang jadwal tinjauannya sudah tiba."],
+   remind:["Pengingat Harian",L("Aktifkan pengingat",`<input type="checkbox" id="rmOn"${S.rem.on?" checked":""}>`)+L("Waktu",`<input type="time" id="rmT" value="${S.rem.time}">`),"Pengingat muncul saat aplikasi terbuka (notifikasi bila diizinkan) pada jam tersebut atau sesudahnya, jika hari ini belum ada hafalan. Aplikasi web tidak bisa membunyikan pengingat saat tertutup."],
+   backup:["Cadangkan & Pulihkan",`<div class="srow"><button class="t" id="bkEx" style="text-align:left;padding:18px 0;font-size:1rem">⬇️ Ekspor ke berkas</button></div><div class="srow"><button class="t" id="bkIm" style="text-align:left;padding:18px 0;font-size:1rem">⬆️ Impor dari berkas</button></div>`,"Berisi kemajuan, jadwal tinjauan, aktivitas, dan pengaturan. Berkas hanya disimpan di perangkat Anda."],
    data:["Penggunaan Data","","Teks Qur'an tertanam di aplikasi. Kemajuan, kesalahan, dan jadwal tinjauan hanya disimpan di perangkat ini (localStorage). Hanya pengenalan suara yang dikirim ke layanan pengenal suara peramban/OS Anda; aplikasi ini tidak mengirim data apa pun ke server."]};
   if(k==="wipe"){if(confirm("Hapus kemajuan, jadwal tinjauan, aktivitas, dan catatan kesalahan?")){const set=S.set;S=structuredClone(DEF);S.set=set;save();renderSettings();toast("Data dihapus");}return;}
   const [t,body,note]=M[k];
   openSheet(t,(body?`<div class="grpc">${body}</div>`:"")+(note?`<p class="note" style="margin:12px 4px">${note}</p>`:""),b=>{
-    b.querySelectorAll("[data-k]").forEach(e=>{const h=()=>{const kk=e.dataset.k;S.set[kk]=e.type==="checkbox"?e.checked:e.type==="range"?+e.value:e.value;save();applySettings();renderSettings();};e.onchange=h;if(e.type==="range")e.oninput=h;});const mo=b.querySelector("#mtOpen");if(mo)mo.onclick=micTestSheet;});
+    b.querySelectorAll("[data-k]").forEach(e=>{const h=()=>{const kk=e.dataset.k;S.set[kk]=e.type==="checkbox"?e.checked:e.type==="range"?+e.value:e.value;save();applySettings();renderSettings();};e.onchange=h;if(e.type==="range")e.oninput=h;});const mo=b.querySelector("#mtOpen");if(mo)mo.onclick=micTestSheet;
+    const ro=b.querySelector("#rmOn");if(ro){ro.onchange=async()=>{S.rem.on=ro.checked;if(ro.checked&&window.Notification&&Notification.permission==="default"){try{await Notification.requestPermission();}catch{}}save();remindCheck();};b.querySelector("#rmT").onchange=e=>{S.rem.time=e.target.value||"20:00";save();};}
+    const be=b.querySelector("#bkEx");if(be){be.onclick=exportData;b.querySelector("#bkIm").onclick=importData;}});
 }
+
+/* ---------- fitur tambahan: cadangan & pengingat ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify({app:"tahfidz",v:3,at:new Date().toISOString(),data:S})],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="tahfidz-cadangan-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);toast("Cadangan diunduh");
+}
+function importData(){
+  const f=document.createElement("input");f.type="file";f.accept="application/json,.json";
+  f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());if(j.app!=="tahfidz"||!j.data)throw 0;
+    const d=structuredClone(DEF);S=Object.assign(d,j.data,{set:Object.assign(d.set,j.data.set),rem:Object.assign(d.rem,j.data.rem)});save();applySettings();renderSettings();if(P)loadPage(S.page||P.p);toast("Data dipulihkan");}catch{toast("Berkas cadangan tidak valid");}};
+  f.click();
+}
+function remindCheck(){
+  if(!S.rem||!S.rem.on)return;
+  const now=new Date(),td=today();
+  const [h,m]=(S.rem.time||"20:00").split(":").map(Number);
+  if(S.rem.last===td||now.getHours()*60+now.getMinutes()<h*60+m)return;
+  if(D().words>0){S.rem.last=td;save();return;}
+  S.rem.last=td;save();
+  const msg="Waktunya murajaah hafalan hari ini 📖";
+  toast(msg,5000);
+  try{if(window.Notification&&Notification.permission==="granted")new Notification("Tahfidz",{body:msg,icon:"tahfidz-192.png"});}catch{}
+}
+setInterval(remindCheck,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)remindCheck();});
 
 /* ---------- init ---------- */
 function init(){
@@ -844,7 +876,7 @@ function init(){
   };
   applySettings();loadPage(S.page);
 }
-init();
+init();setTimeout(remindCheck,1500);
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
