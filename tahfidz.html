@@ -282,7 +282,8 @@ const HL={hijau:"#4fd68e",emas:"#e0b84a",biru:"#5aa9ff",merah:"#ff7b6b"};
 let AC=null;
 function tone(f,d=.12,at=0){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type="sine";g.gain.value=.12;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+at;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d);}catch{}}
 function cueSnd(k){if(!S.set.cue)return;if(k==="start"){tone(660,.1);tone(880,.14,.12);}else{tone(880,.1);tone(587,.18,.12);}}
-function errSnd(){if(S.set.beep)tone(220,.18);if(S.set.vib&&navigator.vibrate)try{navigator.vibrate(60);}catch{}}
+function nativeMsg(m){try{window.webkit.messageHandlers.native.postMessage(m);}catch{}}
+function errSnd(){if(S.set.beep)tone(220,.18);if(S.set.vib){if(window.__isNativeApp)nativeMsg({cmd:"haptic",kind:"error"});else if(navigator.vibrate)try{navigator.vibrate(60);}catch{}}}
 
 /* ---------- data halaman ---------- */
 const mem={};
@@ -726,7 +727,7 @@ function setSheet(k){
    hide:["Penyembunyian Ayat",L("Gaya penyembunyian",sel("hide",[["garis","Garis (seperti mushaf)"],["kotak","Kotak"]]))+L("Tampilkan kata pertama tiap ayat",chk("firstCue")),"Berlaku di mode Hafalan dan Uji Acak."],
    hl:["Penyorotan",L("Warna kata yang dibaca",sel("hl",[["hijau","Hijau"],["emas","Emas"],["biru","Biru"],["merah","Merah"]])),""],
    theme:["Tema",L("Tema",sel("theme",[["auto","Otomatis"],["dark","Gelap"],["light","Terang"]])),""],
-   err:["Peringatan Kesalahan",L("Bunyi saat salah",chk("beep"))+L("Getar saat salah (Android)",chk("vib")),"iPhone tidak mengizinkan getar dari web."],
+   err:["Peringatan Kesalahan",L("Bunyi saat salah",chk("beep"))+L("Getar saat salah",chk("vib")),(window.__isNativeApp?"Getaran haptik aktif di aplikasi iOS.":"Getar hanya bekerja di Android; di iPhone gunakan aplikasi iOS.")],
    cue:["Mulai & Selesainya Sesi",L("Bunyi mulai & selesai",chk("cue")),""],
    test:["Mode Pengujian",L("Utamakan ayat jatuh tempo",chk("dueFirst")),"Uji Acak lebih dulu memilih ayat yang jadwal tinjauannya sudah tiba."],
    data:["Penggunaan Data","","Teks Qur'an tertanam di aplikasi. Kemajuan, kesalahan, dan jadwal tinjauan hanya disimpan di perangkat ini (localStorage). Hanya pengenalan suara yang dikirim ke layanan pengenal suara peramban/OS Anda; aplikasi ini tidak mengirim data apa pun ke server."]};

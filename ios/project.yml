@@ -1,0 +1,55 @@
+name: Tahfidz
+options:
+  bundleIdPrefix: com.tahfidz
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Isi tim Anda di Xcode: Signing & Capabilities, atau tulis di sini mis. DEVELOPMENT_TEAM: ABCDE12345
+    DEVELOPMENT_TEAM: ""
+targets:
+  Tahfidz:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tahfidz
+      # Satu sumber kebenaran: tampilan web di folder induk dibundel ke aplikasi.
+      - path: ../tahfidz.html
+        buildPhase: resources
+      - path: ../tahfidz-192.png
+        buildPhase: resources
+      - path: ../tahfidz-180.png
+        buildPhase: resources
+      - path: ../tahfidz-icon.svg
+        buildPhase: resources
+      - path: ../tahfidz.webmanifest
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tahfidz.app
+        PRODUCT_NAME: Tahfidz
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Tahfidz/Info.plist
+      properties:
+        CFBundleDisplayName: Tahfidz
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen:
+          UIColorName: LaunchBg
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: Mikrofon dipakai untuk mendengarkan bacaan Al-Qur'an Anda saat menghafal.
+        NSSpeechRecognitionUsageDescription: Pengenalan ucapan dipakai untuk mencocokkan bacaan Anda dengan ayat, kata demi kata.
+        ITSAppUsesNonExemptEncryption: false

@@ -1,0 +1,24 @@
+name: Build iOS (verifikasi kompilasi)
+on:
+  push:
+    paths: ["ios/**", "tahfidz.html", ".github/workflows/ios-build.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang XcodeGen
+        run: brew install xcodegen
+      - name: Buat proyek Xcode
+        run: cd ios && xcodegen generate
+      - name: Build untuk simulator (tanpa penandatanganan)
+        run: |
+          cd ios
+          xcodebuild -project Tahfidz.xcodeproj -scheme Tahfidz \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Pastikan berkas web ikut terbundel
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -name Tahfidz.app -path "*iphonesimulator*" | head -1)
+          ls -la "$APP" | grep -E "tahfidz|Info.plist|Assets.car"
