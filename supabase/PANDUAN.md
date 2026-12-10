@@ -3,12 +3,12 @@
 Aplikasi hanya bisa dipakai siswa yang **NISN-nya ada di daftar sekolah**. Daftar itu tersimpan di Supabase dan **tidak pernah dikirim ke aplikasi**; aplikasi hanya bertanya "cocok atau tidak".
 **Jangan unggah data siswa ke GitHub** (repo ini publik).
 
-## 1. Buat proyek Supabase (sekali saja)
-1. Daftar di https://supabase.com lalu **New project** (pilih region terdekat, mis. Singapore). Simpan *Database password* di tempat aman.
-2. **SQL Editor → New query**, tempel isi `supabase/setup.sql`, klik **Run**.
-3. **Authentication → Providers → Email**: pastikan aktif. Disarankan matikan **Confirm email** agar siswa kecil tidak bingung (keamanan tetap dijaga oleh NISN + tanggal lahir). Kalau dibiarkan menyala, siswa harus membuka email konfirmasi dulu.
-4. **Project Settings → API**: salin **Project URL** dan **anon public key**. Kirim keduanya ke pengembang untuk dipasang di aplikasi.
-   - **Jangan pernah** membagikan *service_role key*. Anon key memang boleh publik; datanya dilindungi aturan keamanan (RLS) dari `setup.sql`.
+## 1. Server (sudah terpasang)
+Proyek Supabase sekolah sudah dibuat dan skemanya (`setup.sql`) sudah dijalankan. Tidak ada kata sandi: siswa mendaftar **sekali** di awal dengan nama lengkap, email, tempat dan tanggal lahir, serta NISN. Setelah itu aplikasi langsung membuka dashboard.
+- Pendaftaran berhasil hanya jika **NISN + tanggal lahir cocok** dengan daftar sekolah dan statusnya `aktif`.
+- **Satu NISN = satu perangkat.** Perangkat ditandai kunci rahasia acak yang tersimpan di aplikasi (di server hanya hash-nya).
+- Salah tanggal lahir 10 kali dalam satu jam untuk satu NISN akan dikunci sementara.
+- **Jangan pernah** membagikan *service_role key*. Kunci publik (anon) di aplikasi aman karena tabel tertutup dan hanya bisa dipakai lewat fungsi.
 
 ## 2. Mengisi daftar siswa dari Excel
 Siapkan Excel dengan kolom (persis seperti `supabase/siswa_template.csv`):
@@ -26,10 +26,18 @@ Impor: **Table Editor → siswa_terdaftar → Insert → Import data from CSV**.
 Impor hanya **menambah** baris baru (NISN yang sudah ada akan ditolak sebagai duplikat). Untuk mengubah siswa yang sudah ada, edit barisnya langsung di Table Editor atau pakai SQL.
 
 ## 3. Setiap tahun ajaran
-- Siswa **lulus MI dan tidak lanjut SMP**: ubah `status` menjadi `lulus` (atau `nonaktif`). Akses mereka tertutup saat aplikasi berikutnya terhubung ke internet; tanpa internet masih bisa dipakai paling lama 7 hari.
+- Siswa **lulus MI dan tidak lanjut SMP**: ubah `status` menjadi `lulus` (atau `nonaktif`). Akses mereka tertutup saat aplikasi berikutnya terhubung ke internet; tanpa internet masih bisa dipakai paling lama 7 hari. (Atau ubah massal dengan SQL di bawah.)
 - Siswa **naik kelas atau lanjut ke jenjang berikutnya di yayasan**: biarkan `aktif`, perbarui `jenjang` dan `kelas`.
 - Siswa baru: tambahkan barisnya.
 - SQL cepat menutup satu jenjang: `update siswa_terdaftar set status='lulus' where jenjang='MI' and kelas='6';`
 
 ## 4. Catatan privasi
 Ini data pribadi anak. Sebaiknya sekolah meminta persetujuan wali murid, hanya mengumpulkan data yang perlu, dan membatasi siapa yang punya akses ke dashboard Supabase.
+
+## 5. Memindahkan siswa ke perangkat baru (HP hilang, ganti HP, aplikasi dihapus)
+Aplikasi di perangkat baru akan menolak dengan pesan "sudah terdaftar di perangkat lain". Admin menghapus ikatan perangkat lama di **SQL Editor**:
+
+```sql
+delete from public.perangkat where nisn = '0123456789';
+```
+Lalu siswa mendaftar ulang di perangkat baru; progres hafalannya otomatis ikut karena tersimpan per NISN. Daftar perangkat terdaftar: `select nisn, nama_lengkap, email, dibuat, terakhir_dibuka from public.perangkat order by terakhir_dibuka desc;`
