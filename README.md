@@ -61,7 +61,7 @@ Tombol **Unduh audio** membuat satu file MP3 untuk bab yang dibuka atau seluruh 
 - PDF hasil scan (gambar) tidak bisa dibacakan tanpa OCR.
 - PDF/EPUB memuat pustaka pdf.js/JSZip dari CDN, jadi butuh internet saat pertama kali membuka file jenis itu.
 
-## Tahfidz Al-Qur'an 30 Juz (`tahfidz.html`)
+## Tahfidz in Brabo (Tahfidz Al-Qur'an 30 Juz) (`tahfidz.html`)
 Aplikasi hafalan dengan tampilan mushaf Madinah 15 baris (604 halaman, 30 juz) bergaya Tarteel, tema gelap. Satu file, teks Qur'an tertanam (tanpa internet; hanya pengenalan suara yang butuh internet).
 
 **Pembaca**: bilah atas (menu, penanda halaman, cari, pengaturan), mushaf bergaris dengan penanda ayat, bilah bawah (Kesalahan, mode & aksi, sembunyikan/tampilkan, halaman sebelumnya/berikutnya, mikrofon). Mode **Baca**, **Hafalan** (ayat tertutup, kata muncul saat dibaca benar dan berurutan), **Uji Acak**. Ketuk kata untuk mulai dari situ; geser untuk pindah halaman.

@@ -38,7 +38,7 @@ targets:
     info:
       path: Tahfidz/Info.plist
       properties:
-        CFBundleDisplayName: Tahfidz
+        CFBundleDisplayName: Tahfidz in Brabo
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:
