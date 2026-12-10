@@ -132,3 +132,62 @@ grant execute on function public.daftar_perangkat(text, date, text, text, text, 
 grant execute on function public.status_perangkat(text, text) to anon, authenticated;
 grant execute on function public.ambil_progres(text, text) to anon, authenticated;
 grant execute on function public.simpan_progres(text, text, jsonb) to anon, authenticated;
+
+-- 8) Akses admin/guru tanpa NISN: memakai kode admin rahasia (yang disimpan hanya hash-nya).
+create table if not exists public.admin_akses (
+  kode_hash       text primary key,
+  nama            text not null,
+  aktif           boolean not null default true,
+  maks_perangkat  int not null default 3,
+  dibuat          timestamptz not null default now()
+);
+create table if not exists public.admin_perangkat (
+  kunci_hash      text primary key,
+  kode_hash       text not null references public.admin_akses(kode_hash) on update cascade on delete cascade,
+  nama_lengkap    text,
+  email           text,
+  dibuat          timestamptz not null default now(),
+  terakhir_dibuka timestamptz not null default now()
+);
+alter table public.admin_akses enable row level security;
+alter table public.admin_perangkat enable row level security;
+revoke all on public.admin_akses, public.admin_perangkat from anon, authenticated;
+
+create or replace function public.daftar_admin(p_kode text, p_nama text, p_email text, p_kunci text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare a record; h text := public._hash(upper(trim(coalesce(p_kode,''))));
+begin
+  if length(coalesce(p_kunci,'')) < 32 then return jsonb_build_object('ok', false, 'alasan', 'kode_salah'); end if;
+  select * into a from public.admin_akses where kode_hash = h;
+  if a.kode_hash is null then return jsonb_build_object('ok', false, 'alasan', 'kode_salah'); end if;
+  if not a.aktif then return jsonb_build_object('ok', false, 'alasan', 'admin_nonaktif'); end if;
+  if exists (select 1 from public.admin_perangkat where kunci_hash = public._hash(p_kunci) and kode_hash = h) then
+    return jsonb_build_object('ok', true, 'nama', coalesce((select nama_lengkap from public.admin_perangkat where kunci_hash = public._hash(p_kunci)), a.nama));
+  end if;
+  if (select count(*) from public.admin_perangkat where kode_hash = h) >= a.maks_perangkat then
+    return jsonb_build_object('ok', false, 'alasan', 'batas_perangkat'); end if;
+  insert into public.admin_perangkat (kunci_hash, kode_hash, nama_lengkap, email)
+  values (public._hash(p_kunci), h, nullif(trim(p_nama),''), nullif(trim(p_email),''));
+  return jsonb_build_object('ok', true, 'nama', coalesce(nullif(trim(p_nama),''), a.nama));
+end $$;
+
+create or replace function public.status_admin(p_kunci text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare d record; a record;
+begin
+  select * into d from public.admin_perangkat where kunci_hash = public._hash(p_kunci);
+  if d.kunci_hash is null then return jsonb_build_object('ok', false, 'alasan', 'perangkat_tidak_dikenal'); end if;
+  select * into a from public.admin_akses where kode_hash = d.kode_hash;
+  if a.kode_hash is null or not a.aktif then return jsonb_build_object('ok', false, 'alasan', 'admin_nonaktif'); end if;
+  update public.admin_perangkat set terakhir_dibuka = now() where kunci_hash = d.kunci_hash;
+  return jsonb_build_object('ok', true, 'nama', coalesce(d.nama_lengkap, a.nama));
+end $$;
+
+revoke all on function public.daftar_admin(text, text, text, text) from public;
+revoke all on function public.status_admin(text) from public;
+grant execute on function public.daftar_admin(text, text, text, text) to anon, authenticated;
+grant execute on function public.status_admin(text) to anon, authenticated;
+
+-- Membuat kode admin (ganti KODE-RAHASIA-ANDA dengan kode panjang yang acak, lalu jalankan):
+--   insert into public.admin_akses (kode_hash, nama) values (public._hash(upper(trim('KODE-RAHASIA-ANDA'))), 'Nama Admin');
+-- Mencabut: update public.admin_akses set aktif = false where nama = 'Nama Admin';

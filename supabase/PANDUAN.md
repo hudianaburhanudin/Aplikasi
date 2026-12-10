@@ -41,3 +41,20 @@ Aplikasi di perangkat baru akan menolak dengan pesan "sudah terdaftar di perangk
 delete from public.perangkat where nisn = '0123456789';
 ```
 Lalu siswa mendaftar ulang di perangkat baru; progres hafalannya otomatis ikut karena tersimpan per NISN. Daftar perangkat terdaftar: `select nisn, nama_lengkap, email, dibuat, terakhir_dibuka from public.perangkat order by terakhir_dibuka desc;`
+
+## 6. Akses admin / guru (tanpa NISN)
+Admin atau guru masuk lewat tautan **"Saya admin/guru (tanpa NISN)"** di layar pendaftaran, dengan **kode admin** rahasia. Di server hanya hash kodenya yang tersimpan.
+- Satu kode bisa dipakai di beberapa perangkat (bawaan 3, kolom `maks_perangkat`). Perangkat tidak perlu terdaftar di daftar siswa.
+- Progres hafalan admin hanya di perangkat itu (tidak disinkronkan ke server).
+
+Membuat kode baru (pilih kode panjang dan acak, jangan dibagikan di grup):
+```sql
+insert into public.admin_akses (kode_hash, nama, maks_perangkat)
+values (public._hash(upper(trim('KODE-RAHASIA-ANDA'))), 'Nama Admin', 3);
+```
+Mencabut akses (langsung berlaku saat aplikasi berikutnya tersambung internet):
+```sql
+update public.admin_akses set aktif = false where nama = 'Nama Admin';
+```
+Melepas satu perangkat admin: `delete from public.admin_perangkat where nama_lengkap = 'Pak Guru';`
+Melihat perangkat admin: `select nama_lengkap, email, dibuat, terakhir_dibuka from public.admin_perangkat order by terakhir_dibuka desc;`

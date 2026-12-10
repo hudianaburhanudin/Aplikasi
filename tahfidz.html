@@ -277,6 +277,13 @@ select.sm{width:auto;border:0;background:none;color:var(--ink)}
     <label class="ck"><input id="dSetuju" type="checkbox" required><span>Saya (atau wali saya) menyetujui data ini dipakai sekolah untuk keperluan aplikasi hafalan.</span></label>
     <button class="btn full" id="dGo" type="submit">Daftar</button>
    </form>
+   <form id="fAdmin" class="au-f" autocomplete="on" hidden>
+    <label for="aNama">Nama lengkap</label><input id="aNama" type="text" autocomplete="name" required>
+    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
+    <label for="aKode">Kode admin</label><input id="aKode" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+    <button class="btn full" id="aGo" type="submit">Masuk sebagai admin</button>
+   </form>
+   <p class="au-note"><a href="#" id="auSwitch" style="color:var(--brand);font-weight:700">Saya admin/guru (tanpa NISN)</a></p>
    <p class="au-note">Pendaftaran cukup satu kali. Berhasil jika NISN dan tanggal lahir cocok dengan data sekolah dan siswa masih aktif. Satu NISN hanya bisa dipakai di satu perangkat.</p>
   </div>
  </div></div>
@@ -855,7 +862,7 @@ function helpSheet(){
 }
 function accSheet(){
   const nm=(AU&&AU.nama)||"Akun lokal",ini=(nm.trim()[0]||"T").toUpperCase();
-  const info=AU&&AU.nisn?`<div class="note">NISN ${AU.nisn}${AU.jenjang?" · "+AU.jenjang:""}${AU.kelas?" kelas "+AU.kelas:""}<br>Terdaftar di perangkat ini. Untuk pindah perangkat, hubungi admin sekolah.</div>`:`<div class="note">Data tersimpan hanya di perangkat ini.</div>`;
+  const info=AU&&AU.role==="admin"?`<div class="note">Admin / guru · tanpa NISN<br>Terdaftar di perangkat ini.</div>`:AU&&AU.nisn?`<div class="note">NISN ${AU.nisn}${AU.jenjang?" · "+AU.jenjang:""}${AU.kelas?" kelas "+AU.kelas:""}<br>Terdaftar di perangkat ini. Untuk pindah perangkat, hubungi admin sekolah.</div>`:`<div class="note">Data tersimpan hanya di perangkat ini.</div>`;
   openSheet("Akun",`<div class="card pad" style="text-align:center"><div style="width:84px;height:84px;border-radius:50%;background:var(--card2);margin:0 auto 8px;display:grid;place-items:center;font-size:2.4rem;font-weight:700;color:var(--brand)">${ini}</div><b>${nm}</b>${info}</div>
    <div class="grpc"><button class="srow" id="aHelp"><span class="t">Cara kerja &amp; batasan</span><span class="v">›</span></button><button class="srow" id="aShare"><span class="t">Bagikan App</span><span class="v">${IC.share}</span></button></div>`,b=>{$("aHelp").onclick=helpSheet;$("aShare").onclick=()=>shareText("Tahfidz in Brabo: hafalan per kata dengan pengenal suara.");});
 }
@@ -941,7 +948,7 @@ async function rpc(fn,body){
   return{ok:r.ok,status:r.status,j};
 }
 const newKey=()=>{const a=new Uint8Array(32);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");};
-const ALASAN={tidak_cocok:"NISN dan tanggal lahir tidak cocok dengan data sekolah. Aplikasi hanya untuk siswa RA Muslimat, MI, SMP Plus, dan SMK Miftahul Ulum.",tidak_aktif:"Siswa ini tidak aktif (sudah lulus atau tidak melanjutkan). Hubungi admin sekolah.",perangkat_lain:"NISN ini sudah terdaftar di perangkat lain. Satu NISN hanya untuk satu perangkat. Hubungi admin sekolah untuk memindahkannya.",perangkat_tidak_dikenal:"Perangkat ini tidak lagi terdaftar (direset admin atau data aplikasi terhapus). Daftar ulang, atau hubungi admin sekolah jika gagal.",terlalu_banyak:"Terlalu banyak percobaan. Coba lagi satu jam lagi."};
+const ALASAN={tidak_cocok:"NISN dan tanggal lahir tidak cocok dengan data sekolah. Aplikasi hanya untuk siswa RA Muslimat, MI, SMP Plus, dan SMK Miftahul Ulum.",tidak_aktif:"Siswa ini tidak aktif (sudah lulus atau tidak melanjutkan). Hubungi admin sekolah.",perangkat_lain:"NISN ini sudah terdaftar di perangkat lain. Satu NISN hanya untuk satu perangkat. Hubungi admin sekolah untuk memindahkannya.",perangkat_tidak_dikenal:"Perangkat ini tidak lagi terdaftar (direset admin atau data aplikasi terhapus). Daftar ulang, atau hubungi admin sekolah jika gagal.",terlalu_banyak:"Terlalu banyak percobaan. Coba lagi satu jam lagi.",kode_salah:"Kode admin tidak benar.",admin_nonaktif:"Akses admin ini sudah dinonaktifkan.",batas_perangkat:"Kode admin ini sudah dipakai di jumlah perangkat maksimum. Hubungi pengelola."};
 function showAuth(msg,ok){
   $("auth").classList.add("on");
   const cfg=!sbOn();$("auCfg").hidden=!cfg;$("auMain").hidden=cfg;
@@ -953,9 +960,9 @@ async function gate(){
   if(NOGATE)return true;
   if(!sbOn()){showAuth();return false;}
   AU=loadAU();
-  if(!AU||!AU.nisn||!AU.kunci){AU=null;showAuth();return false;}
+  if(!AU||!AU.kunci||(AU.role!=="admin"&&!AU.nisn)){AU=null;showAuth();return false;}
   try{
-    const r=await rpc("status_perangkat",{p_nisn:AU.nisn,p_kunci:AU.kunci});
+    const r=AU.role==="admin"?await rpc("status_admin",{p_kunci:AU.kunci}):await rpc("status_perangkat",{p_nisn:AU.nisn,p_kunci:AU.kunci});
     if(!r.ok||!r.j)throw new Error("net");
     if(r.j.ok){Object.assign(AU,{ok:Date.now(),nama:r.j.nama,jenjang:r.j.jenjang,kelas:r.j.kelas});saveAU();return true;}
     AU=null;saveAU();showAuth(ALASAN[r.j.alasan]||"Akses ditolak.");return false;
@@ -965,7 +972,7 @@ async function gate(){
   }
 }
 async function pullProgress(){
-  if(!AU||NOGATE)return;
+  if(!AU||NOGATE||AU.role==="admin")return;
   try{
     const r=await rpc("ambil_progres",{p_nisn:AU.nisn,p_kunci:AU.kunci});
     const d=r.ok&&r.j&&r.j.ok&&r.j.data;
@@ -973,9 +980,9 @@ async function pullProgress(){
     else if(r.ok&&r.j&&r.j.ok&&!d)syncSoon();
   }catch{}
 }
-function syncSoon(){if(!AU||NOGATE)return;clearTimeout(syncT);syncT=setTimeout(syncNow,4000);}
+function syncSoon(){if(!AU||NOGATE||AU.role==="admin")return;clearTimeout(syncT);syncT=setTimeout(syncNow,4000);}
 async function syncNow(){
-  if(!AU||!AU.kunci)return;clearTimeout(syncT);
+  if(!AU||!AU.kunci||AU.role==="admin")return;clearTimeout(syncT);
   try{await rpc("simpan_progres",{p_nisn:AU.nisn,p_kunci:AU.kunci,p_data:S});}catch{}
 }
 function initAuth(){
@@ -996,6 +1003,24 @@ function initAuth(){
       await pullProgress();startApp();
     }catch{showAuth("Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.");}
     finally{b.disabled=false;b.textContent="Daftar";}
+  };
+}
+function initAdmin(){
+  $("auSwitch").onclick=e=>{e.preventDefault();const toA=$("fAdmin").hidden;$("fAdmin").hidden=!toA;$("fDaftar").hidden=toA;$("auSwitch").textContent=toA?"Saya siswa (pakai NISN)":"Saya admin/guru (tanpa NISN)";$("auMsg").hidden=true;};
+  $("fAdmin").onsubmit=async e=>{
+    e.preventDefault();const b=$("aGo");b.disabled=true;b.textContent="Memproses…";
+    try{
+      let pend=null;try{pend=JSON.parse(localStorage.getItem(PENK)||"null");}catch{}
+      const kunci=pend&&pend.nisn==="admin"?pend.kunci:newKey();
+      try{localStorage.setItem(PENK,JSON.stringify({nisn:"admin",kunci}));}catch{}
+      const r=await rpc("daftar_admin",{p_kode:$("aKode").value,p_nama:$("aNama").value.trim(),p_email:$("aEmail").value.trim(),p_kunci:kunci});
+      if(!r.ok||!r.j){showAuth("Tidak dapat memeriksa kode. Periksa internet lalu coba lagi.");return;}
+      if(!r.j.ok){try{localStorage.removeItem(PENK);}catch{}showAuth(ALASAN[r.j.alasan]||"Kode ditolak.");return;}
+      AU={role:"admin",kunci,nama:r.j.nama,ok:Date.now()};saveAU();
+      try{localStorage.removeItem(PENK);}catch{}
+      startApp();
+    }catch{showAuth("Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.");}
+    finally{b.disabled=false;b.textContent="Masuk sebagai admin";}
   };
 }
 function startApp(){
@@ -1041,7 +1066,7 @@ function init(){
   };
   applySettings();loadPage(S.page);
 }
-initAuth();
+initAuth();initAdmin();
 (async()=>{if(await gate()){await pullProgress();startApp();}})();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
