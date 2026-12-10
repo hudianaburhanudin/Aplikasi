@@ -81,3 +81,6 @@ Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/
 
 ### Data teks Qur'an
 `tahfidz.html` memuat teks Uthmani (6.236 ayat), nama surah Arab, dan pembagian baris mushaf Madinah langsung di dalam file, jadi tidak perlu internet untuk menampilkan ayat (hanya pengenalan suara yang perlu). Sumber: paket npm [`quran-json`](https://github.com/risan/quran-json) v3.1.2 oleh Risan Bagja, lisensi **CC BY-SA 4.0**; teks asli dari [The Noble Qur'an Encyclopedia](https://quranenc.com). Blok data di dalam file tetap berlisensi CC BY-SA 4.0 (wajib mencantumkan atribusi ini bila disebarkan). Pembagian 604 halaman mengikuti mushaf Madinah standar.
+
+## Akun siswa (Supabase)
+Aplikasi hanya bisa dipakai siswa yang NISN-nya ada di daftar sekolah. Lihat `supabase/PANDUAN.md` (setup server, impor Excel, pembaruan tiap tahun ajaran). Jangan pernah mengunggah data siswa ke repo ini.
