@@ -79,3 +79,6 @@ Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/
 2. Buka `https://…/tahfidz.html` di **Safari** (iOS/iPadOS 16.4+).
 3. **Bagikan** → **Tambahkan ke Layar Utama** → **Tambah**. Buka dari ikon: tampil layar penuh.
 4. Pertama kali tekan 🎙️, izinkan **Mikrofon** dan **Pengenalan Ucapan** (Pengaturan iOS → Siri & Pencarian harus aktif). Teks halaman yang pernah dibuka tersimpan, jadi bisa dibuka lagi tanpa internet; pengenalan suara tetap butuh internet.
+
+### Data teks Qur'an
+`tahfidz.html` memuat teks Uthmani (6.236 ayat) langsung di dalam file, jadi tidak perlu internet untuk menampilkan ayat (hanya pengenalan suara yang perlu). Sumber: paket npm [`quran-json`](https://github.com/risan/quran-json) v3.1.2 oleh Risan Bagja, lisensi **CC BY-SA 4.0**; teks asli dari [The Noble Qur'an Encyclopedia](https://quranenc.com). Blok data di dalam file tetap berlisensi CC BY-SA 4.0 (wajib mencantumkan atribusi ini bila disebarkan). Pembagian 604 halaman mengikuti mushaf Madinah standar.
