@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="hijau">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f0f10">
+<meta name="theme-color" content="#d9f5df">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tahfidz">
@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
 <style>
 :root{--bg:#0f0f10;--page:#0f0f10;--card:#1c1c1e;--card2:#26262a;--line:#34343a;--ink:#f4f4f5;--mute:#9d9da3;--brand:#4fd68e;--onb:#07281a;--gold:#e0b84a;--bad:#ff7b6b;--mask:#3a3a40;--hl:#4fd68e}
+:root[data-theme=hijau]{--bg:#d9f5df;--page:#f1fdf4;--card:#ffffff;--card2:#c5eccf;--line:#abdfb9;--ink:#0f3320;--mute:#46745a;--brand:#12b24f;--onb:#ffffff;--gold:#8f6a00;--bad:#d13a2a;--mask:#b6e4c3;--hl:#12b24f}
 :root[data-theme=amoled]{--bg:#000;--page:#000;--card:#0b0b0c;--card2:#161617;--line:#222;--mask:#1c1c1d}
 :root[data-theme=sepia]{--bg:#efe3c8;--page:#f7ecd3;--card:#fbf3de;--card2:#e6d6b2;--line:#d3c19a;--ink:#3b2d1a;--mute:#7a6a50;--brand:#8a5a1c;--onb:#fff;--gold:#8a5a1c;--bad:#b03a2e;--mask:#d9c8a0}
 :root[data-theme=light]{--bg:#f4f1ea;--page:#fffdf8;--card:#ffffff;--card2:#ece8dc;--line:#d8d3c4;--ink:#1d2b27;--mute:#6f7c77;--brand:#1f8f5f;--onb:#fff;--gold:#a97b00;--bad:#c0392b;--mask:#d9d4c5}
@@ -167,7 +168,10 @@ select.sm{width:auto;border:0;background:none;color:var(--ink)}
 .grpc{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
 .srow{display:flex;align-items:center;gap:14px;padding:0 16px;min-height:60px;width:100%;text-align:left}
 .srow+.srow{border-top:1px solid var(--line)}
-.srow .ic{width:30px;text-align:center;font-size:1.3rem;flex:none}
+.srow .ic{width:30px;text-align:center;font-size:1.3rem;flex:none;display:grid;place-items:center;color:var(--brand)}
+#drawer button span{display:grid;place-items:center;color:var(--brand);font-size:1.35rem}
+.badge .e{width:56px;height:56px;border-radius:50%;margin:0 auto 6px;display:grid!important;place-items:center;background:rgba(18,178,79,.14);color:var(--brand);font-size:1.8rem!important}
+.row .num svg{font-size:1.1rem}
 .srow .t{flex:1}
 .srow .v{color:var(--mute)}
 .srow.red .t{color:#ff7ba0}
@@ -290,14 +294,15 @@ function ok(t,k,interimLast){
 const tokenize=s=>s.split(/\s+/).map(key).filter(Boolean);
 
 /* ---------- penyimpanan ---------- */
-const DEF={rem:{on:false,time:"20:00",last:""},page:1,mode:"hafalan",set:{strict:"sedang",size:1,auto:true,type:false,theme:"dark",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
+const DEF={rem:{on:false,time:"20:00",last:""},page:1,mode:"hafalan",set:{strict:"sedang",size:1,auto:true,type:false,theme:"hijau",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
   mist:[],srs:{},read:{},daily:{},sess:[],targets:{},arch:[],bm:[],flags:{}};
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem("thf3")||"{}");const d=structuredClone(DEF);return Object.assign(d,j,{set:Object.assign(d.set,j.set)});}catch{return structuredClone(DEF);}})();
+if(!S.mig1){S.mig1=1;S.set.theme="hijau";if(S.set.hl==="hijau")S.set.hl="hijau";}
 const save=()=>{try{localStorage.setItem("thf3",JSON.stringify(S));}catch{}};
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=()=>dkey(new Date());
 const D=()=>S.daily[today()]||(S.daily[today()]={app:0,rec:0,words:0,ayat:0,hafal:0,mur:0,mist:0,search:0});
-const HL={hijau:"#4fd68e",emas:"#e0b84a",biru:"#5aa9ff",merah:"#ff7b6b"};
+const HL={hijau:"#14a04c",emas:"#e0b84a",biru:"#5aa9ff",merah:"#ff7b6b"};
 
 /* ---------- suara & getar ---------- */
 let AC=null;
@@ -480,11 +485,11 @@ function pageDone(){
   save();
   if(mode==="uji"){
     if(!testDone){testDone=true;const a=P.ayat[target],m=S.mist.filter(x=>x.s===a.s&&x.n===a.n&&Date.now()-x.t<6e4).length;
-      toast(`✓ ${ref(a.s,a.n)} selesai`+(m?` · ${m} kesalahan`:" · tanpa kesalahan"),3000);
+      toast(`${ref(a.s,a.n)} selesai`+(m?` · ${m} kesalahan`:" · tanpa kesalahan"),3000);
       setTimeout(()=>{if(drill.length){const nx=drill.shift();gotoAyah(nx[0],nx[1],true);return;}if(mode==="uji"&&P){wst.fill(0);pickTarget();syncOff();paintAll();}},1800);}
     return;
   }
-  if(S.set.auto&&P.p<604)setTimeout(()=>loadPage(P.p+1,null,true),150);else toast("Halaman selesai ✓");
+  if(S.set.auto&&P.p<604)setTimeout(()=>loadPage(P.p+1,null,true),150);else toast("Halaman selesai");
 }
 /* Menyelaraskan token suara dengan kata-kata mulai dari titik awal sesi (k = posisi global kata yang ditunggu).
    Dihitung ulang dari awal tiap hasil, jadi revisi kata sebelumnya oleh pengenal suara tidak menggeser hitungan. */
@@ -601,8 +606,8 @@ function streak(){let st=0;const d=new Date();if(!(S.daily[today()]&&S.daily[tod
   while(S.daily[dkey(d)]&&S.daily[dkey(d)].words>0){st++;d.setDate(d.getDate()-1);}return st;}
 function badges(){
   const ay=sumDays(0).ayat,st=streak();
-  return [{e:"🧠",t:"Mulai Menghafal",on:Object.keys(S.srs).length>0},{e:"🔥",t:"Paling Komitmen "+(st||1),on:st>0},
-    {e:"📖",t:"10 Ayat Dilafalkan",on:ay>=10},{e:"🎯",t:"Penguji",on:!!S.flags.uji},{e:"🌙",t:"100 Ayat",on:ay>=100}];
+  return [{e:"layers",t:"Mulai Menghafal",on:Object.keys(S.srs).length>0},{e:"flame",t:"Paling Komitmen "+(st||1),on:st>0},
+    {e:"book",t:"10 Ayat Dilafalkan",on:ay>=10},{e:"target",t:"Penguji",on:!!S.flags.uji},{e:"moon",t:"100 Ayat",on:ay>=100}];
 }
 const IC={book:'<svg viewBox="0 0 24 24"><path d="M2 5c3-1 6-1 10 1 4-2 7-2 10-1v14c-3-1-6-1-10 1-4-2-7-2-10-1z"/><path d="M12 6v14"/></svg>',
   hide:'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7c1.8 0 3.4-.5 4.8-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
@@ -610,6 +615,10 @@ const IC={book:'<svg viewBox="0 0 24 24"><path d="M2 5c3-1 6-1 10 1 4-2 7-2 10-1
   mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   chev:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',share:'<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.600-3.600M8.200 13.200l7.600 3.600"/></svg>'};
 
+Object.entries({"dash": "<rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>", "layers": "<path d=\"M12 3 3.5 7.5 12 12l8.5-4.5z\"/><path d=\"m3.5 12 8.5 4.5 8.5-4.5\"/><path d=\"m3.5 16.5 8.5 4.5 8.5-4.5\"/>", "repeat": "<path d=\"M17 3l3 3-3 3\"/><path d=\"M4 11V9a3 3 0 0 1 3-3h13\"/><path d=\"M7 21l-3-3 3-3\"/><path d=\"M20 13v2a3 3 0 0 1-3 3H4\"/>", "chart": "<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/>", "sliders": "<path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 20c1-4 4-6 8-6s7 2 8 6\"/>", "timer": "<circle cx=\"12\" cy=\"13.5\" r=\"7.5\"/><path d=\"M12 9.5v4l2.5 1.5M9.5 3h5\"/>", "medal": "<circle cx=\"12\" cy=\"9\" r=\"5.5\"/><path d=\"M8.5 13.5 7 21l5-2.8L17 21l-1.5-7.5\"/>", "warn": "<path d=\"M12 4 2.5 20h19z\"/><path d=\"M12 10v4.5M12 17.5v.01\"/>", "pen": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z\"/><path d=\"m14.5 6.5 3 3\"/>", "flame": "<path d=\"M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2 2 2-.5-3 0-5 1-8z\"/>", "moon": "<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>", "scroll": "<path d=\"M7 4h11v13a3 3 0 0 1-3 3H6a3 3 0 0 0 3-3V6a2 2 0 0 0-2-2z\"/><path d=\"M12 9h4M12 13h4\"/>", "bulb": "<path d=\"M9 18h6M10 21h4\"/><path d=\"M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z\"/>", "eye": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "prev": "<path d=\"M6 5v14\"/><path d=\"M19 5.5v13L9 12z\"/>", "next": "<path d=\"M18 5v14\"/><path d=\"M5 5.5v13L15 12z\"/>", "reset": "<path d=\"M4 12a8 8 0 1 0 2.5-5.8\"/><path d=\"M4 4v5h5\"/>", "keyboard": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2.5\"/><path d=\"M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10\"/>", "theme": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5a8.5 8.5 0 0 1 0 17z\" fill=\"currentColor\"/>", "bell": "<path d=\"M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "stop": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\"/>", "flask": "<path d=\"M9.5 3h5M10 3v6l-5.500 9.500A1.500 1.500 0 0 0 5.800 21h12.400a1.500 1.500 0 0 0 1.300-2.500L14 9V3\"/><path d=\"M7.500 15h9\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9.5\" rx=\"2.5\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>", "trash": "<path d=\"M4 7h16M10 11v6M14 11v6\"/><path d=\"M6 7l1 12.500A1.500 1.500 0 0 0 8.500 21h7a1.500 1.500 0 0 0 1.500-1.500L18 7M9 7V4.500h6V7\"/>", "down": "<path d=\"M12 4v11M7 10.5l5 5 5-5M5 20h14\"/>", "up": "<path d=\"M12 16V5M7 9.500l5-5 5 5M5 20h14\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v5.500M12 7.500v.01\"/>", "check": "<path d=\"m5 12.500 4.500 4.500L19 7.500\"/>", "x": "<path d=\"M6 6l12 12M18 6 6 18\"/>", "skip": "<path d=\"M5 6l7 6-7 6zM13 6l7 6-7 6z\"/>", "play": "<path d=\"M7 4.500v15l12-7.500z\"/>"}).forEach(([k,v])=>IC[k]=`<svg viewBox="0 0 24 24" style="stroke-width:1.7">${v}</svg>`);
+IC.bm=`<svg viewBox="0 0 24 24" style="stroke-width:1.7"><path d="M7 4h10v16l-5-3.500L7 20z"/></svg>`;
+const gi=n=>IC[n]||"";
+const gl=(n,x)=>`<span style="display:inline-flex;align-items:center;gap:10px">${gi(n)}${x}</span>`;
 function renderDash(){
   const mem=Object.keys(S.srs).length/TOTAL_AYAT*100,rd=Object.keys(S.read).length/TOTAL_AYAT*100,t=sumDays(0),sess=S.sess[0];
   const a=P?ayAt(Math.min(c,P.W.length-1)):{s:1,n:1};
@@ -623,14 +632,14 @@ function renderDash(){
   if(sess){
     const lbl={baca:"Membaca",hafalan:"Menghafal",uji:"Menguji"}[sess.mode]||"Menghafal";
     const sameDay=dkey(new Date(sess.start))===today();
-    h+=`<div class="card"><div class="act-top"><div class="a1">${lbl}</div><div class="a2" id="dPlay">▶</div><div class="a3" id="dShare"><span>${IC.share}</span>BAGIKAN BACAAN</div></div>
+    h+=`<div class="card"><div class="act-top"><div class="a1">${lbl}</div><div class="a2" id="dPlay">${gi("play")}</div><div class="a3" id="dShare"><span>${IC.share}</span>BAGIKAN BACAAN</div></div>
     <div class="act-body"><div class="ic" style="width:48px;height:48px;border-radius:50%;background:rgba(79,214,142,.16);color:var(--brand);display:grid;place-items:center;font-size:1.5rem">${sess.mode==="baca"?IC.book:IC.hide}</div>
       <div><b style="font-weight:500;font-size:1.1rem">${ref(sess.from.s,sess.from.n)} - ${ref(sess.to.s,sess.to.n)}</b><div style="color:var(--mute)">${Math.max(1,Math.round(sess.secs/60))} menit | ${sess.ayat} ayat</div></div></div>
     <div class="act-foot" id="dLoad"><span>${sameDay?"HARI INI":new Date(sess.start).toLocaleDateString("id-ID")} ${hhmm(sess.start)} - ${hhmm(sess.end||sess.start)}</span><span>Muat Sesi ›</span></div></div>`;
-  }else h+=`<div class="empty" style="color:var(--mute)">Belum ada sesi. Tekan 🎙️ di mushaf untuk mulai.</div>`;
+  }else h+=`<div class="empty" style="color:var(--mute)">Belum ada sesi. Tekan tombol mikrofon di mushaf untuk mulai.</div>`;
   const bs=badges();
-  h+=`<div class="rowh"><h2 class="sec">Perolehan</h2><span class="link">${bs.filter(b=>b.on).length}/${bs.length}</span></div><div class="badges">${bs.map(b=>`<div class="badge${b.on?"":" off"}"><span class="e">${b.e}</span>${b.t}</div>`).join("")}</div>
-  <div class="mid"><a href="#" id="dHelp" style="color:var(--ink)">📋 Cara kerja &amp; batasan</a></div>`;
+  h+=`<div class="rowh"><h2 class="sec">Perolehan</h2><span class="link">${bs.filter(b=>b.on).length}/${bs.length}</span></div><div class="badges">${bs.map(b=>`<div class="badge${b.on?"":" off"}"><span class="e">${gi(b.e)}</span>${b.t}</div>`).join("")}</div>
+  <div class="mid"><a href="#" id="dHelp" style="color:var(--ink)">${gl("info","Cara kerja &amp; batasan")}</a></div>`;
   $("p-dash").innerHTML=h;
   $("dGo").onclick=()=>showScreen("read");$("dAll").onclick=()=>homeTab("aktif");
   const hp=$("dHelp");if(hp)hp.onclick=e=>{e.preventDefault();helpSheet();};
@@ -661,7 +670,7 @@ function renderTarget(){
    <div class="lbl" style="color:var(--mute)">Target mendatang</div><div class="empty">Tidak ada</div>
    <h2 class="sec" style="font-size:1.3rem">Diarsipkan</h2><p class="note">Target yang telah diselesaikan atau tidak lagi dikerjakan.</p>
    ${S.arch.length?`<div class="card">${S.arch.map(a=>`<div class="row"><div class="t">${a.type==="hafal"?"Menghafal":"Murojaah"} · ${a.n} ayat/hari<small>Diarsipkan ${a.end}</small></div></div>`).join("")}</div>`:""}`;
-  $("tNew").onclick=()=>openSheet("Target Baru",`<div class="grpc"><button class="srow" data-tg="hafal"><span class="ic">🧠</span><span class="t">Target Menghafal</span><span class="v">›</span></button><button class="srow" data-tg="murojaah"><span class="ic">🔁</span><span class="t">Target Murojaah</span><span class="v">›</span></button></div>`,bindTargets);
+  $("tNew").onclick=()=>openSheet("Target Baru",`<div class="grpc"><button class="srow" data-tg="hafal"><span class="ic">${gi("layers")}</span><span class="t">Target Menghafal</span><span class="v">›</span></button><button class="srow" data-tg="murojaah"><span class="ic">${gi("repeat")}</span><span class="t">Target Murojaah</span><span class="v">›</span></button></div>`,bindTargets);
   bindTargets($("p-target"));
 }
 function dueRow([k,e]){const[s,n]=k.split(":").map(Number),d=Math.ceil((e.due-Date.now())/864e5);
@@ -685,13 +694,13 @@ function renderAktif(){
   const days=[];for(let i=chartN-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([dkey(d),(S.daily[dkey(d)]||{}).app||0]);}
   const mx=Math.max(60,...days.map(x=>x[1])),ymax=Math.ceil(mx/60);
   const R={hari:1,pekan:7,bulan:30,tahun:365,all:0}[statR],t=sumDays(R);
-  const stat=(b,s,i)=>`<div><i>${i}</i><b>${b}</b><small>${s}</small></div>`;
+  const stat=(b,s,i)=>`<div><i>${gi(i)}</i><b>${b}</b><small>${s}</small></div>`;
   const mc=Object.entries(S.mist.reduce((o,m)=>{const k=m.s+":"+m.n;o[k]=(o[k]||0)+1;return o;},{})).sort((a,b)=>b[1]-a[1]).slice(0,6);
   $("p-aktif").innerHTML=`<div class="rowh"><h2 class="sec">Waktu Bersama</h2><select class="sm" id="cN"><option value="3">Tiga Hari Terakhir</option><option value="7">Tujuh Hari Terakhir</option><option value="14">14 Hari Terakhir</option></select></div>
    <div class="card"><div class="chart"><div class="y"><span>${ymax}m</span><span>${ymax>=2?Math.round(ymax/2)+"m":"30d"}</span><span>0m</span></div>${days.map(([k,v])=>`<div class="col"><i style="height:${v/(ymax*60)*100}%"></i><span>${k.slice(chartN>7?8:0)}</span></div>`).join("")}</div></div>
    <h2 class="sec">Statistik</h2><div class="card"><div class="chips">${[["hari","HARI"],["pekan","PEKAN"],["bulan","BULAN"],["tahun","TAHUN"],["all","SEUMUR HIDUP"]].map(([k,l])=>`<span class="chip${k===statR?" on":""}" data-r="${k}">${l}</span>`).join("")}</div>
-   <div class="stats">${stat(fmtMS(t.app),"Waktu Bersama","🕒")}${stat(pct(Object.keys(S.read).length/TOTAL_AYAT*100),"Penamatan","📖")}${stat(t.ayat,"Ayat Dilafalkan","🎙")}${stat(fmtMS(t.rec),"Durasi Melafalkan","⏱")}${stat(badges().filter(b=>b.on).length,"Badge Diperoleh","🏅")}${stat(t.mist,"Kesalahan","⚠️")}${stat(t.search,"Pencarian","🔍")}${stat(t.words,"Kata Dibaca","✍️")}</div></div>
-   <h2 class="sec">Kesalahan Tersering</h2><button class="btn full" id="riwBtn" style="margin-bottom:10px">📜 Riwayat, frekuensi & latihan ulang</button><div class="card">${mc.length?mc.map(([k,n])=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${ref(s,a)}<small>${n} kesalahan</small></div></div>`;}).join(""):'<div class="mid">Belum ada kesalahan 👍</div>'}</div>`;
+   <div class="stats">${stat(fmtMS(t.app),"Waktu Bersama","clock")}${stat(pct(Object.keys(S.read).length/TOTAL_AYAT*100),"Penamatan","book")}${stat(t.ayat,"Ayat Dilafalkan","mic")}${stat(fmtMS(t.rec),"Durasi Melafalkan","timer")}${stat(badges().filter(b=>b.on).length,"Badge Diperoleh","medal")}${stat(t.mist,"Kesalahan","warn")}${stat(t.search,"Pencarian","search")}${stat(t.words,"Kata Dibaca","pen")}</div></div>
+   <h2 class="sec">Kesalahan Tersering</h2><button class="btn full" id="riwBtn" style="margin-bottom:10px">${gl("scroll","Riwayat, frekuensi &amp; latihan ulang")}</button><div class="card">${mc.length?mc.map(([k,n])=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${ref(s,a)}<small>${n} kesalahan</small></div></div>`;}).join(""):'<div class="mid">Belum ada kesalahan</div>'}</div>`;
   $("riwBtn").onclick=()=>riwayatSheet();
   $("cN").value=chartN;$("cN").onchange=e=>{chartN=+e.target.value;renderAktif();};
   document.querySelectorAll("#p-aktif .chip").forEach(x=>x.onclick=()=>{statR=x.dataset.r;renderAktif();});
@@ -703,7 +712,7 @@ function renderSearch(q){
   else if((m=q.match(/^(?:hal(?:aman)?|pg|page|p)\.?\s*(\d{1,3})$/))){const p=+m[1];if(p>=1&&p<=604)out.push({t:`Halaman ${p}`,sub:`Juz ${juzOf(p)}`,num:p,go:()=>{D().search++;goPage(p);}});}
   else if((m=q.match(/^juz\s*(\d{1,2})$/))){const j=+m[1];if(j>=1&&j<=30)out.push({t:`Juz ${j}`,sub:`Mulai halaman ${JUZP[j-1]}`,num:j,go:()=>{D().search++;goPage(JUZP[j-1]);}});}
   const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,""),nq=norm(q);
-  if(!q&&S.bm.length)S.bm.slice().sort((a,b)=>a-b).forEach(p=>out.push({t:`Penanda · Halaman ${p}`,sub:`Juz ${juzOf(p)}`,num:"★",go:()=>goPage(p)}));
+  if(!q&&S.bm.length)S.bm.slice().sort((a,b)=>a-b).forEach(p=>out.push({t:`Penanda · Halaman ${p}`,sub:`Juz ${juzOf(p)}`,num:gi("bm"),go:()=>goPage(p)}));
   SURAH.forEach((nm,i)=>{if(!q||(nq&&(norm(nm).includes(nq)||norm(nm).replace(/^(al|an|ar|as|at|az|asy|ad)/,"").includes(nq)||String(i+1)===q)))
     out.push({t:`${i+1}. ${nm}`,sub:`${SAYAT[i]} ayat · hal. ${SPAGE[i]} · juz ${juzOf(SPAGE[i])}`,num:i+1,go:()=>{D().search++;goPage(SPAGE[i]);}});});
   if(!q)for(let j=1;j<=30;j++)out.push({t:`Juz ${j}`,sub:`Mulai halaman ${JUZP[j-1]}`,num:j,go:()=>goPage(JUZP[j-1])});
@@ -716,13 +725,13 @@ function mistSheet(){
   const list=S.mist.filter(m=>P&&m.p===P.p).slice().reverse();
   openSheet("Kesalahan",list.length?`<p class="note">Kesalahan di halaman ${P.p} (terbaru di atas).</p><div class="card">${list.slice(0,60).map(m=>{
     const a=P.ayat.find(x=>x.s===m.s&&x.n===m.n),w=a&&P.W[a.start+m.w-1];
-    return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${m.type==="terlewat"?"⏭":"✗"}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${w?w.t:""}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""}</small></div></div>`;}).join("")}</div>`:'<div class="mid">Belum ada kesalahan di halaman ini 👍</div>',
+    return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${w?w.t:""}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""}</small></div></div>`;}).join("")}</div>`:'<div class="mid">Belum ada kesalahan di halaman ini</div>',
     b=>b.querySelectorAll(".row").forEach(r=>r.onclick=()=>gotoAyah(+r.dataset.s,+r.dataset.n)));
 }
 function actSheet(){
   const mb=(m,l,d)=>`<button class="srow" data-m="${m}"><span class="ic">${mode===m?"●":"○"}</span><span class="t">${l}<small style="display:block;color:var(--mute)">${d}</small></span></button>`;
   openSheet("Mode & Aksi",`<div class="sec-t">Mode</div><div class="grpc">${mb("baca","Baca","Teks terlihat, kata yang dibaca ditandai")}${mb("hafalan","Hafalan","Ayat tertutup, kata muncul saat dibaca benar")}${mb("uji","Uji Acak","Satu ayat acak ditutup penuh")}</div>
-   <div class="sec-t">Aksi</div><div class="grpc"><button class="srow" id="aHint"><span class="ic">💡</span><span class="t">Bantuan: buka kata berikutnya</span></button><button class="srow" id="aPeek"><span class="ic">👁️</span><span class="t">Intip ayat (sementara)</span></button><button class="srow" id="aRiw"><span class="ic">📜</span><span class="t">Riwayat & frekuensi kesalahan</span></button><button class="srow" id="aPrev"><span class="ic">⏮</span><span class="t">Ayat sebelumnya</span></button><button class="srow" id="aNext"><span class="ic">⏭</span><span class="t">Ayat berikutnya</span></button><button class="srow" id="aReset"><span class="ic">↺</span><span class="t">Ulangi halaman dari awal</span></button><button class="srow" id="aType"><span class="ic">⌨️</span><span class="t">Kotak ketik (uji tanpa mikrofon)</span><span class="v">${S.set.type?"Aktif":"Mati"}</span></button></div>`,b=>{
+   <div class="sec-t">Aksi</div><div class="grpc"><button class="srow" id="aHint"><span class="ic">${gi("bulb")}</span><span class="t">Bantuan: buka kata berikutnya</span></button><button class="srow" id="aPeek"><span class="ic">${gi("eye")}</span><span class="t">Intip ayat (sementara)</span></button><button class="srow" id="aRiw"><span class="ic">${gi("scroll")}</span><span class="t">Riwayat & frekuensi kesalahan</span></button><button class="srow" id="aPrev"><span class="ic">${gi("prev")}</span><span class="t">Ayat sebelumnya</span></button><button class="srow" id="aNext"><span class="ic">${gi("next")}</span><span class="t">Ayat berikutnya</span></button><button class="srow" id="aReset"><span class="ic">${gi("reset")}</span><span class="t">Ulangi halaman dari awal</span></button><button class="srow" id="aType"><span class="ic">${gi("keyboard")}</span><span class="t">Kotak ketik (uji tanpa mikrofon)</span><span class="v">${S.set.type?"Aktif":"Mati"}</span></button></div>`,b=>{
     b.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{setMode(x.dataset.m);closeSheet();});
     $("aHint").onclick=()=>{closeSheet();hint();};$("aPeek").onclick=()=>{closeSheet();peekAyah();};$("aRiw").onclick=()=>{closeSheet();riwayatSheet();};
     $("aPrev").onclick=()=>{closeSheet();moveAyah(-1);};$("aNext").onclick=()=>{closeSheet();moveAyah(1);};
@@ -759,10 +768,10 @@ function riwayatSheet(tab){
   const freq=Object.entries(byWord).sort((a,b)=>b[1].n-a[1].n).slice(0,40);
   const bad=Object.entries(byAyah).sort((a,b)=>b[1]-a[1]).map(([k])=>k.split(":").map(Number));
   let h=`<div class="chips" style="margin-bottom:10px">${[["riwayat","RIWAYAT"],["frekuensi","FREKUENSI"]].map(([k,l])=>`<span class="chip${k===tab?" on":""}" data-tab="${k}">${l}</span>`).join("")}</div>`;
-  if(!all.length)h+='<div class="mid">Belum ada kesalahan 👍</div>';
+  if(!all.length)h+='<div class="mid">Belum ada kesalahan</div>';
   else{
-    h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">▶ Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button>`;
-    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map(m=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${m.type==="terlewat"?"⏭":"✗"}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div></div>`).join("")}</div>`;
+    h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button>`;
+    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map(m=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div></div>`).join("")}</div>`;
     else h+=`<div class="card">${freq.map(([k,v])=>{const m=v.m;return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num">${v.n}×</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w}</small></div></div>`;}).join("")}</div>`;
   }
   openSheet("Riwayat Kesalahan",h,b=>{
@@ -818,15 +827,15 @@ function applySettings(){
   fit();if(P)paintAll();
 }
 const SETROWS=[
- ["Pengalaman",[["🎙️","Melafalkan","recite"]]],
- ["Tampilan Al Qur'an",[["📖","Tampilan Mushaf","mushaf"],["🙈","Penyembunyian Ayat","hide"],["🖍️","Penyorotan","hl"]]],
- ["Tampilan",[["🌗","Tema","theme"]]],
- ["Suara & Getaran",[["❗","Peringatan Kesalahan","err"],["⏹️","Mulai & Selesainya Sesi","cue"],["🧪","Mode Pengujian","test"]]],
- ["Fitur Tambahan",[["⏰","Pengingat Harian","remind"],["💾","Cadangkan & Pulihkan","backup"]]],
- ["Privasi",[["🔒","Penggunaan Data","data"],["⛔","Hapus Seluruh Data","wipe",1]]]];
-const TNAME={auto:"Otomatis",dark:"Gelap",amoled:"Hitam (AMOLED)",sepia:"Sepia",light:"Terang"};
+ ["Pengalaman",[["mic","Melafalkan","recite"]]],
+ ["Tampilan Al Qur'an",[["book","Tampilan Mushaf","mushaf"],["hide","Penyembunyian Ayat","hide"],["pen","Penyorotan","hl"]]],
+ ["Tampilan",[["theme","Tema","theme"]]],
+ ["Suara & Getaran",[["bell","Peringatan Kesalahan","err"],["stop","Mulai & Selesainya Sesi","cue"],["flask","Mode Pengujian","test"]]],
+ ["Fitur Tambahan",[["clock","Pengingat Harian","remind"],["down","Cadangkan & Pulihkan","backup"]]],
+ ["Privasi",[["lock","Penggunaan Data","data"],["trash","Hapus Seluruh Data","wipe",1]]]];
+const TNAME={hijau:"Hijau Terang",auto:"Otomatis",dark:"Gelap",amoled:"Hitam (AMOLED)",sepia:"Sepia",light:"Terang"};
 function renderSettings(){
-  $("setBody").innerHTML=SETROWS.map(([sec,rows])=>`<div class="sec-t">${sec}</div><div class="grpc">${rows.map(([ic,t,k,red])=>`<button class="srow${red?" red":""}" data-s="${k}"><span class="ic">${ic}</span><span class="t">${t}</span>${k==="theme"?`<span class="v">${TNAME[S.set.theme]}</span>`:""}<span class="v">›</span></button>`).join("")}</div>`).join("");
+  $("setBody").innerHTML=SETROWS.map(([sec,rows])=>`<div class="sec-t">${sec}</div><div class="grpc">${rows.map(([ic,t,k,red])=>`<button class="srow${red?" red":""}" data-s="${k}"><span class="ic">${gi(ic)}</span><span class="t">${t}</span>${k==="theme"?`<span class="v">${TNAME[S.set.theme]}</span>`:""}<span class="v">›</span></button>`).join("")}</div>`).join("");
   $("setBody").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setSheet(b.dataset.s));
 }
 const sel=(k,opts)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${v}"${S.set[k]===v?" selected":""}>${l}</option>`).join("")}</select>`;
@@ -834,16 +843,16 @@ const chk=k=>`<input type="checkbox" data-k="${k}"${S.set[k]?" checked":""}>`;
 function setSheet(k){
   const L=(t,ctl)=>`<div class="srow"><label>${t}${ctl}</label></div>`;
   const M={
-   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type"))+`<div class="srow"><button class="t" id="mtOpen" style="text-align:left;padding:18px 0;font-size:1rem">🎤 Uji Mikrofon</button></div>`,"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
+   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type"))+`<div class="srow"><button class="t" id="mtOpen" style="text-align:left;padding:18px 0;font-size:1rem">${gl("mic","Uji Mikrofon")}</button></div>`,"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
    mushaf:["Tampilan Mushaf",L("Ukuran huruf",`<input type="range" data-k="size" min=".7" max="1" step=".05" value="${S.set.size}">`),"Huruf otomatis menyesuaikan lebar layar; geser untuk memperkecil."],
    hide:["Penyembunyian Ayat",L("Gaya penyembunyian",sel("hide",[["garis","Garis (seperti mushaf)"],["kotak","Kotak"]]))+L("Tampilkan kata pertama tiap ayat",chk("firstCue")),"Berlaku di mode Hafalan dan Uji Acak."],
    hl:["Penyorotan",L("Warna kata yang dibaca",sel("hl",[["hijau","Hijau"],["emas","Emas"],["biru","Biru"],["merah","Merah"]])),""],
-   theme:["Tema",L("Tema",sel("theme",[["auto","Otomatis"],["dark","Gelap"],["amoled","Hitam (AMOLED)"],["sepia","Sepia"],["light","Terang"]])),""],
+   theme:["Tema",L("Tema",sel("theme",[["hijau","Hijau Terang"],["auto","Otomatis"],["dark","Gelap"],["amoled","Hitam (AMOLED)"],["sepia","Sepia"],["light","Terang"]])),""],
    err:["Peringatan Kesalahan",L("Bunyi saat salah",chk("beep"))+L("Getar saat salah",chk("vib")),(window.__isNativeApp?"Getaran haptik aktif di aplikasi.":"Getar bekerja di aplikasi Android/iOS, bukan di peramban iPhone.")],
    cue:["Mulai & Selesainya Sesi",L("Bunyi mulai & selesai",chk("cue")),""],
    test:["Mode Pengujian",L("Utamakan ayat jatuh tempo",chk("dueFirst")),"Uji Acak lebih dulu memilih ayat yang jadwal tinjauannya sudah tiba."],
    remind:["Pengingat Harian",L("Aktifkan pengingat",`<input type="checkbox" id="rmOn"${S.rem.on?" checked":""}>`)+L("Waktu",`<input type="time" id="rmT" value="${S.rem.time}">`),"Pengingat muncul saat aplikasi terbuka (notifikasi bila diizinkan) pada jam tersebut atau sesudahnya, jika hari ini belum ada hafalan. Aplikasi web tidak bisa membunyikan pengingat saat tertutup."],
-   backup:["Cadangkan & Pulihkan",`<div class="srow"><button class="t" id="bkEx" style="text-align:left;padding:18px 0;font-size:1rem">⬇️ Ekspor ke berkas</button></div><div class="srow"><button class="t" id="bkIm" style="text-align:left;padding:18px 0;font-size:1rem">⬆️ Impor dari berkas</button></div>`,"Berisi kemajuan, jadwal tinjauan, aktivitas, dan pengaturan. Berkas hanya disimpan di perangkat Anda."],
+   backup:["Cadangkan & Pulihkan",`<div class="srow"><button class="t" id="bkEx" style="text-align:left;padding:18px 0;font-size:1rem">${gl("down","Ekspor ke berkas")}</button></div><div class="srow"><button class="t" id="bkIm" style="text-align:left;padding:18px 0;font-size:1rem">${gl("up","Impor dari berkas")}</button></div>`,"Berisi kemajuan, jadwal tinjauan, aktivitas, dan pengaturan. Berkas hanya disimpan di perangkat Anda."],
    data:["Penggunaan Data","","Teks Qur'an tertanam di aplikasi. Kemajuan, kesalahan, dan jadwal tinjauan hanya disimpan di perangkat ini (localStorage). Hanya pengenalan suara yang dikirim ke layanan pengenal suara peramban/OS Anda; aplikasi ini tidak mengirim data apa pun ke server."]};
   if(k==="wipe"){if(confirm("Hapus kemajuan, jadwal tinjauan, aktivitas, dan catatan kesalahan?")){const set=S.set;S=structuredClone(DEF);S.set=set;save();renderSettings();toast("Data dihapus");}return;}
   const [t,body,note]=M[k];
@@ -872,7 +881,7 @@ function remindCheck(){
   if(S.rem.last===td||now.getHours()*60+now.getMinutes()<h*60+m)return;
   if(D().words>0){S.rem.last=td;save();return;}
   S.rem.last=td;save();
-  const msg="Waktunya murajaah hafalan hari ini 📖";
+  const msg="Waktunya murajaah hafalan hari ini";
   toast(msg,5000);
   try{if(window.Notification&&Notification.permission==="granted")new Notification("Tahfidz",{body:msg,icon:"tahfidz-192.png"});}catch{}
 }
@@ -881,8 +890,8 @@ setInterval(remindCheck,60000);document.addEventListener("visibilitychange",()=>
 /* ---------- init ---------- */
 function init(){
   // drawer
-  const items=[["📊","Dashboard",()=>showHome("dash")],["🎯","Target",()=>showHome("target")],["🧠","Menghafal",()=>showHome("hafal")],["📈","Aktivitas",()=>showHome("aktif")],["🔍","Cari",()=>showHome("cari")],["⚙️","Pengaturan",()=>{closeDrawer();renderSettings();showScreen("set");}],["👤","Akun",()=>{closeDrawer();accSheet();}]];
-  items.forEach(([i,t,f])=>{const b=document.createElement("button");b.innerHTML=`<span>${i}</span>${t}`;b.onclick=f;$("drawer").appendChild(b);});
+  const items=[["dash","Dashboard",()=>showHome("dash")],["target","Target",()=>showHome("target")],["layers","Menghafal",()=>showHome("hafal")],["chart","Aktivitas",()=>showHome("aktif")],["search","Cari",()=>showHome("cari")],["sliders","Pengaturan",()=>{closeDrawer();renderSettings();showScreen("set");}],["user","Akun",()=>{closeDrawer();accSheet();}]];
+  items.forEach(([i,t,f])=>{const b=document.createElement("button");b.innerHTML=`<span>${gi(i)}</span>${t}`;b.onclick=f;$("drawer").appendChild(b);});
   $("bMenu").onclick=()=>{$("drawer").classList.add("on");$("scrim").classList.add("on");};$("scrim").onclick=closeDrawer;
   $("bSearch").onclick=()=>showHome("cari");$("chip").onclick=e=>{if(e.target.closest("#cBm"))return;showHome("cari");};
   $("cBm").onclick=e=>{e.stopPropagation();if(!P)return;const i=S.bm.indexOf(P.p);if(i>=0)S.bm.splice(i,1);else S.bm.push(P.p);save();updateChip();toast(i>=0?"Penanda dihapus":"Halaman ditandai");};
