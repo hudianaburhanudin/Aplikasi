@@ -1,4 +1,4 @@
-const V = "bb-v7", FILES = ["./", "index.html", "tahfidz.html", "tahfidz.webmanifest", "tahfidz-icon.svg", "tahfidz-180.png", "tahfidz-192.png", "tahfidz-512.png", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const V = "bb-v8", FILES = ["./", "index.html", "tahfidz.html", "tahfidz.webmanifest", "tahfidz-icon.svg", "tahfidz-180.png", "tahfidz-192.png", "tahfidz-512.png", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

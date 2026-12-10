@@ -62,16 +62,15 @@ Tombol **Unduh audio** membuat satu file MP3 untuk bab yang dibuka atau seluruh 
 - PDF/EPUB memuat pustaka pdf.js/JSZip dari CDN, jadi butuh internet saat pertama kali membuka file jenis itu.
 
 ## Tahfidz Al-Qur'an 30 Juz (`tahfidz.html`)
-Aplikasi hafalan bergaya mushaf per halaman (604 halaman, 30 juz) dengan navigasi bawah: **Mushaf, Cari, Tugas, Profil**. Buka di Chrome/Edge/Safari (perlu internet untuk teks ayat dan pengenalan suara).
+Aplikasi hafalan dengan tampilan mushaf Madinah 15 baris (604 halaman, 30 juz) bergaya Tarteel, tema gelap. Satu file, teks Qur'an tertanam (tanpa internet; hanya pengenalan suara yang butuh internet).
 
-- **Baca**: teks terlihat, kata yang dibaca ditandai, kata terlewat merah.
-- **Hafalan**: ayat tertutup; kata muncul satu per satu hanya jika dibaca benar dan berurutan.
-- **Uji Acak**: satu ayat acak di halaman ditutup penuh (spot testing).
-- **Cari**: nama surah, `2:255`, `hal 62`, `juz 30`.
-- **Tugas**: target harian dan tinjauan berjadwal (1, 3, 7, 14, 30, 60 hari).
-- **Profil**: streak, ringkasan, kesalahan tercatat (salah/terlewat), pengaturan, kotak ketik untuk uji tanpa mikrofon.
+**Pembaca**: bilah atas (menu, penanda halaman, cari, pengaturan), mushaf bergaris dengan penanda ayat, bilah bawah (Kesalahan, mode & aksi, sembunyikan/tampilkan, halaman sebelumnya/berikutnya, mikrofon). Mode **Baca**, **Hafalan** (ayat tertutup, kata muncul saat dibaca benar dan berurutan), **Uji Acak**. Ketuk kata untuk mulai dari situ; geser untuk pindah halaman.
 
-Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru. Data hafalan hanya tersimpan di perangkat.
+**Menu → Home**: tab **Dashboard** (progres penamatan/hafalan, waktu bersama, ayat dilafalkan, aktivitas terakhir + muat sesi, perolehan), **Target** (target harian menghafal/murojaah, arsip), **Menghafal** (progres per juz, tinjauan berjadwal 1/3/7/14/30/60 hari), **Aktivitas** (grafik waktu, statistik hari/pekan/bulan/tahun/seumur hidup, kesalahan tersering), **Cari** (nama surah, `2:255`, `hal 62`, `juz 30`, penanda).
+
+**Pengaturan**: Melafalkan (ketelitian, lanjut otomatis, kotak ketik), Tampilan Mushaf, Penyembunyian Ayat (garis/kotak, kata pertama), Penyorotan, Tema, Peringatan Kesalahan (bunyi/getar), Bunyi sesi, Mode Pengujian, Penggunaan Data, Hapus Data.
+
+Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru. Data hafalan hanya tersimpan di perangkat. Nomor hizb belum ditampilkan.
 
 ### Pasang Tahfidz di iPhone / iPad
 `tahfidz.html` adalah PWA terpisah dengan ikon dan nama sendiri (**Tahfidz**).
@@ -81,4 +80,4 @@ Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/
 4. Pertama kali tekan 🎙️, izinkan **Mikrofon** dan **Pengenalan Ucapan** (Pengaturan iOS → Siri & Pencarian harus aktif). Teks halaman yang pernah dibuka tersimpan, jadi bisa dibuka lagi tanpa internet; pengenalan suara tetap butuh internet.
 
 ### Data teks Qur'an
-`tahfidz.html` memuat teks Uthmani (6.236 ayat) langsung di dalam file, jadi tidak perlu internet untuk menampilkan ayat (hanya pengenalan suara yang perlu). Sumber: paket npm [`quran-json`](https://github.com/risan/quran-json) v3.1.2 oleh Risan Bagja, lisensi **CC BY-SA 4.0**; teks asli dari [The Noble Qur'an Encyclopedia](https://quranenc.com). Blok data di dalam file tetap berlisensi CC BY-SA 4.0 (wajib mencantumkan atribusi ini bila disebarkan). Pembagian 604 halaman mengikuti mushaf Madinah standar.
+`tahfidz.html` memuat teks Uthmani (6.236 ayat), nama surah Arab, dan pembagian baris mushaf Madinah langsung di dalam file, jadi tidak perlu internet untuk menampilkan ayat (hanya pengenalan suara yang perlu). Sumber: paket npm [`quran-json`](https://github.com/risan/quran-json) v3.1.2 oleh Risan Bagja, lisensi **CC BY-SA 4.0**; teks asli dari [The Noble Qur'an Encyclopedia](https://quranenc.com). Blok data di dalam file tetap berlisensi CC BY-SA 4.0 (wajib mencantumkan atribusi ini bila disebarkan). Pembagian 604 halaman mengikuti mushaf Madinah standar.
