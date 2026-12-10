@@ -939,7 +939,7 @@ setInterval(remindCheck,60000);document.addEventListener("visibilitychange",()=>
 
 
 /* ---------- akun siswa (Supabase): hanya siswa terdaftar yang boleh memakai aplikasi ---------- */
-const SB={url:"",key:""},NOGATE=false,AUTHK="thf_auth",GRACE=7*864e5;
+const SB={url:"https://pxhthsvxioiwgulwkuxy.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4aHRoc3Z4aW9pd2d1bHdrdXh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjY0OTEsImV4cCI6MjExMjUwMjQ5MX0.YqfuE8WbAJyQmnu7Ru9UGTDV9pQDz9aYT9WCbiPya2E"},NOGATE=false,AUTHK="thf_auth",GRACE=7*864e5;
 const sbOn=()=>/^https:\/\//.test(SB.url)&&SB.key.length>20;
 const loadAU=()=>{try{return JSON.parse(localStorage.getItem(AUTHK)||"null");}catch{return null;}};
 const saveAU=()=>{try{AU?localStorage.setItem(AUTHK,JSON.stringify(AU)):localStorage.removeItem(AUTHK);}catch{}};
