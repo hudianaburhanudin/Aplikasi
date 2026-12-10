@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tes Baca Kitab">
+<title>Tes Baca Kitab Gundul — Fathul Qorib</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#fff; --ink:#1d1d1b; --muted:#6b6a64; --line:#e3e0d7;
+  --accent:#1f6f5c; --accent-ink:#fff; --ok:#14684f; --okbg:#e2f3ec; --bad:#b3261e; --badbg:#fdeceb;
+  --miss:#9a5b00; --missbg:#fff1d6; --cur:#ffe9a8; --seg:#f3efe3;
+  --ar:"Amiri","Noto Naskh Arabic","Scheherazade New","Geeza Pro","Traditional Arabic","Arial",serif;
+  --fs:34px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121413; --panel:#1b1e1d; --ink:#ecece6; --muted:#9b9a92; --line:#2b2f2d;
+    --accent:#3fb596; --accent-ink:#06231b; --ok:#6fe0bd; --okbg:#173328; --bad:#ff8a80; --badbg:#3a1a18;
+    --miss:#ffcf6b; --missbg:#3a2d10; --cur:#5b4a14; --seg:#232624;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121413; --panel:#1b1e1d; --ink:#ecece6; --muted:#9b9a92; --line:#2b2f2d;
+  --accent:#3fb596; --accent-ink:#06231b; --ok:#6fe0bd; --okbg:#173328; --bad:#ff8a80; --badbg:#3a1a18;
+  --miss:#ffcf6b; --missbg:#3a2d10; --cur:#5b4a14; --seg:#232624;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px;min-height:40px;max-width:100%}
+.top{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.brand{font-weight:700;margin-inline-end:auto}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.top select{flex:1 1 100px;min-width:0}
+.top .row button{flex:0 0 auto}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg2 button{border:0;border-radius:0;background:transparent}
+.seg2 button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:6px}
+.stats b{color:var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.heard{margin-top:6px;font-family:var(--ar);font-size:20px;color:var(--muted);min-height:1.4em;direction:rtl;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:1fr;gap:12px;padding:12px;max-width:1500px;margin:0 auto;padding-bottom:230px}
+@media (min-width:980px){
+  .grid{grid-template-columns:minmax(0,1.25fr) minmax(360px,.95fr);align-items:start}
+  #irab{position:sticky;top:150px;max-height:calc(100vh - 170px);overflow:auto}
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+#reader{direction:rtl;font-family:var(--ar);font-size:var(--fs);line-height:2.35;text-align:justify}
+#reader h2{font-size:1.15em;margin:.2em 0 .6em;text-align:center;color:var(--accent)}
+#reader p{margin:0 0 1.1em}
+.w{border-radius:8px;padding:0 2px;cursor:pointer;transition:background .15s}
+.w:hover{background:var(--seg)}
+.w.sg{background:var(--seg)}
+.w.cur{background:var(--cur);outline:2px solid var(--accent);outline-offset:1px}
+.w.ok{color:var(--ok)}
+.w.miss{color:var(--miss);background:var(--missbg)}
+.w.auto{color:var(--muted)}
+.w.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+#irab h3{margin:0 0 4px;font-size:17px}
+#irab .sub{color:var(--muted);font-size:13px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--panel);text-align:left;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:6px 4px}
+td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
+td.k{font-family:var(--ar);font-size:24px;line-height:1.5;direction:rtl;text-align:right;white-space:nowrap;width:1%}
+tr.hid td:not(.k){color:var(--muted)}
+tr.hid td.k{color:var(--muted);opacity:.6}
+tr.focus td{background:var(--seg)}
+.badge{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;margin-inline-end:4px;border:1px solid var(--line);color:var(--muted)}
+.badge.c{color:var(--ok);border-color:var(--ok)}
+.badge.ai{color:#6b4ad6;border-color:#6b4ad6}
+.irabbtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.irabbtns button{padding:6px 10px;min-height:34px;font-size:14px}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+.answerbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.answerbar .inner{max-width:900px;margin:0 auto}
+.target{font-family:var(--ar);font-size:34px;direction:rtl;text-align:center;line-height:1.6}
+.hint{text-align:center;color:var(--muted);font-size:14px;min-height:1.3em}
+.hint.bad{color:var(--bad)}
+.hint.good{color:var(--ok)}
+.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.marks button{font-family:var(--ar);font-size:30px;padding:0 6px;min-height:58px;line-height:1.5}
+.marks button small{display:block;font:11px system-ui;color:var(--muted)}
+.marks button.wrong{background:var(--badbg);border-color:var(--bad)}
+.hide{display:none!important}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:520px;width:calc(100% - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+dialog input[type=text],dialog input[type=password]{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:250px;background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:50;max-width:92%;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.empty{color:var(--muted);text-align:center;padding:18px}
+@media (max-width:700px){
+  .top{position:static}
+  .brand{font-size:15px}
+  .marks button{min-height:44px;font-size:24px}
+  .marks button small{font-size:10px}
+  .target{font-size:28px;line-height:1.4}
+  .answerbar{padding-top:6px}
+  #reader{line-height:2.1}
+  .toast{bottom:20px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div class="brand">قِرَاءَةُ الْكِتَابِ الْمُجَرَّدِ<small>Tes Baca Kitab Gundul — Fathul Qorib</small></div>
+    <button id="btnSet" title="Pengaturan" aria-label="Pengaturan">⚙︎ Pengaturan</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <select id="selKitab" aria-label="Kitab"></select>
+    <select id="selFasal" aria-label="Bab / fasal"></select>
+    <button id="btnPrev" title="Fasal sebelumnya" aria-label="Fasal sebelumnya">‹</button>
+    <button id="btnNext" title="Fasal berikutnya" aria-label="Fasal berikutnya">›</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div class="seg2" role="group" aria-label="Mode tes">
+      <button id="mLisan" class="on">🎤 Baca lisan</button>
+      <button id="mKetuk">✋ Uji harakat</button>
+    </div>
+    <select id="selScope" aria-label="Cakupan"><option value="all">Seluruh teks</option><option value="matan">Hanya matan ( … )</option></select>
+    <button id="btnMic" class="primary">Mulai membaca</button>
+    <button id="btnReset">Ulangi fasal</button>
+  </div>
+  <div class="stats"><span>Terbaca <b id="sRead">0</b>/<b id="sTotal">0</b></span><span>Dilewati <b id="sMiss">0</b></span><span>Salah harakat <b id="sErr">0</b></span><span>Akurasi <b id="sAcc">–</b></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="heard" id="heard" aria-live="polite"></div>
+</header>
+
+<main class="grid">
+  <article id="reader" class="card" dir="rtl"></article>
+  <aside id="irab" class="card">
+    <h3>Penjelasan Nahwu · Sharaf</h3>
+    <div class="sub" id="irabSub">Kalimat yang sedang dibaca. Baris terbuka setelah kata dibaca dengan benar.</div>
+    <div class="irabbtns">
+      <button id="btnClaude" title="Minta i'rab terperinci dari Claude (butuh kunci API)">✨ Analisis Claude</button>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="chkLearn"> Mode belajar (tampilkan semua)</label>
+    </div>
+    <div style="overflow:auto"><table><thead><tr><th>Kata</th><th>Jenis kata</th><th>I'rab</th><th>Kedudukan</th></tr></thead><tbody id="irabBody"></tbody></table></div>
+    <div class="note" id="irabNote"></div>
+  </aside>
+</main>
+
+<div class="answerbar hide" id="answer">
+  <div class="inner">
+    <div class="target" id="target">—</div>
+    <div class="hint" id="hint">Pilih harakat huruf TERAKHIR kata di atas (sesuai nahwu).</div>
+    <div class="marks" id="marks"></div>
+    <div class="row" style="margin-top:6px;justify-content:center">
+      <button id="btnPeek">Lihat jawaban</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlgSet">
+  <form method="dialog">
+    <h3 style="margin-top:0">Pengaturan</h3>
+    <label for="rngFont">Ukuran huruf kitab</label>
+    <input type="range" id="rngFont" min="22" max="64" step="2">
+    <label for="selTheme">Tema</label>
+    <select id="selTheme"><option value="auto">Ikuti perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select>
+    <label for="selLang">Bahasa pengenalan suara</label>
+    <select id="selLang"><option value="ar-SA">Arab (Saudi) — ar-SA</option><option value="ar-EG">Arab (Mesir) — ar-EG</option><option value="ar-AE">Arab (UEA) — ar-AE</option><option value="ar-JO">Arab (Yordania) — ar-JO</option></select>
+    <label for="txtKey">Kunci API Anthropic (opsional, untuk “Analisis Claude”)</label>
+    <input type="password" id="txtKey" placeholder="sk-ant-…" autocomplete="off">
+    <label for="txtModel">Model</label>
+    <input type="text" id="txtModel" placeholder="claude-sonnet-5-5">
+    <div class="note">Kunci hanya disimpan di peramban ini dan dikirim langsung ke api.anthropic.com. Biaya ditagih Anthropic. Hasil analisis disimpan agar tidak diminta ulang.</div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button value="close" class="primary">Selesai</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast hide"></div>
+
+<script src="nahwu.js"></script>
+<script src="kitab.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
