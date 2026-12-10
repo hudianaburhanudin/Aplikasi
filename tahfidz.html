@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f6f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tahfidz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="tahfidz.webmanifest">
+<link rel="apple-touch-icon" href="tahfidz-180.png">
 <title>Tahfidz Al-Qur'an · Mushaf 30 Juz</title>
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="tahfidz-icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
 <style>
 :root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d2b27;--mute:#74837e;--brand:#1f6f5c;--brand2:#e3f1ec;--line:#ddd8c9;--ok:#1f8f5f;--bad:#c0392b;--gold:#b8860b;--mask:#d6d1c2;--tab:#fff}
@@ -499,6 +505,7 @@ function init(){
   showView("mushaf");loadPage(S.page);
 }
 init();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>

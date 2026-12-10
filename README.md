@@ -72,3 +72,10 @@ Aplikasi hafalan bergaya mushaf per halaman (604 halaman, 30 juz) dengan navigas
 - **Profil**: streak, ringkasan, kesalahan tercatat (salah/terlewat), pengaturan, kotak ketik untuk uji tanpa mikrofon.
 
 Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru. Data hafalan hanya tersimpan di perangkat.
+
+### Pasang Tahfidz di iPhone / iPad
+`tahfidz.html` adalah PWA terpisah dengan ikon dan nama sendiri (**Tahfidz**).
+1. Terbitkan lewat GitHub Pages (merge ke `main`, workflow akan menerbitkan) atau seret folder ke <https://app.netlify.com/drop>; alamatnya harus **https**.
+2. Buka `https://…/tahfidz.html` di **Safari** (iOS/iPadOS 16.4+).
+3. **Bagikan** → **Tambahkan ke Layar Utama** → **Tambah**. Buka dari ikon: tampil layar penuh.
+4. Pertama kali tekan 🎙️, izinkan **Mikrofon** dan **Pengenalan Ucapan** (Pengaturan iOS → Siri & Pencarian harus aktif). Teks halaman yang pernah dibuka tersimpan, jadi bisa dibuka lagi tanpa internet; pengenalan suara tetap butuh internet.

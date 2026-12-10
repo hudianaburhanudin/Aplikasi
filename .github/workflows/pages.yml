@@ -18,7 +18,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && cp index.html sw.js manifest.webmanifest icon*.svg icon*.png _site/
+      - run: mkdir _site && cp index.html tahfidz.html sw.js manifest.webmanifest tahfidz.webmanifest icon*.svg icon*.png tahfidz-*.svg tahfidz-*.png _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
