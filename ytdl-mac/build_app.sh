@@ -9,7 +9,7 @@ NAME="YouTube Downloader"
 APP="dist/$NAME.app"
 mkdir -p dist; rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp server.py index.html "$APP/Contents/Resources/"
+cp server.py formats.py index.html "$APP/Contents/Resources/"
 
 # Opsional: sertakan yt-dlp/ffmpeg/ffprobe (BUNDLE_DIR) agar DMG berdiri sendiri tanpa Homebrew.
 if [ -n "${BUNDLE_DIR:-}" ]; then

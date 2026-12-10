@@ -27,46 +27,9 @@ os.environ["PATH"] = os.pathsep.join(
     [str(HERE / "bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", os.environ.get("PATH", "")]
 )
 
-# ---------------------------------------------------------------- format
-# native=True -> dihasilkan langsung oleh yt-dlp (tanpa re-encode).
-X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
-VIDEO = {
-    "mp4":   {"label": "MP4 (H.264)",        "ext": "mp4",  "native": True,  "note": "Paling kompatibel (QuickTime, iPhone)"},
-    "mkv":   {"label": "MKV",                "ext": "mkv",  "native": True,  "note": "Tanpa re-encode, semua codec"},
-    "webm":  {"label": "WebM (VP9/Opus)",    "ext": "webm", "native": True,  "note": "Tanpa re-encode"},
-    "mov":   {"label": "MOV",                "ext": "mov",  "enc": "libx264",    "args": X264 + ["-c:a", "aac", "-b:a", "192k"]},
-    "m4v":   {"label": "M4V",                "ext": "m4v",  "enc": "libx264",    "args": X264 + ["-c:a", "aac", "-b:a", "192k", "-f", "mp4"]},
-    "mpeg2": {"label": "MPEG-2 (.mpg)",      "ext": "mpg",  "enc": "mpeg2video", "note": "MPEG-2 video + MP2 audio",
-              "args": ["-c:v", "mpeg2video", "-q:v", "3", "-pix_fmt", "yuv420p", "-c:a", "mp2", "-b:a", "224k", "-ar", "48000", "-f", "mpeg"]},
-    "mpeg1": {"label": "MPEG-1 (.mpg)",      "ext": "mpg",  "enc": "mpeg1video", "note": "MPEG-1 video + MP2 audio",
-              "args": ["-c:v", "mpeg1video", "-q:v", "4", "-r", "30", "-pix_fmt", "yuv420p", "-c:a", "mp2", "-b:a", "192k", "-ar", "44100", "-f", "mpeg"]},
-    "mpeg4": {"label": "MPEG-4 Part 2 (AVI)", "ext": "avi", "enc": "mpeg4",      "note": "DivX/Xvid style",
-              "args": ["-c:v", "mpeg4", "-vtag", "xvid", "-q:v", "4", "-c:a", "libmp3lame", "-b:a", "192k"]},
-    "avi":   {"label": "AVI (H.264)",        "ext": "avi",  "enc": "libx264",    "args": X264 + ["-c:a", "libmp3lame", "-b:a", "192k"]},
-    "wmv":   {"label": "WMV",                "ext": "wmv",  "enc": "wmv2",       "args": ["-c:v", "wmv2", "-b:v", "3000k", "-c:a", "wmav2", "-b:a", "192k"]},
-    "flv":   {"label": "FLV",                "ext": "flv",  "enc": "libx264",    "args": X264 + ["-c:a", "aac", "-b:a", "128k", "-ar", "44100"]},
-    "3gp":   {"label": "3GP",                "ext": "3gp",  "enc": "mpeg4",      "args": ["-c:v", "mpeg4", "-q:v", "5", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-f", "3gp"]},
-    "ogv":   {"label": "OGV (Theora)",       "ext": "ogv",  "enc": "libtheora",  "args": ["-c:v", "libtheora", "-q:v", "7", "-c:a", "libvorbis", "-q:a", "5"]},
-    "ts":    {"label": "MPEG-TS (.ts)",      "ext": "ts",   "enc": "libx264",    "args": X264 + ["-c:a", "aac", "-b:a", "192k", "-f", "mpegts"]},
-    "gif":   {"label": "GIF animasi",        "ext": "gif",  "enc": "gif",        "note": "Maks. 480px, 12 fps",
-              "args": ["-vf", "fps=12,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "-an"]},
-}
-AUDIO = {
-    "mp3":  {"label": "MP3",          "ext": "mp3",  "enc": "libmp3lame", "args": ["-c:a", "libmp3lame"]},
-    "m4a":  {"label": "M4A (AAC)",    "ext": "m4a",  "enc": "aac",        "args": ["-c:a", "aac"]},
-    "aac":  {"label": "AAC (ADTS)",   "ext": "aac",  "enc": "aac",        "args": ["-c:a", "aac", "-f", "adts"]},
-    "opus": {"label": "Opus",         "ext": "opus", "enc": "libopus",    "args": ["-c:a", "libopus"]},
-    "ogg":  {"label": "OGG (Vorbis)", "ext": "ogg",  "enc": "libvorbis",  "args": ["-c:a", "libvorbis"]},
-    "flac": {"label": "FLAC",         "ext": "flac", "enc": "flac",       "lossless": True, "args": ["-c:a", "flac"]},
-    "wav":  {"label": "WAV",          "ext": "wav",  "enc": "pcm_s16le",  "lossless": True, "args": ["-c:a", "pcm_s16le"]},
-    "aiff": {"label": "AIFF",         "ext": "aiff", "enc": "pcm_s16be",  "lossless": True, "args": ["-c:a", "pcm_s16be"]},
-    "alac": {"label": "ALAC (Apple Lossless)", "ext": "m4a", "enc": "alac", "lossless": True, "args": ["-c:a", "alac"]},
-    "wma":  {"label": "WMA",          "ext": "wma",  "enc": "wmav2",      "args": ["-c:a", "wmav2"]},
-    "ac3":  {"label": "AC-3 (Dolby)", "ext": "ac3",  "enc": "ac3",        "args": ["-c:a", "ac3"]},
-    "mp2":  {"label": "MP2",          "ext": "mp2",  "enc": "mp2",        "args": ["-c:a", "mp2"]},
-}
-VIDEO_QUALITIES = ["best", "2160", "1440", "1080", "720", "480", "360", "240", "144"]
-AUDIO_QUALITIES = ["320", "256", "192", "128", "96"]
+from formats import (ABR_CHOICES, ACODECS, AUDIO, AUDIO_QUALITIES, FPS_CHOICES, PRESETS, VCODECS, VIDEO,  # noqa: E402
+                     VIDEO_QUALITIES, ASR_CHOICES, audio_ffmpeg_args, clean_adv, estimate, needs_ffmpeg,
+                     reduce_formats, video_default_encs, video_ffmpeg_args)
 
 
 # ---------------------------------------------------------------- alat bantu
@@ -108,16 +71,22 @@ def deps():
     enc = ffmpeg_encoders()
     have_ff = enc is not None
 
-    def ok(spec):
-        if spec.get("native"):
-            return True
-        return have_ff and (spec["enc"] in (enc or set()))
+    have = enc or set()
+
+    def video_entry(k, v):
+        ok = have_ff and all(e in have for e in video_default_encs(v)) or (v.get("native") and True)
+        return {"id": k, "label": v["label"], "ext": v["ext"], "note": v.get("note", ""), "ok": bool(ok), "gif": bool(v.get("gif")),
+                "vcodecs": [{"id": c, "label": VCODECS[c][1]} for c in v["vcs"] if VCODECS[c][0] in have],
+                "acodecs": [{"id": c, "label": ACODECS[c][1]} for c in v["acs"] if ACODECS[c][0] in have],
+                "default_vcodec": v["vcs"][0] if v["vcs"] else None, "default_acodec": v["acs"][0] if v["acs"] else None,
+                "native": bool(v.get("native"))}
 
     return {
         "ytdlp": bool(y), "ytdlp_version": version, "ffmpeg": have_ff,
-        "video": [{"id": k, "label": v["label"], "ext": v["ext"], "note": v.get("note", ""), "ok": ok(v)} for k, v in VIDEO.items()],
-        "audio": [{"id": k, "label": v["label"], "ext": v["ext"], "lossless": v.get("lossless", False), "ok": have_ff and v["enc"] in (enc or set())} for k, v in AUDIO.items()],
+        "video": [video_entry(k, v) for k, v in VIDEO.items()],
+        "audio": [{"id": k, "label": v["label"], "ext": v["ext"], "lossless": v.get("lossless", False), "ok": have_ff and v["enc"] in have} for k, v in AUDIO.items()],
         "video_qualities": VIDEO_QUALITIES, "audio_qualities": AUDIO_QUALITIES,
+        "presets": PRESETS, "fps": list(FPS_CHOICES), "asr": list(ASR_CHOICES), "abr": list(ABR_CHOICES),
         "default_dir": DEFAULT_OUT, "platform": sys.platform,
     }
 
@@ -148,6 +117,9 @@ def unique_path(folder, name):
         i += 1
 
 
+INFO_CACHE = {}
+
+
 def get_info(url, playlist):
     y = ytdlp_cmd()
     if not y:
@@ -166,6 +138,8 @@ def get_info(url, playlist):
     thumb = d.get("thumbnail") or ""
     if not thumb and entries:
         thumb = (entries[0] or {}).get("thumbnail") or ""
+    if not is_pl:
+        INFO_CACHE[(url, False)] = reduce_formats(d)
     return {
         "title": d.get("title") or "", "uploader": d.get("uploader") or d.get("channel") or "",
         "duration": fmt_dur(d.get("duration")), "thumbnail": thumb, "heights": heights,
@@ -239,7 +213,8 @@ def run_job(job):
             raise RuntimeError("yt-dlp belum terpasang (brew install yt-dlp)")
         mode, fmt = p["mode"], p["format"]
         spec = (AUDIO if mode == "audio" else VIDEO)[fmt]
-        needs_convert = not spec.get("native")
+        adv = p.get("adv") or {}
+        needs_convert = needs_ffmpeg(mode, fmt, adv)
         if needs_convert and not shutil.which("ffmpeg"):
             raise RuntimeError("ffmpeg belum terpasang (brew install ffmpeg)")
         dl_weight = 0.65 if needs_convert else 1.0
@@ -287,13 +262,15 @@ def run_job(job):
                 return
             job.title = f.stem
             dest = unique_path(out_dir, f.stem + "." + spec["ext"])
-            if not needs_convert:
+            src_ok = f.suffix.lstrip(".").lower() == spec["ext"]
+            keep_as_is = spec.get("native") and not adv and not src_ok  # tanpa pengaturan: jangan re-encode lama-lama
+            if mode == "video" and (keep_as_is or not needs_ffmpeg(mode, fmt, adv, src_ok)):
                 # format native: cukup pindahkan (ekstensi mengikuti hasil merge yt-dlp)
                 dest = unique_path(out_dir, f.name if f.suffix.lstrip(".").lower() != spec["ext"] else dest.name)
                 shutil.move(str(f), str(dest))
                 job.files.append(str(dest))
                 continue
-            convert(job, f, dest, spec, p, idx, len(files), dl_weight)
+            convert(job, f, dest, spec, p, adv, idx, len(files), dl_weight, src_ok)
             if job.status == "cancelled":
                 return
             job.files.append(str(dest))
@@ -305,16 +282,13 @@ def run_job(job):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def convert(job, src, dest, spec, p, idx, total, dl_weight):
+def convert(job, src, dest, spec, p, adv, idx, total, dl_weight, src_ok=True):
     job.status = "converting"
     ff = shutil.which("ffmpeg")
-    args = list(spec["args"])
-    if p["mode"] == "audio" and not spec.get("lossless") and p["quality"].isdigit():
-        args += ["-b:a", p["quality"] + "k"]
-    pre = ["-vn"] if p["mode"] == "audio" else []
-    if p["mode"] == "video" and spec["ext"] != "gif":
-        # lebar/tinggi harus genap untuk sebagian besar codec
-        args += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+    if p["mode"] == "audio":
+        args, pre = audio_ffmpeg_args(p["format"], p["quality"], adv), ["-vn"]
+    else:
+        args, pre = video_ffmpeg_args(p["format"], adv, src_ok), []
     dur = duration_of(src)
     cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", "-progress", "pipe:1", "-nostats", "-i", str(src)] + pre + args + [str(dest)]
     job.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
@@ -406,11 +380,25 @@ class Handler(BaseHTTPRequestHandler):
                 if q not in (AUDIO_QUALITIES if mode == "audio" else VIDEO_QUALITIES):
                     q = "best" if mode == "video" else "192"
                 job = Job({"url": body["url"].strip(), "mode": mode, "format": body["format"], "quality": q,
-                           "playlist": bool(body.get("playlist")), "out": body.get("out") or ""})
+                           "playlist": bool(body.get("playlist")), "out": body.get("out") or "",
+                           "adv": clean_adv(body.get("adv"), mode, body["format"])})
                 with JOBS_LOCK:
                     JOBS[job.id] = job
                 threading.Thread(target=run_job, args=(job,), daemon=True).start()
                 return self._send(200, {"id": job.id})
+            if path == "/api/estimate":
+                mode = body.get("mode")
+                table = AUDIO if mode == "audio" else VIDEO if mode == "video" else None
+                if table is None or body.get("format") not in table or not valid_url(body.get("url")):
+                    return self._send(400, {"error": "Parameter tidak valid"})
+                if body.get("playlist"):
+                    return self._send(200, {"bytes": None, "note": "Perkiraan ukuran tidak tersedia untuk playlist."})
+                url = body["url"].strip()
+                if (url, False) not in INFO_CACHE:
+                    get_info(url, False)
+                q = str(body.get("quality") or "best")
+                return self._send(200, estimate(INFO_CACHE[(url, False)], mode, body["format"], q,
+                                                clean_adv(body.get("adv"), mode, body["format"])))
             if path == "/api/cancel":
                 j = JOBS.get(body.get("id"))
                 if j:

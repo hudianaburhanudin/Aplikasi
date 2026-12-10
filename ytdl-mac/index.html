@@ -32,6 +32,20 @@ label.l{display:block;font-weight:600;margin:14px 0 6px}
 .done .bar i{background:var(--ok)}.err{color:var(--acc)}
 .warn{background:#fff4d6;color:#5a4300;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
 code{background:var(--chip);padding:1px 6px;border-radius:5px;font-size:13px}
+.adv{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
+.adv h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.adv .sect+.sect{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.adv label.s{display:block;font-size:12.5px;color:var(--mut);margin:0 0 4px}
+.adv select,.adv input[type=number]{padding:8px 10px}
+.seg{display:inline-flex;background:var(--chip);border-radius:9px;padding:3px;margin:12px 0 8px}
+.seg button{background:transparent;color:var(--mut);padding:5px 12px;font-size:13px}.seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002}
+.rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;accent-color:var(--acc)}
+.rngv{min-width:150px;font-size:13px}
+.est{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.est .big{font-size:24px;font-weight:700;white-space:nowrap}.est .d{font-size:12.5px;color:var(--mut);text-align:right}
+.est.busy .big{opacity:.4}
+button.lnk{background:none;color:var(--acc);padding:6px 0;font-weight:600}button.lnk:hover{background:none;text-decoration:underline}
 footer{color:var(--mut);font-size:12.5px;margin-top:22px}
 .check{display:flex;align-items:center;gap:8px;margin-top:12px}
 </style>
@@ -60,9 +74,35 @@ footer{color:var(--mut);font-size:12.5px;margin-top:22px}
     <label class="l" id="qLabel">Kualitas</label>
     <select id="quality"></select>
     <div class="mut" id="qNote" style="margin-top:6px"></div>
+    <button id="btnAdv" class="lnk" type="button">⚙ Pengaturan lanjutan ▾</button>
+    <div id="adv" class="adv" hidden>
+      <div class="mut" id="advNote" style="margin-bottom:12px"></div>
+      <div class="sect" id="advV">
+        <h4>Video</h4>
+        <div class="g3">
+          <div><label class="s">Codec video</label><select id="aVcodec"></select></div>
+          <div><label class="s">Frame rate</label><select id="aFps"></select></div>
+          <div id="boxPreset"><label class="s">Kecepatan encode</label><select id="aPreset"></select></div>
+        </div>
+        <div class="seg"><button type="button" id="rcCrf" class="on">Kualitas konstan</button><button type="button" id="rcBit">Bitrate target</button></div>
+        <div id="crfBox" class="rng"><input type="range" id="aCrf" min="14" max="35" value="20"><span class="rngv" id="crfVal"></span></div>
+        <div id="bitBox" class="rng" hidden><input type="number" id="aVbr" min="100" max="200000" step="100" value="2500" style="max-width:130px"> <span class="mut">kbps (video)</span></div>
+      </div>
+      <div class="sect" id="advA">
+        <h4>Audio</h4>
+        <div class="g3">
+          <div id="boxAc"><label class="s">Codec audio</label><select id="aAcodec"></select></div>
+          <div id="boxAbr"><label class="s">Bitrate audio</label><select id="aAbr"></select></div>
+          <div><label class="s">Sample rate</label><select id="aAsr"></select></div>
+          <div><label class="s">Kanal</label><select id="aAch"></select></div>
+        </div>
+      </div>
+      <div style="margin-top:12px"><button type="button" id="advReset" class="sec" style="padding:7px 12px;font-size:13px">Kembalikan ke bawaan</button></div>
+    </div>
     <label class="check"><input type="checkbox" id="playlist"> Unduh seluruh playlist bila tautan berisi playlist</label>
     <label class="l">Simpan di folder</label>
     <div class="row"><input id="out" type="text" spellcheck="false"><button id="btnOpen" class="sec">Buka</button></div>
+    <div class="est" id="est"><div><div class="mut">Perkiraan ukuran file</div><div class="big" id="estBig">—</div></div><div class="d" id="estDesc">Tempel tautan lalu klik “Cek”.</div></div>
     <div style="margin-top:16px"><button id="btnGo" style="width:100%;padding:13px">Unduh</button></div>
   </div>
 
@@ -77,6 +117,7 @@ footer{color:var(--mut);font-size:12.5px;margin-top:22px}
 <script>
 const $=s=>document.querySelector(s);
 const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j});
+let estTok=0,estTimer=null,rc='crf',crfTouched=false,advOpen=false;
 let D=null,mode='video',fmt={video:'mp4',audio:'mp3'},heights=[];
 const store={get:(k,d)=>localStorage.getItem('ytdl.'+k)??d,set:(k,v)=>localStorage.setItem('ytdl.'+k,v)};
 
@@ -110,11 +151,12 @@ function render(){
     $('#qLabel').textContent='Bitrate';$('#qNote').textContent=spec&&spec.lossless?'Format lossless — bitrate tidak berlaku (file besar).':'';
   }
   if(mode==='video')q.disabled=false;
+  renderAdv();scheduleEst();
 }
 $('#formats').onclick=e=>{const c=e.target.closest('.chip');if(!c||c.classList.contains('off'))return;fmt[mode]=c.dataset.id;store.set(mode==='video'?'fv':'fa',c.dataset.id);render()};
 $('#tabV').onclick=()=>{mode='video';store.set('mode',mode);render()};
 $('#tabA').onclick=()=>{mode='audio';store.set('mode',mode);render()};
-$('#quality').onchange=e=>store.set(mode==='video'?'qv':'qa',e.target.value);
+$('#quality').onchange=e=>{store.set(mode==='video'?'qv':'qa',e.target.value);scheduleEst()};
 $('#out').onchange=e=>store.set('out',e.target.value);
 $('#btnOpen').onclick=()=>api('open',{path:$('#out').value}).catch(e=>alert(e.message));
 
@@ -123,10 +165,10 @@ async function check(){
   $('#btnInfo').disabled=true;$('#btnInfo').textContent='Memeriksa…';
   try{
     const i=await api('info',{url,playlist:$('#playlist').checked});
-    heights=i.heights;$('#preview').hidden=false;$('#thumb').src=i.thumbnail||'';
+    heights=i.heights;$('#preview').hidden=false;$('#thumb').src=i.thumbnail||'';$('#thumb').style.visibility=i.thumbnail?'visible':'hidden';
     $('#pTitle').textContent=i.title;
     $('#pMeta').textContent=[i.uploader,i.duration,i.is_playlist?i.count+' video dalam playlist':''].filter(Boolean).join(' · ');
-    render();
+    render();scheduleEst();
   }catch(e){alert('Gagal: '+e.message)}
   $('#btnInfo').disabled=false;$('#btnInfo').textContent='Cek';
 }
@@ -134,10 +176,95 @@ $('#btnInfo').onclick=check;
 $('#url').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 $('#url').addEventListener('paste',()=>setTimeout(check,50));
 
+
+/* ---------- Pengaturan lanjutan ---------- */
+const $$=id=>document.getElementById(id);
+const curSpec=()=>mode==='video'?D.video.find(f=>f.id===fmt.video):null;
+const opt=(v,t)=>`<option value="${v}">${t}</option>`;
+const crfText=v=>v<=16?'hampir tanpa kehilangan':v<=21?'sangat bagus':v<=26?'bagus':v<=31?'sedang':'kecil / kualitas rendah';
+function fillSel(el,items,keep){const old=keep?el.value:'';el.innerHTML=items.join('');if(keep&&[...el.options].some(o=>o.value===old))el.value=old}
+function renderAdv(){
+  if(!D)return;
+  const sp=curSpec(),video=mode==='video',gif=!!(sp&&sp.gif);
+  $$('advV').hidden=!video||gif;
+  $$('boxAc').hidden=!video;$$('boxAbr').hidden=!video;
+  $$('advA').hidden=gif;
+  $$('btnAdv').hidden=gif;$$('adv').hidden=gif||!advOpen;
+  $$('btnAdv').textContent='⚙ Pengaturan lanjutan '+(advOpen?'▴':'▾');
+  if(video&&sp){
+    const auto=(sp.vcodecs.find(c=>c.id===sp.default_vcodec)||{label:''}).label;
+    fillSel($$('aVcodec'),[opt('','Otomatis ('+auto+')'),...sp.vcodecs.map(c=>opt(c.id,c.label))],true);
+    fillSel($$('aFps'),[opt('','Asli (sama dengan sumber)'),...D.fps.map(x=>opt(x,x+' fps'))],true);
+    fillSel($$('aPreset'),[opt('','Otomatis (cepat)'),...D.presets.map(x=>opt(x,x))],true);
+    fillSel($$('aAcodec'),[opt('','Otomatis'),...sp.acodecs.map(c=>opt(c.id,c.label)),opt('none','Tanpa audio')],true);
+    fillSel($$('aAbr'),[opt('','Otomatis'),...D.abr.map(x=>opt(x,x+' kbps'))],true);
+    const vc=$$('aVcodec').value||sp.default_vcodec;
+    $$('boxPreset').hidden=!['h264','h265','vp9'].includes(vc);
+    $$('advNote').textContent=sp.native
+      ?'Bila tidak ada yang diubah, video & audio disalin langsung tanpa re-encode (cepat, kualitas asli). Mengubah pengaturan video/audio akan meng-encode ulang bagian tersebut.'
+      :'Format ini selalu di-encode ulang oleh ffmpeg. Atur codec, kualitas, frame rate, dan audio sesuai kebutuhan.';
+    $$('aAcodec').disabled=false;
+  }else{
+    $$('advNote').textContent='Atur sample rate dan kanal audio. Bitrate dipilih lewat menu “Bitrate” di atas.';
+  }
+  fillSel($$('aAsr'),[opt('','Asli'),...D.asr.map(x=>opt(x,(x/1000).toLocaleString('id',{maximumFractionDigits:1})+' kHz'))],true);
+  fillSel($$('aAch'),[opt('','Asli'),opt('2','Stereo (2)'),opt('1','Mono (1)')],true);
+  $$('crfVal').textContent='CRF '+$$('aCrf').value+' — '+crfText(+$$('aCrf').value)+(crfTouched?'':' (bawaan)');
+  $$('rcCrf').classList.toggle('on',rc==='crf');$$('rcBit').classList.toggle('on',rc==='bit');
+  $$('crfBox').hidden=rc!=='crf';$$('bitBox').hidden=rc!=='bit';
+}
+function advPayload(){
+  const a={},v=id=>$$(id).value;
+  if(mode==='video'){
+    if(curSpec()&&curSpec().gif)return a;
+    if(v('aVcodec'))a.vcodec=v('aVcodec');
+    if(v('aFps'))a.fps=+v('aFps');
+    if(!$$('boxPreset').hidden&&v('aPreset'))a.preset=v('aPreset');
+    if(rc==='bit'&&v('aVbr'))a.vbitrate=+v('aVbr');
+    else if(rc==='crf'&&crfTouched)a.crf=+v('aCrf');
+    if(v('aAcodec'))a.acodec=v('aAcodec');
+    if(v('aAbr'))a.abitrate=+v('aAbr');
+  }
+  if(v('aAsr'))a.asr=+v('aAsr');
+  if(v('aAch'))a.ach=+v('aAch');
+  return a;
+}
+$$('btnAdv').onclick=()=>{advOpen=!advOpen;renderAdv()};
+$$('rcCrf').onclick=()=>{rc='crf';renderAdv();scheduleEst()};
+$$('rcBit').onclick=()=>{rc='bit';renderAdv();scheduleEst()};
+$$('aCrf').oninput=()=>{crfTouched=true;renderAdv();scheduleEst()};
+['aVcodec','aFps','aPreset','aAcodec','aAbr','aAsr','aAch','aVbr'].forEach(id=>$$(id).addEventListener('change',()=>{renderAdv();scheduleEst()}));
+$$('aVbr').addEventListener('input',scheduleEst);
+$$('advReset').onclick=()=>{
+  ['aVcodec','aFps','aPreset','aAcodec','aAbr','aAsr','aAch'].forEach(id=>$$(id).value='');
+  rc='crf';crfTouched=false;$$('aCrf').value=20;$$('aVbr').value=2500;renderAdv();scheduleEst();
+};
+
+/* ---------- Perkiraan ukuran ---------- */
+function human(b){return b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(b>=1e8?0:1)+' MB':Math.max(1,Math.round(b/1e3))+' KB'}
+function scheduleEst(){clearTimeout(estTimer);estTimer=setTimeout(estimate,250)}
+async function estimate(){
+  const url=$('#url').value.trim(),box=$$('est');
+  if(!url||$('#preview').hidden){$$('estBig').textContent='—';$$('estDesc').textContent='Tempel tautan lalu klik “Cek”.';return}
+  const tok=++estTok;box.classList.add('busy');
+  try{
+    const r=await api('estimate',{url,mode,format:fmt[mode],quality:$('#quality').value,playlist:$('#playlist').checked,adv:advPayload()});
+    if(tok!==estTok)return;
+    if(r.bytes==null){$$('estBig').textContent='—';$$('estDesc').textContent=r.note||'Tidak tersedia.'}
+    else{
+      $$('estBig').textContent='≈ '+human(r.bytes);
+      const parts=r.video||r.audio?` (video ${human(r.video)} + audio ${human(r.audio)})`:'';
+      $$('estDesc').innerHTML=(r.desc||'')+'<br>'+(r.exact?'Berdasarkan ukuran asli dari YouTube':'Perkiraan kasar — hasil encode ulang bisa berbeda')+(mode==='video'&&r.video&&r.audio?parts:'');
+    }
+  }catch(e){if(tok===estTok){$$('estBig').textContent='—';$$('estDesc').textContent='Gagal menghitung: '+e.message}}
+  box.classList.remove('busy');
+}
+$('#playlist').addEventListener('change',scheduleEst);
+
 $('#btnGo').onclick=async()=>{
   const url=$('#url').value.trim();if(!url)return $('#url').focus();
   try{
-    const {id}=await api('download',{url,mode,format:fmt[mode],quality:$('#quality').value,playlist:$('#playlist').checked,out:$('#out').value});
+    const {id}=await api('download',{url,mode,format:fmt[mode],quality:$('#quality').value,playlist:$('#playlist').checked,out:$('#out').value,adv:advPayload()});
     addJob(id);
   }catch(e){alert(e.message)}
 };

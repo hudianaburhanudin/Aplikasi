@@ -13,6 +13,16 @@ Antarmuka berupa jendela web lokal (berjalan hanya di Mac Anda, `127.0.0.1`); me
 | MPEG-4/AVI (Xvid), AVI (H.264), WMV, FLV | WMA, AC-3, MP2 |
 | 3GP, OGV (Theora), MPEG-TS, GIF animasi | |
 
+### Pengaturan lanjutan & perkiraan ukuran
+Tombol **⚙ Pengaturan lanjutan** membuka kontrol rinci:
+
+- **Video:** codec (H.264, H.265/HEVC, VP9, MPEG-4, MPEG-2, dll. sesuai kontainer), kualitas konstan (CRF) atau bitrate target,
+  frame rate (15–60 fps), kecepatan encode.
+- **Audio:** codec (AAC, MP3, Opus, Vorbis, AC-3, MP2, FLAC, atau tanpa audio), bitrate, sample rate, mono/stereo.
+- Format MP4/MKV/WebM tanpa perubahan = disalin tanpa re-encode (cepat, kualitas asli); mengubah pengaturan hanya meng-encode ulang bagian yang diubah.
+- **Perkiraan ukuran file** tampil dan ter-update otomatis setiap Anda mengganti format, resolusi, atau pengaturan.
+  Untuk salinan tanpa re-encode, angkanya dari ukuran asli stream YouTube; untuk hasil encode ulang berupa perkiraan kasar.
+
 Kualitas video: Terbaik, 2160p, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p (hanya yang tersedia di video tsb).
 Kualitas audio: 320 / 256 / 192 / 128 / 96 kbps. Mendukung playlist dan tombol batal.
 
