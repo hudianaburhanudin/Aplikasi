@@ -1,0 +1,24 @@
+name: Build APK Android
+on:
+  push:
+    paths: ["android/**", "tahfidz.html", ".github/workflows/android-build.yml"]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Build APK (release, ditandatangani kunci tetap)
+        run: cd android && gradle --no-daemon assembleRelease
+      - name: Ringkasan
+        run: |
+          ls -la android/app/build/outputs/apk/release/
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -E "tahfidz|classes.dex|AndroidManifest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tahfidz-apk
+          path: android/app/build/outputs/apk/release/app-release.apk

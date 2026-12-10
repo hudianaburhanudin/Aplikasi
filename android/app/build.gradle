@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.tahfidz.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tahfidz.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Kunci penandatanganan tetap (dikomit) agar APK dari build berbeda bisa saling menimpa saat dipasang.
+    // Hanya untuk pemakaian pribadi/sideload; buat kunci sendiri bila ingin mengunggah ke Play Store.
+    signingConfigs {
+        tahfidz {
+            storeFile file('tahfidz.keystore')
+            storePassword 'tahfidz123'
+            keyAlias 'tahfidz'
+            keyPassword 'tahfidz123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.tahfidz
+        }
+        debug {
+            signingConfig signingConfigs.tahfidz
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// Satu sumber kebenaran: tampilan web di folder induk dibundel ke aset aplikasi.
+tasks.register('syncWeb', Copy) {
+    from('../../tahfidz.html', '../../tahfidz-192.png', '../../tahfidz-180.png', '../../tahfidz-icon.svg', '../../tahfidz.webmanifest')
+    into('src/main/assets')
+}
+preBuild.dependsOn 'syncWeb'
