@@ -4,331 +4,499 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f6f5c">
-<title>Tahfidz Al-Qur'an 30 Juz</title>
+<title>Tahfidz Al-Qur'an · Mushaf 30 Juz</title>
 <link rel="icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap">
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2b27;--mute:#6b7a75;--brand:#1f6f5c;--brand2:#e3f1ec;--line:#d9ded9;--ok:#1f8f5f;--bad:#c0392b;--gold:#b8860b}
-@media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a2320;--ink:#e8efec;--mute:#93a39d;--brand:#3fb596;--brand2:#1f322c;--line:#2c3a35;--ok:#4cd18f;--bad:#ff7b6b;--gold:#e0b84a}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-header{background:var(--brand);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:1.15rem;margin:0;flex:1 1 auto}
-header select{font:inherit;padding:6px 8px;border-radius:8px;border:0;max-width:100%}
-main{max-width:860px;margin:0 auto;padding:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
-.bar{height:8px;background:var(--brand2);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .4s}
-.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin-top:6px;gap:8px;flex-wrap:wrap}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.nav select{flex:1 1 140px;font:inherit;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#prevCue{font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl;text-align:center;color:var(--mute);font-size:1.3rem;line-height:2.1;margin-bottom:8px;opacity:.85}
-#prevCue.hidecue{animation:fade 2.2s forwards}
-@keyframes fade{0%{opacity:.9;color:var(--ok)}100%{opacity:0;height:0;margin:0;overflow:hidden}}
-.head{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--brand);gap:8px}
-#ayah{font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;direction:rtl;text-align:center;font-size:2.2rem;line-height:2.6;margin:10px 0 4px;min-height:5rem;word-spacing:.15em}
-.w{display:inline-block;margin:0 .12em}
-.w.on{color:var(--ink);animation:pop .45s}
-.w.off{border-bottom:3px dotted var(--line);min-width:1.4em;height:1.1em;vertical-align:baseline;color:var(--mute);font-size:.7em;line-height:1.2}
-.w.off.len{min-width:calc(var(--n)*.62em)}
-.w.off.next{border-bottom-color:var(--brand);border-bottom-style:solid}
-#ayah.shake{animation:shake .35s}
-@keyframes pop{0%{transform:scale(.6);opacity:0;color:var(--ok)}60%{transform:scale(1.15);color:var(--ok)}100%{transform:scale(1)}}
-@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-#heard{min-height:1.6rem;text-align:center;color:var(--mute);direction:rtl;font-size:1.05rem}
-#status{text-align:center;color:var(--mute);font-size:.9rem;margin:4px 0 10px;min-height:1.3rem}
-.ctl{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
-button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;cursor:pointer}
-button:hover{border-color:var(--brand)}
-#mic{width:76px;height:76px;border-radius:50%;background:var(--brand);color:#fff;border:0;font-size:2rem;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-#mic.on{background:var(--bad);animation:pulse 1.4s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(192,57,43,.15)}}
-details summary{cursor:pointer;font-weight:600}
-.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
-.set label{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.set select,.set input[type=range]{max-width:55%}
-.note{font-size:.85rem;color:var(--mute)}
-.warn{background:#fff6e0;color:#6b5200;border:1px solid #ecd48a;border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:12px}
-@media (prefers-color-scheme:dark){.warn{background:#3a3217;color:#f0dc9a;border-color:#6b5a1f}}
-#typed{display:flex;gap:8px;margin-top:8px}
-#typed input{flex:1;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);direction:rtl}
-#done{display:none;text-align:center}
-#done h2{color:var(--ok)}
-.stats{display:flex;gap:14px;justify-content:center;color:var(--mute);font-size:.85rem;margin-top:10px;flex-wrap:wrap}
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d2b27;--mute:#74837e;--brand:#1f6f5c;--brand2:#e3f1ec;--line:#ddd8c9;--ok:#1f8f5f;--bad:#c0392b;--gold:#b8860b;--mask:#d6d1c2;--tab:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10161400;--bg:#111816;--card:#18211e;--ink:#e8efec;--mute:#93a39d;--brand:#3fb596;--brand2:#1f322c;--line:#2c3a35;--ok:#4cd18f;--bad:#ff7b6b;--gold:#e0b84a;--mask:#33423d;--tab:#18211e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;max-width:720px;margin:0 auto;position:relative}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ar{font-family:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif}
+
+/* bilah atas */
+#top{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
+#top .ttl{flex:1;text-align:center;line-height:1.25}
+#top .ttl b{display:block;font-size:1.05rem}
+#top .ttl span{font-size:.8rem;color:var(--mute)}
+.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem}
+.ibtn:active{background:var(--brand2)}
+#modes{display:flex;margin:0 12px 8px;background:var(--brand2);border-radius:12px;padding:3px}
+#modes button{flex:1;padding:7px 4px;border-radius:10px;font-size:.88rem;font-weight:600;color:var(--mute)}
+#modes button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* tampilan */
+.view{display:none;flex:1;overflow-y:auto;padding:0 12px 150px;-webkit-overflow-scrolling:touch}
+.view.on{display:block}
+#v-mushaf{scroll-behavior:smooth}
+
+/* halaman mushaf */
+#page{background:var(--card);border:2px solid var(--line);outline:2px solid var(--line);outline-offset:-8px;border-radius:6px;padding:22px 18px;min-height:60vh;direction:rtl;text-align:justify;text-align-last:center;line-height:2.55;font-size:var(--fs,1.7rem);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+#page .banner{display:block;text-align:center;direction:ltr;margin:10px 0;padding:6px 8px;border:2px solid var(--gold);border-radius:8px;background:var(--brand2);font:600 .9rem/1.4 system-ui,sans-serif;color:var(--brand)}
+#page .banner small{display:block;font-weight:400;color:var(--mute);font-size:.72rem}
+#page .bsm{display:block;text-align:center;font-size:.85em;margin:2px 0 6px;color:var(--ink)}
+.w{border-radius:6px;transition:color .25s,background .25s;cursor:pointer;padding:0 1px}
+.w.pend{color:var(--mute)}
+.w.on{color:var(--ink)}
+.w.on.pop{animation:pop .45s}
+.w.hint{color:var(--gold)}
+.w.miss{color:var(--bad)}
+.w.mask{color:transparent;background:var(--mask);user-select:none}
+.w.cur{box-shadow:0 2px 0 var(--brand)}
+.w.err{background:rgba(192,57,43,.25)!important;color:var(--bad)!important}
+.w.dim{opacity:.22}
+.end{color:var(--gold);font-size:.7em;white-space:nowrap;margin:0 .15em}
+.end.dim{opacity:.22}
+@keyframes pop{0%{transform:scale(.6);opacity:0;color:var(--ok)}60%{transform:scale(1.12);color:var(--ok)}100%{transform:scale(1)}}
+#heard{direction:rtl;text-align:center;color:var(--mute);min-height:1.6rem;margin-top:8px;font-size:1rem}
+#status{text-align:center;color:var(--mute);font-size:.85rem;min-height:1.3rem}
+#skel{text-align:center;color:var(--mute);padding:40px 0}
+
+/* dok mikrofon */
+#dock{position:absolute;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#dock.on{display:flex}
+#dock>*{pointer-events:auto}
+#dockrow{display:flex;gap:14px;align-items:center}
+#mic{width:68px;height:68px;border-radius:50%;background:var(--brand);color:#fff;font-size:1.9rem;box-shadow:0 4px 16px rgba(0,0,0,.28);display:grid;place-items:center}
+#mic.rec{background:var(--bad);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(192,57,43,.18)}}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:.85rem;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+#typed{display:none;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;width:min(94%,520px)}
+#typed.on{display:flex}
+#typed input{flex:1;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);direction:rtl}
+#toast{position:absolute;left:50%;top:104px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;display:none;z-index:5;text-align:center;max-width:90%}
+
+/* tab bawah */
+#tabs{display:flex;background:var(--tab);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:4}
+#tabs button{flex:1;padding:8px 0 6px;font-size:.7rem;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs button.on{color:var(--brand);font-weight:700}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* kartu umum */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:1rem}
+.row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .num{width:34px;height:34px;border-radius:10px;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:.85rem;flex:none}
+.row .t{flex:1}.row .t small{display:block;color:var(--mute)}
+.btn{background:var(--brand);color:#fff;border-radius:10px;padding:7px 14px;font-size:.85rem}
+.btn.ghost{background:var(--brand2);color:var(--brand)}
+input[type=search],input[type=number],select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:var(--brand2);color:var(--brand);border-radius:99px;padding:5px 12px;font-size:.82rem}
+.ring{--p:0;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--brand2) 0);display:grid;place-items:center;flex:none}
+.ring i{width:70px;height:70px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-weight:700}
+.flex{display:flex;gap:14px;align-items:center}
+.week{display:flex;gap:6px;margin-top:8px}
+.week span{flex:1;text-align:center;font-size:.7rem;color:var(--mute)}
+.week i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:var(--brand2);margin-bottom:2px}
+.week i.on{background:var(--brand)}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
+.set select,.set input[type=number]{width:auto;max-width:55%}
+.note{color:var(--mute);font-size:.85rem}
+.empty{text-align:center;color:var(--mute);padding:18px 0}
 </style>
 </head>
 <body>
-<header>
-  <h1>🕌 Tahfidz Al-Qur'an · 30 Juz</h1>
-  <label>Juz <select id="juz"></select></label>
-</header>
-<main>
-  <div class="warn" id="unsup" style="display:none">Peramban ini belum mendukung pengenalan suara. Pakai <b>Chrome</b>, <b>Edge</b>, atau <b>Safari</b> terbaru. Sementara itu Anda tetap bisa mencoba lewat kotak <i>Ketik bacaan</i> di bawah.</div>
-
-  <div class="card">
-    <div class="bar"><i id="barfill"></i></div>
-    <div class="meta"><span id="progtxt"></span><span id="surahtxt"></span></div>
-    <div class="nav">
-      <select id="selSurah" aria-label="Surah"></select>
-      <select id="selAyah" aria-label="Ayat"></select>
-    </div>
+<div id="app">
+  <header id="top">
+    <button class="ibtn" id="prev" aria-label="Halaman sebelumnya">‹</button>
+    <div class="ttl"><b id="tTitle">…</b><span id="tSub"></span></div>
+    <button class="ibtn" id="next" aria-label="Halaman berikutnya">›</button>
+  </header>
+  <div id="modes">
+    <button data-m="baca">Baca</button><button data-m="hafalan">Hafalan</button><button data-m="uji">Uji Acak</button>
   </div>
+  <div id="toast"></div>
 
-  <div class="card" id="stage">
-    <div id="prevCue"></div>
-    <div class="head"><span id="surahName"></span><span id="ayahNo"></span></div>
-    <div id="ayah" lang="ar" dir="rtl"></div>
+  <section class="view on" id="v-mushaf">
+    <div id="page" class="ar" lang="ar"><div id="skel">Memuat halaman…</div></div>
     <div id="heard"></div>
-    <div id="status">Tekan tombol mikrofon lalu lantunkan ayat dari hafalan.</div>
-    <div class="ctl">
-      <button id="btnPrev" title="Ayat sebelumnya">⏮</button>
-      <button id="btnHint" title="Tampilkan kata berikutnya">💡 Bantuan</button>
-      <button id="mic" aria-label="Mikrofon">🎙️</button>
-      <button id="btnReset" title="Ulangi ayat ini dari awal">↺ Ulang</button>
-      <button id="btnNext" title="Ayat berikutnya">⏭</button>
+    <div id="status"></div>
+  </section>
+
+  <section class="view" id="v-cari">
+    <input type="search" id="q" placeholder="mis. Al-Fatihah, 2:255, hal 62, juz 30" autocomplete="off">
+    <div class="card" id="qres" style="margin-top:12px"></div>
+  </section>
+
+  <section class="view" id="v-tugas">
+    <div class="card flex"><div class="ring" id="goalRing"><i id="goalTxt">0</i></div>
+      <div><h3 style="margin:0">Target hari ini</h3><div class="note" id="goalNote"></div></div></div>
+    <div class="card"><h3>Tinjauan hari ini</h3><div id="dueList"></div></div>
+    <div class="card"><h3>Akan datang</h3><div id="soonList"></div></div>
+  </section>
+
+  <section class="view" id="v-profil">
+    <div class="card"><div class="flex"><div style="font-size:2.2rem">🔥</div><div><h3 style="margin:0" id="streakN">0 hari</h3><div class="note">Rangkaian hari membaca/menghafal</div></div></div><div class="week" id="week"></div></div>
+    <div class="card"><h3>Ringkasan</h3><div class="chips" id="sum"></div></div>
+    <div class="card"><h3>Kesalahan paling sering</h3><div id="mistList"></div></div>
+    <div class="card set"><h3>Pengaturan</h3>
+      <label>Ketelitian bacaan<select id="sStrict"><option value="longgar">Longgar</option><option value="sedang">Sedang</option><option value="ketat">Ketat</option></select></label>
+      <label>Ukuran huruf <input type="range" id="sSize" min="1.2" max="2.6" step=".1"></label>
+      <label>Lanjut halaman otomatis <input type="checkbox" id="sAuto"></label>
+      <label>Target harian (kata) <input type="number" id="sGoal" min="10" step="10"></label>
+      <label>Kotak ketik (uji tanpa mikrofon) <input type="checkbox" id="sType"></label>
+      <button class="btn ghost" id="wipe" style="margin-top:6px">Hapus semua data hafalan</button>
     </div>
-    <div class="stats"><span>Ayat selesai: <b id="stDone">0</b></span><span>Bantuan: <b id="stHint">0</b></span><span>Salah baca: <b id="stMiss">0</b></span></div>
+    <div class="card"><h3>Cara kerja &amp; batasan</h3>
+      <p class="note"><b>Baca</b>: teks terlihat, kata yang Anda baca ditandai (kata terlewat merah). <b>Hafalan</b>: teks tertutup; kata muncul hanya saat dibaca benar dan berurutan. <b>Uji Acak</b>: satu ayat acak di halaman, ditutup penuh.</p>
+      <p class="note">Pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf/makhraj yang jauh berbeda biasanya membuat kata tidak dikenali; mad, dengung, dan perbedaan halus tidak dinilai. Gunakan sebagai pendamping setoran, bukan pengganti guru. Teks diambil dari api.alquran.cloud (cadangan api.quran.com) dan disimpan di perangkat; data hafalan hanya tersimpan di perangkat ini.</p></div>
+  </section>
+
+  <div id="dock">
+    <form id="typed"><input id="typedIn" placeholder="اكتب الكلمات هنا" autocomplete="off"><button class="btn">Kirim</button></form>
+    <div id="dockrow">
+      <button class="pill" id="bHint">💡 Bantuan</button>
+      <button id="mic" aria-label="Mikrofon">🎙️</button>
+      <button class="pill" id="bReset">↺ Ulang</button>
+    </div>
   </div>
 
-  <div class="card" id="done">
-    <h2>الحمد لله، juz ini selesai 🎉</h2>
-    <p>Anda telah menamatkan seluruh ayat pada juz ini.</p>
-    <button id="btnNextJuz">Lanjut ke juz berikutnya</button>
-    <button id="btnRestart">Ulangi juz ini</button>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Pengaturan</summary>
-      <div class="set">
-        <label>Ketelitian bacaan
-          <select id="setStrict"><option value="longgar">Longgar</option><option value="sedang">Sedang</option><option value="ketat">Ketat</option></select></label>
-        <label>Ukuran huruf <input type="range" id="setSize" min="1.4" max="3.4" step=".1"></label>
-        <label>Tampilkan ayat sebelumnya <input type="checkbox" id="setPrev"></label>
-        <label>Garis sesuai panjang kata <input type="checkbox" id="setLen"></label>
-        <label>Bantuan huruf pertama <input type="checkbox" id="setFirst"></label>
-        <label>Lanjut ayat otomatis <input type="checkbox" id="setAuto"></label>
-      </div>
-    </details>
-    <details style="margin-top:10px">
-      <summary>Ketik bacaan (uji tanpa mikrofon)</summary>
-      <form id="typed"><input id="typedIn" placeholder="اكتب الكلمات هنا" autocomplete="off"><button>Kirim</button></form>
-    </details>
-    <details style="margin-top:10px">
-      <summary>Cara kerja &amp; batasan</summary>
-      <p class="note">Ayat ditampilkan kosong. Saat Anda melantunkan ayat, suara dikenali oleh mesin pengenal suara bahasa Arab di peramban, lalu dicocokkan kata demi kata <b>secara berurutan</b>. Kata yang cocok muncul di tempatnya; kata yang salah atau terlewat membuat kata berikutnya tertahan sampai Anda mengucapkannya dengan benar.</p>
-      <p class="note"><b>Batasan jujur:</b> pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf atau makhraj yang jauh berbeda biasanya membuat kata tidak dikenali (atau dikenali sebagai kata lain), tetapi panjang mad, dengung, atau perbedaan halus tidak dinilai. Gunakan sebagai pendamping setoran hafalan, bukan pengganti guru/muqri. Teks ayat diambil dari internet (api.alquran.cloud, cadangan api.quran.com) lalu disimpan di perangkat. Kemajuan hafalan tersimpan otomatis di perangkat ini.</p>
-    </details>
-  </div>
-</main>
+  <nav id="tabs">
+    <button data-v="mushaf" class="on"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>Mushaf</button>
+    <button data-v="cari"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Cari</button>
+    <button data-v="tugas"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Tugas</button>
+    <button data-v="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
+  </nav>
+</div>
 
 <script>
 "use strict";
-const $ = id => document.getElementById(id);
-const SURAH = ["Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa'","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Taubah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta Ha","Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Asy-Syu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Yasin","As-Saffat","Sad","Az-Zumar","Gafir","Fussilat","Asy-Syura","Az-Zukhruf","Ad-Dukhan","Al-Jasiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Az-Zariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadalah","Al-Hasyr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Tagabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddassir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Insyiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Gasyiyah","Al-Fajr","Al-Balad","Asy-Syams","Al-Lail","Ad-Duha","Asy-Syarh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takasur","Al-'Asr","Al-Humazah","Al-Fil","Quraisy","Al-Ma'un","Al-Kausar","Al-Kafirun","An-Nasr","Al-Lahab","Al-Ikhlas","Al-Falaq","An-Nas"];
+const $=id=>document.getElementById(id);
+const SURAH=["Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa'","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Taubah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta Ha","Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Asy-Syu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Yasin","As-Saffat","Sad","Az-Zumar","Gafir","Fussilat","Asy-Syura","Az-Zukhruf","Ad-Dukhan","Al-Jasiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Az-Zariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadalah","Al-Hasyr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Tagabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddassir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Insyiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Gasyiyah","Al-Fajr","Al-Balad","Asy-Syams","Al-Lail","Ad-Duha","Asy-Syarh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takasur","Al-'Asr","Al-Humazah","Al-Fil","Quraisy","Al-Ma'un","Al-Kausar","Al-Kafirun","An-Nasr","Al-Lahab","Al-Ikhlas","Al-Falaq","An-Nas"];
+const SPAGE=[1,2,50,76,106,128,151,177,187,207,221,235,249,255,262,267,282,293,305,312,322,331,341,349,359,366,376,385,396,404,411,414,417,428,434,440,445,452,458,467,477,483,489,496,498,502,506,511,515,518,520,523,525,528,531,534,537,542,545,548,551,553,554,555,557,560,562,564,566,568,570,572,574,575,577,578,580,582,583,584,586,586,587,589,590,590,591,592,593,594,594,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const SAYAT=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const JUZP=[1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+const juzOf=p=>{let j=1;for(let i=0;i<30;i++) if(JUZP[i]<=p) j=i+1;return j;};
+const arNum=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 
 /* ---------- normalisasi & pencocokan ---------- */
 function key(s){
   return s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ࣓-ࣿ‌-‏]/g,"")
     .replace(/[أإآٱ]/g,"ا").replace(/[ىیئ]/g,"ي").replace(/ؤ/g,"و").replace(/ء/g,"")
-    .replace(/ة/g,"ه").replace(/ک/g,"ك")
-    .replace(/ا/g,"")                       // alif dibuang: pengenal suara sering beda soal alif
-    .replace(/[^ء-ي]/g,"");
+    .replace(/ة/g,"ه").replace(/ک/g,"ك").replace(/ا/g,"").replace(/[^ء-ي]/g,"");
 }
-function lev(a,b){
-  const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
-  let p=Array.from({length:n+1},(_,j)=>j);
-  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
-  return p[n];
-}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
 const TH={longgar:.65,sedang:.75,ketat:.85};
 function ok(t,k,interimLast){
-  if(!t||!k) return false;
-  if(t===k) return true;
-  if(interimLast && k.length<=3) return false;
-  const L=Math.max(t.length,k.length);
-  if(L<=2) return false;
-  return 1-lev(t,k)/L >= TH[S.set.strict];
+  if(!t||!k)return false; if(t===k)return true;
+  if(interimLast&&k.length<=3)return false;
+  const L=Math.max(t.length,k.length); if(L<=2)return false;
+  return 1-lev(t,k)/L>=TH[S.set.strict];
 }
-const tokenize = s => s.split(/\s+/).map(key).filter(Boolean);
+const tokenize=s=>s.split(/\s+/).map(key).filter(Boolean);
 
 /* ---------- penyimpanan ---------- */
-const defaults={juz:30,pos:{},set:{strict:"sedang",prev:true,len:true,first:false,auto:true,size:2.2}};
-let S=(()=>{ try{ const j=JSON.parse(localStorage.getItem("thf.v1")||"{}"); return {juz:j.juz||defaults.juz,pos:j.pos||{},set:Object.assign({},defaults.set,j.set)}; }catch{ return structuredClone(defaults); } })();
-const save=()=>{ try{ localStorage.setItem("thf.v1",JSON.stringify(S)); }catch{} };
+const DEF={page:582,mode:"hafalan",set:{strict:"sedang",size:1.7,auto:true,goal:50,type:false},mist:[],srs:{},days:{}};
+let S=(()=>{try{const j=JSON.parse(localStorage.getItem("thf2")||"{}");return Object.assign(structuredClone(DEF),j,{set:Object.assign({},DEF.set,j.set)});}catch{return structuredClone(DEF);}})();
+const save=()=>{try{localStorage.setItem("thf2",JSON.stringify(S));}catch{}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 
-/* ---------- data ayat ---------- */
-async function getJson(url){
-  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
-  try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally{ clearTimeout(t); }
-}
-async function fetchJuz(n){
-  const ck="thf.juz."+n;
-  try{ const c=localStorage.getItem(ck); if(c) return JSON.parse(c); }catch{}
+/* ---------- data halaman ---------- */
+async function getJson(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(t);}}
+const mem={};
+async function fetchPage(p){
+  if(mem[p])return mem[p];
+  try{const c=localStorage.getItem("thf2.p."+p);if(c)return mem[p]=JSON.parse(c);}catch{}
   let raw;
-  try{
-    const j=await getJson(`https://api.alquran.cloud/v1/juz/${n}/quran-uthmani`);
-    raw=j.data.ayahs.map(a=>({s:a.surah.number,n:a.numberInSurah,text:a.text}));
-  }catch(e){
-    const j=await getJson(`https://api.quran.com/api/v4/quran/verses/uthmani?juz_number=${n}`);
-    raw=j.verses.map(v=>{ const [s,a]=v.verse_key.split(":").map(Number); return {s,n:a,text:v.text_uthmani}; });
-  }
-  if(!raw.length) throw new Error("kosong");
-  try{ localStorage.setItem(ck,JSON.stringify(raw)); }catch{}
+  try{const j=await getJson(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`);
+    raw=j.data.ayahs.map(a=>({s:a.surah.number,n:a.numberInSurah,text:a.text}));}
+  catch{const j=await getJson(`https://api.quran.com/api/v4/quran/verses/uthmani?page_number=${p}`);
+    raw=j.verses.map(v=>{const[s,a]=v.verse_key.split(":").map(Number);return{s,n:a,text:v.text_uthmani};});}
+  if(!raw.length)throw new Error("kosong");
+  mem[p]=raw;try{localStorage.setItem("thf2.p."+p,JSON.stringify(raw));}catch{}
   return raw;
 }
-function buildAyat(raw){
-  return raw.map(r=>{
-    const parts=r.text.trim().split(/\s+/), words=[];
-    for(const p of parts){
-      const k=key(p);
-      if(!k && words.length){ words[words.length-1].t+=" "+p; continue; }   // tanda baca/waqaf menempel ke kata sebelumnya
-      if(k) words.push({t:p,key:k,first:[...p.replace(/[ً-ٰٟۖ-ۭ]/g,"")][0]||""});
+function build(raw){
+  const ayat=[],W=[];
+  for(const r of raw){
+    const words=[];
+    for(const part of r.text.trim().split(/\s+/)){
+      const k=key(part);
+      if(!k&&words.length){words[words.length-1].t+=" "+part;continue;}
+      if(k)words.push({t:part,key:k});
     }
-    if(r.n===1 && r.s!==1 && r.s!==9 && words.length>4 && words.slice(0,4).map(w=>w.key).join(" ")==="بسم لله لرحمن لرحيم") words.splice(0,4);
-    return {s:r.s,n:r.n,words};
-  });
+    let bsm=false;
+    if(r.n===1&&r.s!==1&&r.s!==9&&words.length>4&&words.slice(0,4).map(w=>w.key).join(" ")==="بسم لله لرحمن لرحيم"){words.splice(0,4);bsm=true;}
+    const a={s:r.s,n:r.n,start:W.length,bsm:r.n===1&&r.s!==1&&r.s!==9};
+    words.forEach(w=>{w.ai=ayat.length;w.g=W.length;W.push(w);});
+    a.end=W.length;ayat.push(a);
+  }
+  return{ayat,W};
 }
 
 /* ---------- state ---------- */
-let A=[], ci=0, wi=0, listening=false, rec=null, recSt=null, lastLen=0;
-const stat={done:0,hint:0,miss:0};
-let lastWi=0;
+let P=null,wst=[],c=0,mode=S.mode,target=-1,testDone=false,loadId=0,spans=[];
+let listening=false,rec=null,recSt=null,lastLen=0,runM={},runH={};
+const flash=new Set();
 
-function render(){
-  const fin = ci>=A.length;
-  $("done").style.display=fin?"block":"none";
-  $("stage").style.display=fin?"none":"block";
-  const pct=A.length?Math.min(100,Math.round(ci/A.length*100)):0;
-  $("barfill").style.width=pct+"%";
-  $("progtxt").textContent=`Juz ${S.juz} · ${Math.min(ci+1,A.length)} / ${A.length} ayat (${pct}%)`;
-  if(fin){ $("surahtxt").textContent=""; return; }
-  const a=A[ci];
-  $("surahtxt").textContent=`${a.s}. ${SURAH[a.s-1]}`;
-  $("surahName").textContent=`${SURAH[a.s-1]}`;
-  $("ayahNo").textContent=`Ayat ${a.n}`;
-  $("selSurah").value=a.s; fillAyahSel(a.s); $("selAyah").value=a.n;
-  const cue=$("prevCue"), p=ci>0&&A[ci-1].s===a.s?A[ci-1]:null;
-  cue.textContent=p?p.words.map(w=>w.t).join(" "):"";
-  cue.className=S.set.prev?"":"hidecue";
-  if(!S.set.prev){ cue.style.animation="none"; void cue.offsetWidth; cue.style.animation=""; }
-  $("ayah").style.fontSize=S.set.size+"rem";
-  $("ayah").innerHTML=a.words.map((w,k)=> k<wi
-    ? `<span class="w on" style="${k>=lastWi?"":"animation:none"}">${w.t}</span>`
-    : `<span class="w off${S.set.len?" len":""}${k===wi?" next":""}" style="--n:${w.key.length}">${S.set.first?w.first:""}</span>`).join(" ");
-  lastWi=wi;
-  $("stDone").textContent=stat.done; $("stHint").textContent=stat.hint; $("stMiss").textContent=stat.miss;
+/* ---------- tampilan mushaf ---------- */
+function paintAll(){
+  if(!P)return;
+  spans.forEach((el,g)=>{
+    if(!el)return;
+    const w=P.W[g],s=wst[g],inT=mode!=="uji"||w.ai===target;
+    let cl="w";
+    if(!inT)cl+=" dim";
+    if(s===1)cl+=" on";else if(s===2)cl+=" hint";else if(s===3)cl+=" miss";
+    else cl+=(mode==="baca"?" pend":(inT?" mask":" pend"));
+    if(g===c&&inT)cl+=" cur";
+    if(flash.has(g))cl+=" err";
+    if(el._pop){cl+=" pop";el._pop=false;}
+    el.className=cl;
+  });
+  document.querySelectorAll("#page .end").forEach(e=>e.classList.toggle("dim",mode==="uji"&&+e.dataset.ai!==target));
+  const cur=spans[c];if(cur&&listening)cur.scrollIntoView({block:"center",behavior:"smooth"});
 }
-function gotoAyah(i){ ci=Math.max(0,Math.min(A.length,i)); wi=0; lastWi=0; off(); S.pos[S.juz]=ci; save(); render(); }
-function off(){ if(recSt) recSt.off=lastLen; }
-function completeAyah(){
-  stat.done++;
-  if(S.set.auto){ ci++; wi=0; lastWi=0; S.pos[S.juz]=ci; save(); }
-  else { wi=A[ci].words.length-1; stopMic(); $("status").textContent="Ayat selesai ✓ — tekan ⏭ untuk lanjut."; }
+function renderPage(){
+  const pg=$("page");pg.style.setProperty("--fs",S.set.size+"rem");
+  let h="";
+  P.ayat.forEach((a,ai)=>{
+    if(a.n===1)h+=`<div class="banner">${a.s}. ${SURAH[a.s-1]}<small>Surah ke-${a.s} · ${SAYAT[a.s-1]} ayat</small></div>`+(a.bsm?`<span class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>`:"");
+    for(let g=a.start;g<a.end;g++)h+=`<span class="w" data-g="${g}">${P.W[g].t}</span> `;
+    h+=`<span class="end" data-ai="${ai}">﴿${arNum(a.n)}﴾</span> `;
+  });
+  pg.innerHTML=h;
+  spans=[];pg.querySelectorAll(".w").forEach(e=>spans[+e.dataset.g]=e);
+  const f=P.ayat[0];
+  $("tTitle").textContent=f?`${f.s}. ${SURAH[f.s-1]}`:"";
+  $("tSub").textContent=`Juz ${juzOf(P.p)} · Halaman ${P.p} / 604`;
+  paintAll();
 }
+function toast(msg,ms=2200){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",ms);}
 
-/* ---------- inti: cocokkan token suara ---------- */
-function feed(T,final,st){
-  let i=st.off, sawBad=false;
-  while(i<T.length && ci<A.length){
-    const a=A[ci], w=a.words[wi], t=T[i], last=(i===T.length-1 && !final);
-    let adv=0, step=1;
-    if(ok(t,w.key,last)) adv=1;
-    else if(i+1<T.length && ok(t+T[i+1],w.key,false)){ adv=1; step=2; }
-    else if(a.words[wi+1] && ok(t,w.key+a.words[wi+1].key,last)) adv=2;
-    if(!adv){
-      if(last) break;                        // kata terakhir masih sementara: tunggu
-      if(!st.flag.has(i)){ st.flag.add(i); sawBad=true; }
-      i++; continue;
-    }
-    i+=step; st.off=i; wi+=adv;
-    if(wi>=a.words.length){
-      if(!S.set.auto){ render(); completeAyah(); return; }
-      completeAyah();
+async function loadPage(p,goal){
+  p=Math.max(1,Math.min(604,p));const id=++loadId;
+  S.page=p;save();
+  $("page").innerHTML='<div id="skel">Memuat halaman…</div>';
+  let raw;
+  try{raw=await fetchPage(p);}catch{
+    if(id!==loadId)return;
+    $("page").innerHTML='<div id="skel">Gagal memuat teks (perlu internet pada pemakaian pertama tiap halaman).<br><br><button class="btn" id="retry">Coba lagi</button></div>';
+    $("retry").onclick=()=>loadPage(p,goal);P=null;return;
+  }
+  if(id!==loadId)return;
+  P=Object.assign(build(raw),{p});wst=new Array(P.W.length).fill(0);c=0;runM={};runH={};testDone=false;
+  if(goal){const a=P.ayat.findIndex(a=>a.s===goal.s&&a.n===goal.n);if(a>=0)c=P.ayat[a].start;if(goal.test&&a>=0)target=a;}
+  if(mode==="uji"&&!(goal&&goal.test))pickTarget();
+  if(mode==="uji")c=P.ayat[target]?P.ayat[target].start:0;
+  if(mode==="baca"&&c>0)for(let g=0;g<c;g++)wst[g]=1;
+  syncOff();renderPage();
+  const cs=spans[c];if(cs&&c>0)cs.scrollIntoView({block:"center"});else $("v-mushaf").scrollTop=0;
+  fetchPage(p+1).catch(()=>{});
+}
+function pickTarget(){
+  if(!P)return;
+  const due=Object.keys(S.srs).filter(k=>S.srs[k].due<=Date.now());
+  const cand=P.ayat.map((a,i)=>i).filter(i=>P.ayat[i].end-P.ayat[i].start>=2);
+  const dueHere=cand.filter(i=>due.includes(P.ayat[i].s+":"+P.ayat[i].n));
+  const pool=dueHere.length?dueHere:cand;
+  target=pool.length?pool[Math.floor(Math.random()*pool.length)]:0;
+  testDone=false;c=P.ayat[target]?P.ayat[target].start:0;
+}
+function syncOff(){if(recSt)recSt.off=lastLen;}
+
+/* ---------- inti: kemajuan, kesalahan, jadwal ulang ---------- */
+function bumpDay(n){const k=today();S.days[k]=(S.days[k]||0)+n;}
+function recordMistake(g,type,heard){
+  const w=P.W[g],a=P.ayat[w.ai];
+  S.mist.push({s:a.s,n:a.n,w:g-a.start+1,type,t:Date.now()});
+  if(S.mist.length>600)S.mist.splice(0,S.mist.length-600);
+  runM[a.s+":"+a.n]=(runM[a.s+":"+a.n]||0)+1;
+  flash.add(g);setTimeout(()=>{flash.delete(g);paintAll();},900);
+}
+const STEPS=[1,3,7,14,30,60];
+function ayahDone(ai){
+  const a=P.ayat[ai],k=a.s+":"+a.n;
+  if(mode!=="baca"){
+    const clean=!(runM[k]||runH[k]),e=S.srs[k]||{step:-1};
+    const step=clean?Math.min(e.step+1,STEPS.length-1):0;
+    S.srs[k]={step,due:Date.now()+STEPS[step]*864e5,p:P.p};
+  }
+  delete runM[k];delete runH[k];
+}
+function advance(n=1){
+  for(let i=0;i<n&&c<P.W.length;i++){
+    wst[c]=1;spans[c]&&(spans[c]._pop=true);bumpDay(1);
+    const ai=P.W[c].ai;c++;
+    if(c>=P.ayat[ai].end){
+      ayahDone(ai);
+      if(mode==="uji"&&ai===target){c=P.W.length;break;}
     }
   }
-  if(sawBad){ stat.miss++; const e=$("ayah"); e.classList.remove("shake"); void e.offsetWidth; e.classList.add("shake"); }
-  render();
+  if(mode==="uji"&&c>=P.W.length||c>=P.W.length)pageDone();
+}
+function pageDone(){
+  save();
+  if(mode==="uji"){
+    if(!testDone){testDone=true;const a=P.ayat[target],m=S.mist.filter(x=>x.s===a.s&&x.n===a.n&&Date.now()-x.t<6e4).length;
+      toast(`✓ ${SURAH[a.s-1]} ayat ${a.n} selesai`+(m?` · ${m} kesalahan`:" · tanpa kesalahan"),3000);
+      setTimeout(()=>{if(mode==="uji"&&P){wst.fill(0);pickTarget();syncOff();paintAll();}},1800);}
+    return;
+  }
+  if(S.set.auto&&P.p<604)setTimeout(async()=>{await loadPage(P.p+1);},700);
+  else toast("Halaman selesai ✓");
+}
+function feed(T,final,st){
+  let i=st.off,bad=false,touched=false;
+  while(i<T.length&&P&&c<P.W.length&&!testDone){
+    const w=P.W[c],t=T[i],last=(i===T.length-1&&!final);
+    let adv=0,step=1,skip=0;
+    if(ok(t,w.key,last))adv=1;
+    else if(i+1<T.length&&ok(t+T[i+1],w.key,false)){adv=1;step=2;}
+    else if(P.W[c+1]&&ok(t,w.key+P.W[c+1].key,last))adv=2;
+    else if(mode==="baca"&&!last){
+      for(let k=1;k<=2;k++){const w2=P.W[c+k];if(w2&&w2.key.length>2&&ok(t,w2.key,false)){skip=k;adv=1;break;}}
+    }
+    if(!adv){
+      if(last)break;
+      if(!st.flag.has(i)){st.flag.add(i);recordMistake(c,"salah",t);bad=true;}
+      i++;continue;
+    }
+    for(let k=0;k<skip;k++){wst[c]=3;recordMistake(c,"terlewat");c++;}
+    if(skip)bad=true;
+    i+=step;st.off=i;touched=true;
+    advance(adv);
+    if(!P)break;
+  }
+  if(bad){const p=$("page");p.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:250});}
+  if(touched||bad)save();
+  paintAll();
 }
 
 /* ---------- mikrofon ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function newSt(){ return {off:0,flag:new Set()}; }
+const newSt=()=>({off:0,flag:new Set()});
+function setStatus(t){$("status").textContent=t;}
 function startMic(){
-  if(!SR){ $("status").textContent="Pengenalan suara tidak tersedia di peramban ini."; return; }
-  listening=true; $("mic").classList.add("on"); $("status").textContent="Mendengarkan… lantunkan ayat.";
-  const r=rec=new SR(); recSt=newSt(); lastLen=0;
-  r.lang="ar-SA"; r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+  if(!SR){setStatus("Pengenalan suara tidak tersedia di peramban ini. Gunakan Chrome/Edge/Safari, atau aktifkan kotak ketik di Profil.");return;}
+  listening=true;$("mic").classList.add("rec");setStatus("Mendengarkan… lantunkan ayat.");
+  const r=rec=new SR();recSt=newSt();lastLen=0;
+  r.lang="ar-SA";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
   r.onresult=e=>{
-    const parts=[]; for(let k=0;k<e.results.length;k++) parts.push(e.results[k][0].transcript);
-    const txt=parts.join(" "); $("heard").textContent=txt;
-    const T=tokenize(txt); lastLen=T.length;
+    const parts=[];for(let k=0;k<e.results.length;k++)parts.push(e.results[k][0].transcript);
+    const txt=parts.join(" ");$("heard").textContent=txt;
+    const T=tokenize(txt);lastLen=T.length;
     feed(T,e.results[e.results.length-1].isFinal,recSt);
   };
   r.onerror=e=>{
-    if(e.error==="not-allowed"||e.error==="service-not-allowed"){ listening=false; $("status").textContent="Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini."; }
-    else if(e.error==="network"){ $("status").textContent="Pengenalan suara perlu internet. Periksa koneksi."; }
-    else if(e.error==="audio-capture"){ listening=false; $("status").textContent="Mikrofon tidak ditemukan."; }
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){listening=false;setStatus("Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini.");}
+    else if(e.error==="network")setStatus("Pengenalan suara perlu internet. Periksa koneksi.");
+    else if(e.error==="audio-capture"){listening=false;setStatus("Mikrofon tidak ditemukan.");}
   };
-  r.onend=()=>{ if(rec!==r) return; if(listening){ setTimeout(()=>{ if(listening&&rec===r) restartMic(); },250); } else $("mic").classList.remove("on"); };
-  try{ r.start(); }catch{}
+  r.onend=()=>{if(rec!==r)return;if(listening)setTimeout(()=>{if(listening&&rec===r){rec=null;startMic();}},250);else $("mic").classList.remove("rec");};
+  try{r.start();}catch{}
 }
-function restartMic(){ const keep=listening; rec=null; if(keep) startMic(); }
-function stopMic(){ listening=false; $("mic").classList.remove("on"); const r=rec; rec=null; try{ r&&r.stop(); }catch{} $("status").textContent="Mikrofon berhenti."; }
+function stopMic(){listening=false;$("mic").classList.remove("rec");const r=rec;rec=null;try{r&&r.stop();}catch{}setStatus("Mikrofon berhenti.");}
 
-/* ---------- UI ---------- */
-function fillAyahSel(s){
-  const el=$("selAyah"); if(el.dataset.s==s) return; el.dataset.s=s;
-  el.innerHTML=A.filter(a=>a.s===s).map(a=>`<option value="${a.n}">Ayat ${a.n}</option>`).join("");
+/* ---------- navigasi & tab ---------- */
+function showView(v){
+  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("dock").classList.toggle("on",v==="mushaf");$("modes").style.display=v==="mushaf"?"flex":"none";
+  if(v!=="mushaf"&&listening)stopMic();
+  if(v==="tugas")renderTasks();if(v==="profil")renderProfile();if(v==="cari")renderSearch($("q").value);
 }
-function fillSurahSel(){
-  const seen=[...new Set(A.map(a=>a.s))];
-  $("selSurah").innerHTML=seen.map(s=>{ const l=A.filter(a=>a.s===s); return `<option value="${s}">${s}. ${SURAH[s-1]} (${l[0].n}–${l[l.length-1].n})</option>`; }).join("");
-  $("selAyah").dataset.s="";
+function setMode(m){
+  mode=S.mode=m;save();
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  if(!P)return;
+  wst=new Array(P.W.length).fill(0);runM={};runH={};testDone=false;c=0;
+  if(m==="uji")pickTarget();
+  syncOff();paintAll();
 }
-async function loadJuz(n,keepPos){
-  if(listening) stopMic();
-  S.juz=n; save(); $("juz").value=n;
-  $("status").textContent="Memuat teks juz…"; $("ayah").innerHTML=""; $("done").style.display="none"; $("stage").style.display="block";
-  try{
-    A=buildAyat(await fetchJuz(n));
-  }catch(e){
-    A=[]; $("status").innerHTML="Gagal memuat teks ayat (perlu internet pada pemakaian pertama tiap juz). <button id='retry'>Coba lagi</button>";
-    $("retry").onclick=()=>loadJuz(n); return;
+async function gotoAyah(s,n,test){
+  for(let p=SPAGE[s-1];p<=Math.min(604,SPAGE[s-1]+30);p++){
+    const raw=await fetchPage(p);
+    if(raw.some(a=>a.s===s&&a.n===n)){if(test)mode=S.mode="uji";document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));showView("mushaf");await loadPage(p,{s,n,test});return;}
   }
-  fillSurahSel();
-  ci=Math.min(S.pos[n]||0,A.length); wi=0; lastWi=0; recSt=null;
-  $("status").textContent="Tekan tombol mikrofon lalu lantunkan ayat dari hafalan.";
-  render();
 }
-function applySettings(){
-  const s=S.set;
-  $("setStrict").value=s.strict; $("setSize").value=s.size; $("setPrev").checked=s.prev; $("setLen").checked=s.len; $("setFirst").checked=s.first; $("setAuto").checked=s.auto;
+function renderSearch(q){
+  q=(q||"").trim().toLowerCase();const out=[];
+  let m;
+  if((m=q.match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/))){const s=+m[1],n=+m[2];if(s>=1&&s<=114&&n>=1&&n<=SAYAT[s-1])out.push({t:`${SURAH[s-1]} ${s}:${n}`,sub:"Buka ayat",num:s,go:()=>gotoAyah(s,n)});}
+  else if((m=q.match(/^(?:hal(?:aman)?|pg|page|p)\.?\s*(\d{1,3})$/))){const p=+m[1];if(p>=1&&p<=604)out.push({t:`Halaman ${p}`,sub:`Juz ${juzOf(p)}`,num:p,go:()=>{showView("mushaf");loadPage(p);}});}
+  else if((m=q.match(/^juz\s*(\d{1,2})$/))){const j=+m[1];if(j>=1&&j<=30)out.push({t:`Juz ${j}`,sub:`Mulai halaman ${JUZP[j-1]}`,num:j,go:()=>{showView("mushaf");loadPage(JUZP[j-1]);}});}
+  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const nq=norm(q);
+  SURAH.forEach((nm,i)=>{if(!q||(nq&&(norm(nm).includes(nq)||norm(nm).replace(/^(al|an|ar|as|at|az|asy|ad)/,"").includes(nq)||String(i+1)===q)))
+    out.push({t:`${i+1}. ${nm}`,sub:`${SAYAT[i]} ayat · hal. ${SPAGE[i]} · juz ${juzOf(SPAGE[i])}`,num:i+1,go:()=>{showView("mushaf");loadPage(SPAGE[i]);}});});
+  if(!q)for(let j=1;j<=30;j++)out.push({t:`Juz ${j}`,sub:`Mulai halaman ${JUZP[j-1]}`,num:j,go:()=>{showView("mushaf");loadPage(JUZP[j-1]);}});
+  const box=$("qres");box.innerHTML=out.length?"":'<div class="empty">Tidak ditemukan</div>';
+  out.slice(0,150).forEach(o=>{const d=document.createElement("div");d.className="row";d.innerHTML=`<div class="num">${o.num}</div><div class="t">${o.t}<small>${o.sub}</small></div>`;d.onclick=o.go;box.appendChild(d);});
 }
+function dueText(ms){const d=Math.ceil((ms-Date.now())/864e5);return d<=0?"jatuh tempo hari ini":`${d} hari lagi`;}
+function renderTasks(){
+  const goal=S.set.goal,w=S.days[today()]||0,p=Math.min(100,Math.round(w/goal*100));
+  $("goalRing").style.setProperty("--p",p);$("goalTxt").textContent=p+"%";
+  $("goalNote").textContent=`${w} dari ${goal} kata hari ini`;
+  const ent=Object.entries(S.srs).sort((a,b)=>a[1].due-b[1].due);
+  const row=([k,e])=>{const[s,n]=k.split(":").map(Number);return`<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${SURAH[s-1]} ayat ${n}<small>${dueText(e.due)} · tahap ${e.step+1}</small></div><span class="btn">Uji</span></div>`;};
+  const due=ent.filter(([,e])=>e.due<=Date.now()),soon=ent.filter(([,e])=>e.due>Date.now());
+  $("dueList").innerHTML=due.length?due.map(row).join(""):'<div class="empty">Tidak ada tinjauan. Selesaikan ayat di mode Hafalan atau Uji Acak untuk menjadwalkan.</div>';
+  $("soonList").innerHTML=soon.length?soon.slice(0,20).map(row).join(""):'<div class="empty">Belum ada</div>';
+  document.querySelectorAll("#v-tugas .row").forEach(r=>r.onclick=()=>{const[s,n]=r.dataset.k.split(":").map(Number);gotoAyah(s,n,true);});
+}
+function renderProfile(){
+  let st=0;const d=new Date();if(!(S.days[today()]>0))d.setDate(d.getDate()-1);
+  const kf=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+  while(S.days[kf(d)]>0){st++;d.setDate(d.getDate()-1);}
+  $("streakN").textContent=st+" hari";
+  const names=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];let wk="";
+  for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);wk+=`<span><i class="${S.days[kf(x)]>0?"on":""}"></i>${names[x.getDay()]}</span>`;}
+  $("week").innerHTML=wk;
+  const tot=Object.values(S.days).reduce((a,b)=>a+b,0);
+  $("sum").innerHTML=`<span class="chip">${Object.keys(S.srs).length} ayat dihafal</span><span class="chip">${tot} kata dibaca</span><span class="chip">${S.mist.length} kesalahan tercatat</span>`;
+  const cnt={};S.mist.forEach(m=>{const k=m.s+":"+m.n;cnt[k]=(cnt[k]||0)+1;});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  $("mistList").innerHTML=top.length?top.map(([k,n])=>{const[s,a]=k.split(":").map(Number);return`<div class="row" data-k="${k}"><div class="num">${s}</div><div class="t">${SURAH[s-1]} ayat ${a}<small>${n} kesalahan</small></div></div>`;}).join(""):'<div class="empty">Belum ada kesalahan 👍</div>';
+  document.querySelectorAll("#mistList .row").forEach(r=>r.onclick=()=>{const[s,n]=r.dataset.k.split(":").map(Number);gotoAyah(s,n,true);});
+}
+
+/* ---------- init ---------- */
 function init(){
-  $("juz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">Juz ${i+1}</option>`).join("");
-  $("juz").onchange=e=>loadJuz(+e.target.value);
-  applySettings();
-  const bind=(id,k,cb,prop="value")=>{ $(id).onchange=$(id).oninput=e=>{ let v=e.target[prop]; if(k==="size") v=+v; S.set[k]=v; save(); render(); }; };
-  bind("setStrict","strict"); bind("setSize","size"); bind("setPrev","prev",0,"checked"); bind("setLen","len",0,"checked"); bind("setFirst","first",0,"checked"); bind("setAuto","auto",0,"checked");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.v));
+  document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  $("prev").onclick=()=>loadPage((P?P.p:S.page)-1);$("next").onclick=()=>loadPage((P?P.p:S.page)+1);
   $("mic").onclick=()=>listening?stopMic():startMic();
-  $("btnPrev").onclick=()=>gotoAyah(ci-1);
-  $("btnNext").onclick=()=>gotoAyah(ci+1);
-  $("btnReset").onclick=()=>{ wi=0; lastWi=0; off(); render(); };
-  $("btnHint").onclick=()=>{
-    if(ci>=A.length) return;
-    stat.hint++; off(); wi++;
-    if(wi>=A[ci].words.length){ render(); completeAyah(); }
-    render();
+  $("bReset").onclick=()=>setMode(mode);
+  $("bHint").onclick=()=>{
+    if(!P||c>=P.W.length||testDone)return;
+    const w=P.W[c],a=P.ayat[w.ai],k=a.s+":"+a.n;runH[k]=1;wst[c]=2;bumpDay(1);
+    const ai=w.ai;c++;if(c>=a.end){ayahDone(ai);if(mode==="uji"&&ai===target)c=P.W.length;}
+    if(c>=P.W.length)pageDone();syncOff();paintAll();save();
   };
-  $("selSurah").onchange=e=>{ const s=+e.target.value, i=A.findIndex(a=>a.s===s); gotoAyah(i); };
-  $("selAyah").onchange=e=>{ const s=A[ci]?A[ci].s:+$("selSurah").value, i=A.findIndex(a=>a.s===s&&a.n===+e.target.value); gotoAyah(i); };
-  $("btnNextJuz").onclick=()=>loadJuz(S.juz<30?S.juz+1:1);
-  $("btnRestart").onclick=()=>{ S.pos[S.juz]=0; save(); loadJuz(S.juz); };
-  $("typed").onsubmit=e=>{ e.preventDefault(); const T=tokenize($("typedIn").value); $("typedIn").value=""; if(T.length) feed(T,true,newSt()); };
-  if(!SR) $("unsup").style.display="block";
-  loadJuz(S.juz);
+  $("page").onclick=e=>{
+    const el=e.target.closest(".w");if(!el||!P)return;const g=+el.dataset.g;
+    if(mode==="uji")return;
+    for(let i=0;i<P.W.length;i++)wst[i]=(mode==="baca"&&i<g)?1:0;
+    c=g;syncOff();paintAll();
+  };
+  $("typed").onsubmit=e=>{e.preventDefault();const T=tokenize($("typedIn").value);$("typedIn").value="";if(T.length)feed(T,true,newSt());};
+  $("q").oninput=e=>renderSearch(e.target.value);
+  // pengaturan
+  $("sStrict").value=S.set.strict;$("sSize").value=S.set.size;$("sAuto").checked=S.set.auto;$("sGoal").value=S.set.goal;$("sType").checked=S.set.type;
+  $("typed").classList.toggle("on",S.set.type);
+  $("sStrict").onchange=e=>{S.set.strict=e.target.value;save();};
+  $("sSize").oninput=e=>{S.set.size=+e.target.value;save();$("page").style.setProperty("--fs",S.set.size+"rem");};
+  $("sAuto").onchange=e=>{S.set.auto=e.target.checked;save();};
+  $("sGoal").onchange=e=>{S.set.goal=Math.max(10,+e.target.value||50);save();};
+  $("sType").onchange=e=>{S.set.type=e.target.checked;$("typed").classList.toggle("on",S.set.type);save();};
+  $("wipe").onclick=()=>{if(confirm("Hapus kemajuan, jadwal tinjauan, dan catatan kesalahan?")){S.mist=[];S.srs={};S.days={};save();renderProfile();}};
+  // geser halaman (RTL: geser kanan = halaman berikutnya)
+  let x0=null;const v=$("v-mushaf");
+  v.addEventListener("touchstart",e=>x0=e.touches[0].clientX,{passive:true});
+  v.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>90)loadPage((P?P.p:S.page)+(dx>0?1:-1));});
+  if(!SR)setStatus("Peramban ini belum mendukung pengenalan suara; aktifkan kotak ketik di Profil untuk mencoba.");
+  if(!SR&&!S.set.type){/* tetap tampilkan petunjuk */}
+  document.querySelector(`#modes button[data-m="${mode}"]`).classList.add("on");
+  showView("mushaf");loadPage(S.page);
 }
 init();
 </script>

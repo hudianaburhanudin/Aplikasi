@@ -62,6 +62,13 @@ Tombol **Unduh audio** membuat satu file MP3 untuk bab yang dibuka atau seluruh 
 - PDF/EPUB memuat pustaka pdf.js/JSZip dari CDN, jadi butuh internet saat pertama kali membuka file jenis itu.
 
 ## Tahfidz Al-Qur'an 30 Juz (`tahfidz.html`)
-Buka `tahfidz.html` (Chrome/Edge/Safari; perlu internet untuk teks ayat dan pengenalan suara). Pilih juz, tekan 🎙️, lantunkan ayat dari hafalan: ayat tampil kosong dan kata muncul satu per satu setiap kali dibaca dengan benar, berurutan. Fitur: 30 juz, lompat surah/ayat, bantuan kata/huruf pertama, tingkat ketelitian, kemajuan tersimpan otomatis, mode ketik untuk uji tanpa mikrofon.
+Aplikasi hafalan bergaya mushaf per halaman (604 halaman, 30 juz) dengan navigasi bawah: **Mushaf, Cari, Tugas, Profil**. Buka di Chrome/Edge/Safari (perlu internet untuk teks ayat dan pengenalan suara).
 
-Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru.
+- **Baca**: teks terlihat, kata yang dibaca ditandai, kata terlewat merah.
+- **Hafalan**: ayat tertutup; kata muncul satu per satu hanya jika dibaca benar dan berurutan.
+- **Uji Acak**: satu ayat acak di halaman ditutup penuh (spot testing).
+- **Cari**: nama surah, `2:255`, `hal 62`, `juz 30`.
+- **Tugas**: target harian dan tinjauan berjadwal (1, 3, 7, 14, 30, 60 hari).
+- **Profil**: streak, ringkasan, kesalahan tercatat (salah/terlewat), pengaturan, kotak ketik untuk uji tanpa mikrofon.
+
+Batasan: pengenal suara peramban (`ar-SA`) mengenali kata, bukan menilai tajwid/makhraj secara teknis; gunakan sebagai pendamping setoran, bukan pengganti guru. Data hafalan hanya tersimpan di perangkat.
