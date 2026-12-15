@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview HP · Pondok Brabo</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 30% 20%,#1d3b2b,#0b1510);font-family:system-ui,sans-serif;color:#d9f5df;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bar button{background:#17301f;color:#d9f5df;border:1px solid #2f6b45;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.bar button.on{background:#12b24f;color:#fff;border-color:#12b24f}
+#stage{position:relative}
+#phone{transform-origin:top left;position:absolute;left:0;top:0;background:#000;border-radius:54px;padding:12px;box-shadow:0 0 0 2px #444,0 0 0 5px #111,0 30px 80px rgba(0,0,0,.6)}
+#screen{position:relative;overflow:hidden;border-radius:42px;background:#fff}
+#screen{padding-top:38px;background:#d9f5df}
+#screen iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+#notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:110px;height:30px;background:#000;border-radius:20px;z-index:2;pointer-events:none}
+small{opacity:.7}
+</style></head><body>
+<div class="bar" id="bar"></div>
+<div id="stage"><div id="phone"><div id="screen"><div id="notch"></div><iframe id="f" src="tahfidz.html" allow="microphone; clipboard-write" title="Aplikasi"></iframe></div></div></div>
+<small>Pratinjau di komputer. Mikrofon memakai izin peramban; untuk pengenal suara terbaik gunakan Chrome atau Edge.</small>
+<script>
+const D=[["iPhone 15",393,852],["iPhone SE",375,667],["Android",412,915],["Tablet",768,1024]];
+let cur=0;const st=document.getElementById("stage"),ph=document.getElementById("phone"),sc=document.getElementById("screen"),f=document.getElementById("f"),bar=document.getElementById("bar");
+function layout(){
+  const [,w,h]=D[cur],pw=w+24,phh=h+24,k=Math.min(1,(innerHeight-110)/phh,(innerWidth-30)/pw);
+  sc.style.width=w+"px";sc.style.height=h+"px";sc.style.borderRadius=(cur===3?24:42)+"px";ph.style.borderRadius=(cur===3?34:54)+"px";
+  ph.style.transform=`scale(${k})`;st.style.width=pw*k+"px";st.style.height=phh*k+"px";
+  document.getElementById("notch").style.display=cur===1||cur===3?"none":"block";
+  [...bar.querySelectorAll("button")].forEach((b,i)=>b.classList.toggle("on",i===cur));
+}
+D.forEach((d,i)=>{const b=document.createElement("button");b.textContent=d[0];b.onclick=()=>{cur=i;layout();};bar.appendChild(b);});
+const r=document.createElement("button");r.textContent="↻ Muat ulang";r.onclick=()=>f.contentWindow.location.reload();bar.appendChild(r);
+addEventListener("resize",layout);layout();
+</script></body></html>
