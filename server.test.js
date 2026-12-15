@@ -725,7 +725,7 @@ test('hapus pendaftar otomatis: mati secara bawaan, hanya yang tidak menjadi sis
   void SMP;
 });
 
-test('jadwal pelajaran: CRUD, impor massal (CSV bawaan), PDF, isolasi, wali, guru hanya baca', async (t) => {
+test('jadwal pelajaran: CRUD, impor massal (CSV bawaan), PDF, isolasi, wali, guru hanya baca', { skip: !require('node:fs').existsSync(`${__dirname}/data/jadwal/SMP.csv`) && 'data/jadwal/*.csv tidak ada (folder data/ tidak ikut git)' }, async (t) => {
   const fs = require('node:fs');
   const { client } = await boot(t);
   const yys = client();
