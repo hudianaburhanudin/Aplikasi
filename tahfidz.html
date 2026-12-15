@@ -868,7 +868,7 @@ function accSheet(){
   const nm=(AU&&AU.nama)||"Akun lokal",ini=(nm.trim()[0]||"T").toUpperCase();
   const info=AU&&AU.role==="admin"?`<div class="note">Admin / guru · tanpa NISN<br>Terdaftar di perangkat ini.</div>`:AU&&AU.nisn?`<div class="note">NISN ${AU.nisn}${AU.jenjang?" · "+AU.jenjang:""}${AU.kelas?" kelas "+AU.kelas:""}<br>Terdaftar di perangkat ini. Untuk pindah perangkat, hubungi admin sekolah.</div>`:`<div class="note">Data tersimpan hanya di perangkat ini.</div>`;
   openSheet("Akun",`<div class="card pad" style="text-align:center"><div style="width:84px;height:84px;border-radius:50%;background:var(--card2);margin:0 auto 8px;display:grid;place-items:center;font-size:2.4rem;font-weight:700;color:var(--brand)">${ini}</div><b>${nm}</b>${info}</div>
-   <div class="grpc"><button class="srow" id="aHelp"><span class="t">Cara kerja &amp; batasan</span><span class="v">›</span></button><button class="srow" id="aShare"><span class="t">Bagikan App</span><span class="v">${IC.share}</span></button></div>`,b=>{$("aHelp").onclick=helpSheet;$("aShare").onclick=()=>shareText("Tahfidz in Brabo: hafalan per kata dengan pengenal suara.");});
+   <div class="grpc"><button class="srow" id="aHelp"><span class="t">Cara kerja &amp; batasan</span><span class="v">›</span></button><button class="srow" id="aPriv"><span class="t">Kebijakan privasi</span><span class="v">›</span></button><button class="srow" id="aShare"><span class="t">Bagikan App</span><span class="v">${IC.share}</span></button></div>`,b=>{$("aHelp").onclick=helpSheet;$("aPriv").onclick=privSheet;$("aShare").onclick=()=>shareText("Tahfidz in Brabo: hafalan per kata dengan pengenal suara.");});
 }
 
 /* ---------- pengaturan ---------- */
@@ -1034,10 +1034,52 @@ function startApp(){
   if(!NOGATE)showHome("dash");
 }
 
+/* ---------- panel admin/guru & privasi ---------- */
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function privSheet(){
+  openSheet("Kebijakan privasi",`<p class="note"><b>Data yang disimpan.</b> NISN, nama lengkap, email, tempat dan tanggal lahir yang Anda isi saat mendaftar, serta progres hafalan (halaman, ayat, kesalahan, jumlah kata harian).</p>
+  <p class="note"><b>Tujuan.</b> Hanya untuk memastikan pemakai adalah siswa terdaftar RA Muslimat, MI, SMP Plus atau SMK Miftahul Ulum, dan agar guru dapat memantau perkembangan hafalan.</p>
+  <p class="note"><b>Suara.</b> Rekaman suara tidak disimpan. Pengenalan suara dilakukan oleh peramban atau sistem perangkat Anda (Google/Apple), sesuai kebijakan penyedianya.</p>
+  <p class="note"><b>Akses.</b> Data hanya dapat dilihat oleh admin/guru sekolah. Data tidak dijual atau dibagikan ke pihak lain. Untuk koreksi atau penghapusan data, hubungi admin sekolah.</p>`);
+}
+async function adminCall(fn,body){const r=await rpc(fn,Object.assign({p_kunci:AU.kunci},body));if(!r.ok||!r.j||!r.j.ok){toast("Gagal: "+((r.j&&r.j.alasan)||"periksa koneksi"),2500);return null;}return r.j;}
+function adminSheet(){
+  openSheet("Panel Admin / Guru",`<div class="note" style="margin-bottom:8px">Cari berdasarkan NISN atau nama. Kosongkan untuk melihat semua (maks. 200).</div>
+  <form id="adF" style="display:flex;gap:8px;margin-bottom:8px"><input id="adQ" placeholder="NISN atau nama" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--line,#8884);background:var(--card2);color:inherit"><button class="btn" type="submit">Cari</button></form>
+  <div class="chips" id="adJ" style="margin-bottom:8px">${["","RA","MI","SMP","SMK"].map(j=>`<span class="chip${j===""?" on":""}" data-j="${j}">${j||"SEMUA"}</span>`).join("")}</div>
+  <div id="adSum" class="note"></div><div id="adL" class="card"></div>`,b=>{
+    let jen="";
+    const run=async()=>{
+      $("adL").innerHTML='<div class="mid">Memuat…</div>';
+      const j=await adminCall("admin_cari",{p_q:$("adQ").value,p_jenjang:jen});
+      if(!j){$("adL").innerHTML="";return;}
+      const L=j.siswa;
+      $("adSum").textContent=`${L.length} siswa · terdaftar di perangkat: ${L.filter(x=>x.terdaftar).length} · aktif menghafal 7 hari: ${L.filter(x=>x.kata_7hari>0).length}`;
+      $("adL").innerHTML=L.length?L.map(x=>`<div class="row" data-n="${esc(x.nisn)}"><div class="num">${x.ayat_dihafal}</div><div class="t"><b>${esc(x.nama)}</b><small>${esc(x.nisn)} · ${esc(x.jenjang||"")} ${esc(x.kelas||"")} · ${esc(x.status)} · ${x.terdaftar?"terdaftar":"belum daftar"}<br>${x.ayat_dihafal} ayat hafal · ${x.ayat_dibaca} dibaca · ${x.kata_7hari} kata/7 hari${x.terakhir?" · terakhir "+new Date(x.terakhir).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):""}</small></div></div>`).join(""):'<div class="mid">Tidak ditemukan</div>';
+      $("adL").querySelectorAll(".row").forEach(r=>r.onclick=()=>adminDetail(L.find(x=>x.nisn===r.dataset.n),run));
+    };
+    $("adF").onsubmit=e=>{e.preventDefault();run();};
+    $("adJ").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{jen=c.dataset.j;$("adJ").querySelectorAll(".chip").forEach(z=>z.classList.toggle("on",z===c));run();});
+    run();
+  });
+}
+function adminDetail(x,back){
+  if(!x)return;
+  openSheet(esc(x.nama),`<div class="note">${esc(x.nisn)} · ${esc(x.jenjang||"")} ${esc(x.kelas||"")}<br>Status: <b>${esc(x.status)}</b> · ${x.terdaftar?"perangkat terdaftar":"belum ada perangkat"}</div>
+  <div class="grpc"><button class="srow" id="adReset"><span class="t">Reset perangkat (izinkan pindah HP)</span><span class="v">›</span></button>
+  ${["aktif","lulus","nonaktif"].filter(t=>t!==x.status).map(t=>`<button class="srow" data-st="${t}"><span class="t">Ubah status menjadi ${t}</span><span class="v">›</span></button>`).join("")}
+  <button class="srow" id="adBack"><span class="t">Kembali ke daftar</span><span class="v">‹</span></button></div>`,b=>{
+    $("adReset").onclick=async()=>{if(!confirm("Reset perangkat "+x.nama+"? Siswa dapat mendaftar ulang di HP baru. Progres tetap tersimpan."))return;const j=await adminCall("admin_reset_perangkat",{p_nisn:x.nisn});if(j){toast("Perangkat direset",1800);closeSheet();adminSheet();}};
+    b.querySelectorAll("[data-st]").forEach(z=>z.onclick=async()=>{if(!confirm("Ubah status "+x.nama+" menjadi "+z.dataset.st+"?"))return;const j=await adminCall("admin_ubah_status",{p_nisn:x.nisn,p_status:z.dataset.st});if(j){toast("Status diubah",1800);closeSheet();adminSheet();}});
+    $("adBack").onclick=()=>{closeSheet();adminSheet();};
+  });
+}
+
 /* ---------- init ---------- */
 function init(){
   // drawer
   const items=[["dash","Dashboard",()=>showHome("dash")],["target","Target",()=>showHome("target")],["layers","Menghafal",()=>showHome("hafal")],["chart","Aktivitas",()=>showHome("aktif")],["search","Cari",()=>showHome("cari")],["sliders","Pengaturan",()=>{closeDrawer();renderSettings();showScreen("set");}],["user","Akun",()=>{closeDrawer();accSheet();}]];
+  if(AU&&AU.role==="admin")items.splice(6,0,["user","Panel Admin",()=>{closeDrawer();adminSheet();}]);
   items.forEach(([i,t,f])=>{const b=document.createElement("button");b.innerHTML=`<span>${gi(i)}</span>${t}`;b.onclick=f;$("drawer").appendChild(b);});
   $("bMenu").onclick=()=>{$("drawer").classList.add("on");$("scrim").classList.add("on");};$("scrim").onclick=closeDrawer;
   $("bSearch").onclick=()=>showHome("cari");$("chip").onclick=e=>{if(e.target.closest("#cBm"))return;showHome("cari");};

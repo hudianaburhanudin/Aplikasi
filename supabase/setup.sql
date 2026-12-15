@@ -191,3 +191,62 @@ grant execute on function public.status_admin(text) to anon, authenticated;
 -- Membuat kode admin (ganti KODE-RAHASIA-ANDA dengan kode panjang yang acak, lalu jalankan):
 --   insert into public.admin_akses (kode_hash, nama) values (public._hash(upper(trim('KODE-RAHASIA-ANDA'))), 'Nama Admin');
 -- Mencabut: update public.admin_akses set aktif = false where nama = 'Nama Admin';
+-- 9) Panel admin/guru: cari siswa, reset perangkat, ringkasan progres.
+-- Semua fungsi memeriksa dulu bahwa perangkat pemanggil adalah perangkat admin yang aktif.
+create or replace function public._admin_ok(p_kunci text) returns boolean
+language sql security definer stable set search_path = public, pg_temp as $$
+  select exists (select 1 from public.admin_perangkat d join public.admin_akses a on a.kode_hash = d.kode_hash
+                 where d.kunci_hash = public._hash(p_kunci) and a.aktif);
+$$;
+
+create or replace function public.admin_cari(p_kunci text, p_q text default '', p_jenjang text default null, p_kelas text default null)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare q text := trim(coalesce(p_q,'')); r jsonb;
+begin
+  if not public._admin_ok(p_kunci) then return jsonb_build_object('ok', false, 'alasan', 'bukan_admin'); end if;
+  select coalesce(jsonb_agg(x order by x->>'nama'), '[]'::jsonb) into r from (
+    select jsonb_build_object(
+      'nisn', s.nisn, 'nama', s.nama, 'jenjang', s.jenjang, 'kelas', s.kelas, 'status', s.status,
+      'terdaftar', (p.nisn is not null),
+      'terakhir', p.terakhir_dibuka,
+      'ayat_dihafal', coalesce((select count(*) from jsonb_object_keys(coalesce(g.data->'srs','{}'::jsonb))), 0),
+      'ayat_dibaca', coalesce((select count(*) from jsonb_object_keys(coalesce(g.data->'read','{}'::jsonb))), 0),
+      'kata_7hari', coalesce((select sum(coalesce((v->>'words')::int,0)) from jsonb_each(coalesce(g.data->'daily','{}'::jsonb)) e(k,v)
+                              where e.k >= to_char(current_date - 6, 'YYYY-MM-DD')), 0)
+    ) x
+    from public.siswa_terdaftar s
+    left join public.perangkat p on p.nisn = s.nisn
+    left join public.progres g on g.nisn = s.nisn
+    where (q = '' or s.nisn like q || '%' or s.nama ilike '%' || q || '%')
+      and (p_jenjang is null or p_jenjang = '' or s.jenjang = p_jenjang)
+      and (p_kelas is null or p_kelas = '' or s.kelas = p_kelas)
+    limit 200
+  ) t;
+  return jsonb_build_object('ok', true, 'siswa', r);
+end $$;
+
+create or replace function public.admin_reset_perangkat(p_kunci text, p_nisn text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare n int;
+begin
+  if not public._admin_ok(p_kunci) then return jsonb_build_object('ok', false, 'alasan', 'bukan_admin'); end if;
+  delete from public.perangkat where nisn = p_nisn; get diagnostics n = row_count;
+  return jsonb_build_object('ok', true, 'dihapus', n);
+end $$;
+
+create or replace function public.admin_ubah_status(p_kunci text, p_nisn text, p_status text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not public._admin_ok(p_kunci) then return jsonb_build_object('ok', false, 'alasan', 'bukan_admin'); end if;
+  if p_status not in ('aktif','lulus','nonaktif') then return jsonb_build_object('ok', false, 'alasan', 'status_salah'); end if;
+  update public.siswa_terdaftar set status = p_status where nisn = p_nisn;
+  return jsonb_build_object('ok', found);
+end $$;
+
+revoke all on function public._admin_ok(text) from public, anon, authenticated;
+revoke all on function public.admin_cari(text, text, text, text) from public;
+revoke all on function public.admin_reset_perangkat(text, text) from public;
+revoke all on function public.admin_ubah_status(text, text, text) from public;
+grant execute on function public.admin_cari(text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_reset_perangkat(text, text) to anon, authenticated;
+grant execute on function public.admin_ubah_status(text, text, text) to anon, authenticated;

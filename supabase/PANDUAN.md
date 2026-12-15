@@ -58,3 +58,9 @@ update public.admin_akses set aktif = false where nama = 'Nama Admin';
 ```
 Melepas satu perangkat admin: `delete from public.admin_perangkat where nama_lengkap = 'Pak Guru';`
 Melihat perangkat admin: `select nama_lengkap, email, dibuat, terakhir_dibuka from public.admin_perangkat order by terakhir_dibuka desc;`
+
+## 7. Panel Admin di dalam aplikasi
+Masuk lewat "Saya admin/guru" memakai kode admin. Di menu samping muncul **Panel Admin**: cari siswa
+(NISN/nama), filter jenjang, lihat ayat hafal/dibaca dan kata 7 hari terakhir, **reset perangkat**
+(agar siswa bisa pindah HP; progres tetap), dan ubah status (aktif/lulus/nonaktif).
+Bila fungsi belum ada di proyek Anda, jalankan ulang `supabase/setup.sql` (aman diulang).
