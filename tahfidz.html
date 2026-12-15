@@ -41,14 +41,24 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-lin
 #cBm{font-size:1.5rem;color:var(--mute);flex:none}
 #cBm.on{color:var(--brand);fill:var(--brand)}
 #lines{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:6px 14px;direction:rtl;background:var(--page);overflow:hidden;position:relative}
-.ln{height:var(--lh,48px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
+.ln{height:var(--lh,48px);border-bottom:1px solid transparent;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
 .ln.c{border-bottom-color:transparent}
 .ln .in{display:inline-block;white-space:nowrap}
-.ln.ban{position:relative;box-sizing:border-box;border:1.5px solid var(--gold);border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 3px var(--page),inset 0 0 0 4px var(--gold);color:var(--gold);margin:3px 0;padding:0 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;overflow:visible}
-.ln.ban .nm{font-size:.78em;line-height:1.7;padding:.1em 0;white-space:nowrap;text-align:center}
-.ln.ban .mt{font-size:.62em;line-height:1.7;white-space:nowrap;color:var(--gold);direction:rtl}
-.ln.ban .mt.l{justify-self:start}.ln.ban .mt.r{justify-self:end}
-.ln.ban .mt b{font-size:1.15em}
+.ln.ban{position:relative;box-sizing:border-box;height:var(--lh);border:2px solid var(--gold);border-radius:3px;box-shadow:inset 0 0 0 2px var(--page),inset 0 0 0 3.5px var(--gold);color:var(--gold);margin:2px 0;padding:0;overflow:hidden;background:var(--page)}
+.ln.ban::before{content:"";position:absolute;inset:6px;background:var(--gold);opacity:.5;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1 11 6 6 11 1 6Z' fill='none' stroke='%23000' stroke-width='1'/%3E%3Ccircle cx='6' cy='6' r='1.2'/%3E%3C/svg%3E") 0 0/9px 9px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1 11 6 6 11 1 6Z' fill='none' stroke='%23000' stroke-width='1'/%3E%3Ccircle cx='6' cy='6' r='1.2'/%3E%3C/svg%3E") 0 0/9px 9px}
+.ln.ban .bo{position:absolute;inset:6px;display:flex;align-items:center;justify-content:space-between;padding:0 3px}
+.ln.ban .bcar{flex:1;margin:0 8px;height:76%;background:var(--page);border:1.5px solid var(--gold);border-radius:999px;box-shadow:0 0 0 2px var(--page),0 0 0 3px var(--gold);display:grid;place-items:center}
+.ln.ban .nm{font-size:.8em;line-height:1;transform:translateY(-.2em);white-space:nowrap;color:var(--ink)}
+.ln.ban .bmed{flex:none;box-sizing:border-box;width:calc(var(--lh) * .8);height:calc(var(--lh) * .8);border-radius:50%;background:var(--page);border:1.5px solid var(--gold);box-shadow:0 0 0 2px var(--page),0 0 0 3px var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.42em;line-height:1.15;direction:rtl;text-align:center}
+.ln.ban .bmed b{font-size:1.25em;font-weight:700}
+#splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:var(--bg);pointer-events:none;transition:opacity .6s}
+#splash.out{opacity:0}
+#splash .sp-in{display:flex;flex-direction:column;align-items:center;gap:14px;animation:spIn 1s ease-out both}
+#splash .sp-logo{width:96px;height:96px;border-radius:24px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#splash .sp-bsm{font-family:"Amiri Quran",serif;font-size:2.1rem;line-height:1.9;color:var(--ink);direction:rtl;text-align:center;margin-top:18px}
+#splash .sp-t{font-size:1.9rem;font-weight:800;letter-spacing:.04em;color:var(--brand)}
+#splash .sp-s{font-size:.95rem;color:var(--mute);letter-spacing:.2em;text-transform:uppercase;margin-top:-8px}
+@keyframes spIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .ln.bsm{border-bottom-color:transparent}
 .w{cursor:pointer;transition:color .2s,background .2s;border-radius:6px}
 .w.pend{color:var(--ink)}
@@ -62,7 +72,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-lin
 .w.cur{box-shadow:0 3px 0 var(--hl)}
 .w.err{background:rgba(255,123,107,.3)!important;color:var(--bad)!important}
 .w.dim,.end.dim{opacity:.18}
-.end{display:inline-block;width:1.6em;height:1.6em;line-height:1.65em;font-size:.55em;text-align:center;border-radius:50%;border:1.5px solid var(--ink);box-shadow:0 0 0 2.5px var(--page),0 0 0 3.5px var(--ink);margin:0 .5em;vertical-align:middle;font-family:system-ui,sans-serif;font-weight:600;direction:ltr}
+.end{position:relative;display:inline-block;width:2em;height:2em;line-height:2.05em;font-size:.55em;text-align:center;margin:0 .35em;vertical-align:middle;font-family:system-ui,sans-serif;font-weight:700;direction:ltr}
+.end::before{content:"";position:absolute;inset:0;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000'%3E%3Ccircle cx='50' cy='50' r='33' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='25' stroke-width='3'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='93.0' cy='50.0' r='6.5'/%3E%3Ccircle cx='87.2' cy='71.5' r='6.5'/%3E%3Ccircle cx='71.5' cy='87.2' r='6.5'/%3E%3Ccircle cx='50.0' cy='93.0' r='6.5'/%3E%3Ccircle cx='28.5' cy='87.2' r='6.5'/%3E%3Ccircle cx='12.8' cy='71.5' r='6.5'/%3E%3Ccircle cx='7.0' cy='50.0' r='6.5'/%3E%3Ccircle cx='12.8' cy='28.5' r='6.5'/%3E%3Ccircle cx='28.5' cy='12.8' r='6.5'/%3E%3Ccircle cx='50.0' cy='7.0' r='6.5'/%3E%3Ccircle cx='71.5' cy='12.8' r='6.5'/%3E%3Ccircle cx='87.2' cy='28.5' r='6.5'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000'%3E%3Ccircle cx='50' cy='50' r='33' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='25' stroke-width='3'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='93.0' cy='50.0' r='6.5'/%3E%3Ccircle cx='87.2' cy='71.5' r='6.5'/%3E%3Ccircle cx='71.5' cy='87.2' r='6.5'/%3E%3Ccircle cx='50.0' cy='93.0' r='6.5'/%3E%3Ccircle cx='28.5' cy='87.2' r='6.5'/%3E%3Ccircle cx='12.8' cy='71.5' r='6.5'/%3E%3Ccircle cx='7.0' cy='50.0' r='6.5'/%3E%3Ccircle cx='12.8' cy='28.5' r='6.5'/%3E%3Ccircle cx='28.5' cy='12.8' r='6.5'/%3E%3Ccircle cx='50.0' cy='7.0' r='6.5'/%3E%3Ccircle cx='71.5' cy='12.8' r='6.5'/%3E%3Ccircle cx='87.2' cy='28.5' r='6.5'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;opacity:.9}
 @keyframes pop{0%{transform:scale(.7);opacity:.2}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 #heard{position:absolute;left:0;right:0;bottom:0;padding:2px 12px;direction:rtl;text-align:center;color:var(--mute);font-size:.95rem;pointer-events:none;background:linear-gradient(transparent,var(--page) 60%)}
 #rbot{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);position:relative}
@@ -209,6 +220,7 @@ select.sm{width:auto;border:0;background:none;color:var(--ink)}
 </style>
 </head>
 <body>
+<div id="splash"><div class="sp-in"><img class="sp-logo" alt=""><div class="sp-bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><div class="sp-t">Pondok Brabo</div><div class="sp-s">Tahfidz in Brabo</div></div></div>
 <div id="app">
 
   <!-- ===== PEMBACA ===== -->
@@ -398,7 +410,9 @@ function renderPage(){
   let wi=0,h="";
   const lastLineIdx=(()=>{let l=-1;lay.forEach((x,i)=>{if(typeof x==="number")l=i;});return l;})();
   lay.forEach((x,i)=>{
-    if(x==="S"){const a=P.W[wi]?P.ayat[P.W[wi].ai]:P.ayat[P.ayat.length-1];h+=`<div class="ln ban c"><span class="mt l">${ayatAr(QURAN.t[a.s-1].length)}</span><span class="nm">سُورَةُ ${QURAN.N[a.s-1]}</span><span class="mt r">${MADANI.has(a.s)?"مدنية":"مكية"}</span></div>`;return;}
+    if(x==="S"){const a=P.W[wi]?P.ayat[P.W[wi].ai]:P.ayat[P.ayat.length-1],cnt=QURAN.t[a.s-1].length;
+      const cm=cnt===1?`<b>١</b>آية`:cnt===2?`<b>٢</b>آيتان`:`<b>${arNum(cnt)}</b>${cnt<=10?"آيات":"آية"}`;
+      h+=`<div class="ln ban c"><div class="bo"><span class="bmed">${cm}</span><span class="bcar"><span class="nm">سُورَةُ ${QURAN.N[a.s-1]}</span></span><span class="bmed"><b>${MADANI.has(a.s)?"مدنية":"مكية"}</b></span></div></div>`;return;}
     if(x==="B"){h+=`<div class="ln bsm c"><div class="in">${BSM}</div></div>`;return;}
     let n=Math.abs(x);if(i===lastLineIdx)n=P.W.length-wi;         // sisa kata masuk baris terakhir
     n=Math.min(n,P.W.length-wi);
@@ -420,13 +434,15 @@ function fit(){
   const cs=getComputedStyle(box),W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),H=box.clientHeight-12;
   if(W<=0||H<=0)return;
   const lh=Math.min(H/15,76);box.style.setProperty("--lh",lh+"px");
-  let fs=lh*.62*S.set.size;box.style.fontSize=fs+"px";
-  box.querySelectorAll(".in").forEach(e=>e.style.wordSpacing="0");
+  let fs=lh*.68*S.set.size;box.style.fontSize=fs+"px";
+  box.querySelectorAll(".in").forEach(e=>{e.style.wordSpacing="0";e.style.fontSize="";});
   let mx=0;box.querySelectorAll(".ln:not(.ban):not(.bsm) .in").forEach(e=>{mx=Math.max(mx,e.getBoundingClientRect().width);});
   if(mx>W){fs*=W/mx*.995;box.style.fontSize=fs+"px";}
   box.querySelectorAll(".ln:not(.c):not(.ban):not(.bsm) .in").forEach(e=>{
     const gaps=e.children.length-1;if(gaps<1)return;
-    const nat=e.getBoundingClientRect().width,extra=(W-nat)/gaps;
+    e.style.fontSize="";let nat=e.getBoundingClientRect().width;
+    if(nat<W){const sc=Math.min(W/nat,1.1);if(sc>1.01){e.style.fontSize=(sc*100)+"%";nat=e.getBoundingClientRect().width;}}
+    const extra=(W-nat)/gaps;
     if(extra>0)e.style.wordSpacing=Math.min(extra,fs*.9)+"px";
   });
 }
@@ -1112,6 +1128,8 @@ function init(){
   };
   applySettings();loadPage(S.page);
 }
+try{document.documentElement.dataset.theme=S.set.theme;const lg=document.querySelector(".dlogo");if(lg)document.querySelector("#splash .sp-logo").src=lg.src;}catch{}
+setTimeout(()=>{const sp=$("splash");if(sp){sp.classList.add("out");setTimeout(()=>sp.remove(),700);}},2200);
 initAuth();initAdmin();
 (async()=>{if(await gate()){await pullProgress();startApp();}})();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
