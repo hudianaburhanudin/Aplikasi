@@ -345,6 +345,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 const TH={longgar:.65,sedang:.75,ketat:.85};
 function ok(t,k,interimLast){
   if(!t||!k)return false;if(t===k)return true;
+  if(S.set.mk)return false;                     // koreksi makhraj: huruf harus tepat
   if(interimLast&&k.length<=3)return false;
   const L=Math.max(t.length,k.length);if(L<=2)return false;
   return 1-lev(t,k)/L>=TH[S.set.strict];
@@ -352,7 +353,7 @@ function ok(t,k,interimLast){
 const tokenize=s=>s.split(/\s+/).map(key).filter(Boolean);
 
 /* ---------- penyimpanan ---------- */
-const DEF={rem:{on:false,time:"20:00",last:""},page:1,mode:"hafalan",set:{strict:"sedang",size:1,auto:true,type:false,theme:"hijau",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
+const DEF={rem:{on:false,time:"20:00",last:""},page:1,mode:"hafalan",set:{mk:true,strict:"sedang",size:1,auto:true,type:false,theme:"hijau",hl:"hijau",hide:"garis",firstCue:false,beep:true,vib:true,cue:true,dueFirst:true},
   mist:[],srs:{},read:{},daily:{},sess:[],targets:{},arch:[],bm:[],flags:{}};
 let S=(()=>{try{const j=JSON.parse(localStorage.getItem("thf3")||"{}");const d=structuredClone(DEF);return Object.assign(d,j,{set:Object.assign(d.set,j.set)});}catch{return structuredClone(DEF);}})();
 if(!S.mig1){S.mig1=1;S.set.theme="hijau";if(S.set.hl==="hijau")S.set.hl="hijau";}
@@ -504,9 +505,23 @@ function pickTarget(){
 function syncOff(){if(recSt){recSt.off=lastLen;recSt.anchor=P?gidx(P.p,c):0;recSt.target=recSt.anchor;recSt.miss.clear();}}
 
 /* ---------- inti: kemajuan, kesalahan, jadwal ulang ---------- */
-function recordMistake(g,type,heard){
+/* Koreksi makhraj: petunjuk huruf yang tertukar */
+const MK={"ث":"Ujung lidah di antara gigi seri atas dan bawah, desis lembut.","س":"Ujung lidah dekat gigi seri bawah, desis tipis.","ص":"Seperti س tetapi tebal (lidah terangkat).","ذ":"Ujung lidah di antara gigi seri atas dan bawah, bersuara.","ز":"Ujung lidah dekat gigi seri bawah, berdengung.","ظ":"Seperti ذ tetapi tebal (lidah terangkat).","د":"Ujung lidah menempel gusi atas, tipis.","ض":"Sisi lidah menempel geraham atas, tebal.","ت":"Ujung lidah menempel gusi atas, tipis.","ط":"Seperti ت tetapi tebal, ledakan kuat.","ح":"Tengah tenggorokan, desah tanpa getar.","ه":"Pangkal tenggorokan, desah ringan.","خ":"Ujung tenggorokan, gesekan kasar.","غ":"Ujung tenggorokan, bergetar.","ك":"Pangkal lidah bagian depan, tipis.","ق":"Pangkal lidah paling dalam, tebal.","ع":"Tengah tenggorokan, suara ditekan.","ش":"Tengah lidah, desis lebar.","ج":"Tengah lidah menempel langit-langit."};
+function mkTip(exp,heard){
+  if(!exp||!heard||exp===heard)return "";
+  if(1-lev(exp,heard)/Math.max(exp.length,heard.length)<.5)return "";
+  let i=0;while(i<exp.length&&i<heard.length&&exp[i]===heard[i])i++;
+  let j=0;while(j<exp.length-i&&j<heard.length-i&&exp[exp.length-1-j]===heard[heard.length-1-j])j++;
+  const e=exp.slice(i,exp.length-j),h=heard.slice(i,heard.length-j);
+  if(e.length===1&&h.length===1)return `Huruf ${e} terdengar ${h}. ${MK[e]||""}`.trim();
+  if(e&&!h)return `Huruf ${e} kurang jelas. ${MK[e]||""}`.trim();
+  if(!e&&h)return `Ada huruf tambahan ${h}.`;
+  return `Terdengar “${heard}”, seharusnya “${exp}”.`;
+}
+function recordMistake(g,type,heard,tip){
   const w=P.W[g],a=P.ayat[w.ai];
-  S.mist.push({s:a.s,n:a.n,w:g-a.start+1,p:P.p,type,h:heard||"",t:Date.now()});
+  S.mist.push({s:a.s,n:a.n,w:g-a.start+1,p:P.p,type,h:heard||"",t:Date.now(),...(tip?{tip}:{})});
+  if(tip)toast(tip,3800);
   if(S.mist.length>800)S.mist.splice(0,S.mist.length-800);
   D().mist++;runM[a.s+":"+a.n]=(runM[a.s+":"+a.n]||0)+1;
   flash.add(g);setTimeout(()=>{flash.delete(g);paintAll();},900);errSnd();
@@ -586,7 +601,7 @@ function feed(T,final,st){
   for(const g of r.miss){const kk="m"+g;if(st.flag.has(kk))continue;st.flag.add(kk);st.miss.add(g);
     const loc=g-PO[P.p-1];if(loc>=0&&loc<P.W.length){recordMistake(loc,"terlewat");bad=true;}}
   for(const [g,tok] of r.bad){const kk=g+":"+tok;if(st.flag.has(kk))continue;st.flag.add(kk);
-    const loc=g-PO[P.p-1];if(loc>=0&&loc<P.W.length){recordMistake(loc,"salah",tok);bad=true;}}
+    const loc=g-PO[P.p-1];if(loc>=0&&loc<P.W.length){recordMistake(loc,"salah",tok,S.set.mk?mkTip(keyAt(g),tok):"");bad=true;}}
   reconcile(st);
   if(bad)$("lines").animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:250});
   save();paintAll();
@@ -834,7 +849,7 @@ function riwayatSheet(tab){
   if(!all.length)h+='<div class="mid">Belum ada kesalahan</div>';
   else{
     h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button><button class="btn full" id="delAll" style="margin-bottom:12px;color:var(--bad)">Hapus semua riwayat kesalahan</button>`;
-    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map((m,i)=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div><button class="btn" data-del="${i}" aria-label="Hapus" style="padding:6px 10px;min-width:0">✕</button></div>`).join("")}</div>`;
+    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map((m,i)=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""}${m.tip?`<br>${esc(m.tip)}`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div><button class="btn" data-del="${i}" aria-label="Hapus" style="padding:6px 10px;min-width:0">✕</button></div>`).join("")}</div>`;
     else h+=`<div class="card">${freq.map(([k,v])=>{const m=v.m;return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num">${v.n}×</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w}</small></div><button class="btn" data-delw="${k}" aria-label="Hapus" style="padding:6px 10px;min-width:0">✕</button></div>`;}).join("")}</div>`;
   }
   openSheet("Riwayat Kesalahan",h,b=>{
@@ -877,7 +892,7 @@ function micTestSheet(){
 }
 function helpSheet(){
   openSheet("Cara kerja & batasan",`<p class="note"><b>Baca</b>: teks terlihat, kata yang Anda baca ditandai (kata terlewat merah). <b>Hafalan</b>: teks tertutup; kata muncul hanya saat dibaca benar dan berurutan. <b>Uji Acak</b>: satu ayat acak di halaman, ditutup penuh. Ketuk sebuah kata untuk mulai dari situ; geser layar kiri/kanan untuk pindah halaman.</p>
-   <p class="note">Pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf/makhraj yang jauh berbeda biasanya membuat kata tidak dikenali; mad, dengung, dan perbedaan halus tidak dinilai. Gunakan sebagai pendamping setoran, bukan pengganti guru/muqri.</p>
+   <p class="note">Pengenal suara peramban mengenali <i>kata</i>, bukan menilai tajwid. Huruf/makhraj yang jauh berbeda biasanya membuat kata tidak dikenali; mad, dengung, dan perbedaan halus tidak dinilai. Koreksi makhraj (Pengaturan) menolak kata bila hurufnya tidak sama persis dengan yang terdengar (misalnya ح terdengar ه), tetapi hasilnya tetap bergantung pada pengenal suara perangkat. Gunakan sebagai pendamping setoran, bukan pengganti guru/muqri.</p>
    <p class="note">Teks Qur'an tertanam di aplikasi (tanpa internet): Uthmani dari paket quran-json (CC BY-SA 4.0), bersumber dari The Noble Qur'an Encyclopedia. Data hafalan hanya tersimpan di perangkat ini.</p>`);
 }
 function accSheet(){
@@ -912,7 +927,7 @@ const chk=k=>`<input type="checkbox" data-k="${k}"${S.set[k]?" checked":""}>`;
 function setSheet(k){
   const L=(t,ctl)=>`<div class="srow"><label>${t}${ctl}</label></div>`;
   const M={
-   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type"))+`<div class="srow"><button class="t" id="mtOpen" style="text-align:left;padding:18px 0;font-size:1rem">${gl("mic","Uji Mikrofon")}</button></div>`,"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
+   recite:["Melafalkan",L("Ketelitian bacaan",sel("strict",[["longgar","Longgar"],["sedang","Sedang"],["ketat","Ketat"]]))+L("Koreksi makhraj (huruf harus tepat, kata tidak muncul jika kurang pas)",chk("mk"))+L("Lanjut halaman otomatis",chk("auto"))+L("Kotak ketik (uji tanpa mikrofon)",chk("type"))+`<div class="srow"><button class="t" id="mtOpen" style="text-align:left;padding:18px 0;font-size:1rem">${gl("mic","Uji Mikrofon")}</button></div>`,"Ketelitian menentukan seberapa mirip bacaan yang dikenali dengan kata yang benar."],
    mushaf:["Tampilan Mushaf",L("Ukuran huruf",`<input type="range" data-k="size" min=".7" max="1" step=".05" value="${S.set.size}">`),"Huruf otomatis menyesuaikan lebar layar; geser untuk memperkecil."],
    hide:["Penyembunyian Ayat",L("Gaya penyembunyian",sel("hide",[["garis","Garis (seperti mushaf)"],["kotak","Kotak"]]))+L("Tampilkan kata pertama tiap ayat",chk("firstCue")),"Berlaku di mode Hafalan dan Uji Acak."],
    hl:["Penyorotan",L("Warna kata yang dibaca",sel("hl",[["hijau","Hijau"],["emas","Emas"],["biru","Biru"],["merah","Merah"]])),""],
