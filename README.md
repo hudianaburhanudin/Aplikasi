@@ -83,6 +83,11 @@ Cara memasukkan santri:
 3. **PPDB online** pondok seperti lembaga lain.
 Setelah itu admin pondok mengatur kelas dan kamar (menu *Kamar* → Penghuni) dan mencatat izin.
 
+### Operasional tambahan
+- **Absensi Guru** (menu Absensi Guru): dicatat admin/staf per hari, lengkap dengan rekap bulanan dan ekspor Excel.
+- **Tahun ajaran baru** (menu Tahun Ajaran → *Mulai tahun ajaran baru*): membuat tahun berikutnya dan menyalin kelas beserta wali kelasnya; bisa langsung diaktifkan.
+- **Lupa password admin:** admin lembaga dapat mereset akun staf/guru di menu Pengguna. Bila admin yayasan lupa, jalankan di server: `node reset-password.js admin` (atau di Docker: `docker compose exec app node reset-password.js admin`), lalu restart aplikasi agar sesi lama berakhir.
+
 ## WhatsApp
 Aplikasi menerima pesan lewat webhook `https://DOMAIN/api/wa/webhook` dan membalas lewat penyedia yang dipilih
 (`WA_PROVIDER`, lihat `.env.example`). Penyedia resmi **Meta WhatsApp Cloud API** disarankan (stabil, nomor tidak

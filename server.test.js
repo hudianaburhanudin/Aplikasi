@@ -1736,3 +1736,38 @@ test('pondok pesantren: siswa sekolah menjadi santri, kamar & kapasitas, izin pu
   assert.deepStrictEqual(ex[0].slice(0, 8), ['No', 'NIS', 'NISN', 'Nama', 'L/P', 'Kelas', 'Kamar', 'Gedung']);
   assert.ok(ex.some((r) => r.includes('SMP VII')));                                                                                                 // asal sekolah tercantum
 });
+
+test('absensi guru, tahun ajaran baru (salin kelas), batas peran', async (t) => {
+  const { client } = await boot(t);
+  const yys = client();
+  const me = await yys('login', 'POST', { username: 'admin', password: 'admin123' });
+  const L = (k) => me.data.lembagas.find((l) => l.kode === k).id;
+  const [MI, SMP] = [L('MI'), L('SMP')];
+  const g1 = (await yys('guru', 'POST', { nama: 'Ust. Ahmad', nip: 'G1' }, MI)).data.id;
+  const g2 = (await yys('guru', 'POST', { nama: 'Ust. Budi', nip: 'G2' }, SMP)).data.id;
+  assert.equal((await yys('absensi-guru?tanggal=' + tgl, 'GET', null, MI)).data.length, 1);
+  assert.equal((await yys('absensi-guru', 'POST', { tanggal: tgl, items: [{ guru_id: g1, status: 'H' }] }, MI)).status, 200);
+  assert.equal((await yys('absensi-guru', 'POST', { tanggal: tgl, items: [{ guru_id: g1, status: 'S', keterangan: 'demam' }] }, MI)).status, 200);
+  assert.equal((await yys('absensi-guru', 'POST', { tanggal: tgl, items: [{ guru_id: g2, status: 'H' }] }, MI)).status, 404);   // guru lembaga lain
+  assert.equal((await yys('absensi-guru', 'POST', { tanggal: tgl, items: [{ guru_id: g1, status: 'X' }] }, MI)).status, 400);
+  const rk = (await yys('rekap-absensi-guru?bulan=' + tgl.slice(0, 7), 'GET', null, MI)).data;
+  assert.equal(rk[0].s, 1); assert.equal(rk[0].h, 0);
+  assert.equal((await yys('export/rekap-absensi-guru?bulan=' + tgl.slice(0, 7), 'GET', null, MI)).status, 200);
+  // guru tidak boleh
+  const u = (await yys('users', 'POST', { username: 'guru1', nama: 'G', role: 'guru', password: 'rahasia123', lembaga_ids: [MI] })).data;
+  assert.ok(u.id || u.ok, JSON.stringify(u));
+  const gc = client(); await gc('login', 'POST', { username: 'guru1', password: 'rahasia123' });
+  assert.equal((await gc('absensi-guru?tanggal=' + tgl, 'GET', null, MI)).status, 403);
+  // tahun baru
+  const kl = await yys('kelas', 'POST', { nama: 'IV', tahun_ajaran: '2026/2027', wali_guru_id: g1 }, MI);
+  assert.ok(kl.data.id);
+  assert.equal((await yys('tahun-baru', 'POST', { nama: '2027-2028' })).status, 400);
+  const tb = await yys('tahun-baru', 'POST', { nama: '2027/2028', dari: '2026/2027' }, MI);
+  assert.equal(tb.status, 200); assert.equal(tb.data.kelas_dibuat, 1);
+  const tb2 = await yys('tahun-baru', 'POST', { nama: '2027/2028', dari: '2026/2027' }, MI);
+  assert.equal(tb2.data.kelas_dibuat, 0); assert.equal(tb2.data.kelas_sudah_ada, 1);
+  assert.equal((await yys('kelas?q=IV', 'GET', null, MI)).data.filter((k) => k.tahun_ajaran === '2027/2028').length, 1);
+  assert.equal((await yys('tahun-baru', 'POST', { nama: '2027/2028', aktifkan: true }, MI)).status, 200);
+  assert.equal((await yys('tahun_ajaran')).data.find((x) => x.aktif).nama, '2027/2028');
+  assert.equal((await gc('tahun-baru', 'POST', { nama: '2028/2029' })).status, 403);
+});

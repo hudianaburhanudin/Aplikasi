@@ -416,6 +416,14 @@ pages.lembaga = crudPage({
 });
 pages.tahun = crudPage({
   key: 'tahun_ajaran', title: 'Tahun Ajaran', single: 'Tahun Ajaran', scoped: false, noExport: true,
+  note: '<p class="empty" style="text-align:left">Awal tahun pelajaran: klik <b>Mulai tahun ajaran baru</b> untuk membuat tahun berikutnya dan menyalin semua kelas (dengan wali kelasnya). Setelah itu jalankan Kenaikan Kelas, lalu Susun Jadwal.</p>',
+  extra: [{ label: '📅 Mulai tahun ajaran baru', run: (load) => {
+    const th = new Date().getFullYear();
+    openForm('Mulai tahun ajaran baru', [{ name: 'nama', label: 'Tahun ajaran baru (mis. 2027/2028)', required: true, full: true, default: `${th + 1}/${th + 2}` },
+      { name: 'dari', label: 'Salin kelas dari tahun ajaran (kosong = tahun aktif)', full: true, load: optTahun },
+      { name: 'aktifkan', label: 'Langsung jadikan aktif?', blank: false, default: 0, options: [{ value: 0, label: 'Belum (aktifkan nanti)' }, { value: 1, label: 'Ya, aktifkan sekarang' }] }], {},
+    async (d) => { const r = await api('tahun-baru', { method: 'POST', body: { nama: d.nama, dari: d.dari || undefined, aktifkan: Number(d.aktifkan) === 1 } }); toast(`${r.nama}: ${r.kelas_dibuat} kelas disalin`); load(); });
+  } }],
   columns: [{ key: 'nama', label: 'Tahun ajaran' }, { key: 'mulai', label: 'Mulai' }, { key: 'selesai', label: 'Selesai' },
     { label: 'Status', render: (r) => r.aktif ? '<span class="badge">aktif</span>' : '' }],
   fields: [{ name: 'nama', label: 'Nama (mis. 2026/2027)', required: true, full: true }, { name: 'mulai', label: 'Mulai', type: 'date' }, { name: 'selesai', label: 'Selesai', type: 'date' },
@@ -1285,11 +1293,38 @@ pages.izin = diPondok(() => crudPage({
     { name: 'alasan', label: 'Alasan', full: true }, { name: 'penjemput', label: 'Penjemput' }],
 }));
 
+// ---- absensi guru ----
+pages.absguru = guard(async () => {
+  $('#main').innerHTML = `<h2>Absensi Guru</h2><div class="bar"><input type="date" id="t" value="${today()}"><button class="btn" id="allH">Semua hadir</button>
+    <span class="grow"></span><button class="btn primary" id="save">Simpan absensi</button></div><div class="tablewrap" id="tbl"></div>
+    <h2 style="margin-top:24px">Rekap bulanan</h2><div class="bar"><input type="month" id="bln" value="${today().slice(0, 7)}"><button class="btn" id="xlsR">⬇ Excel</button></div><div class="tablewrap" id="rekap"></div>`;
+  const load = guard(async () => {
+    const rows = await api('absensi-guru?' + qs({ tanggal: $('#t').value }));
+    $('#tbl').innerHTML = rows.length ? `<table><thead><tr><th>Guru</th>${multi() ? '<th>Lembaga</th>' : ''}<th>Kehadiran</th><th>Keterangan</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr><td>${esc(r.nama)}</td>${multi() ? `<td>${esc(r.lembaga_kode)}</td>` : ''}<td><div class="radios">${[['H', 'Hadir'], ['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpa']].map(([v, l]) =>
+        `<label><input type="radio" name="g${r.guru_id}" value="${v}" ${(r.status || '') === v ? 'checked' : ''}>${l}</label>`).join('')}</div></td><td><input data-k="${r.guru_id}" value="${esc(r.keterangan || '')}" maxlength="200"></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Belum ada data guru.</div>';
+    rekap();
+  });
+  const rekap = guard(async () => {
+    const rows = await api('rekap-absensi-guru?' + qs({ bulan: $('#bln').value }));
+    $('#rekap').innerHTML = rows.length ? `<table><thead><tr><th>Guru</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.nama)}</td><td>${r.h}</td><td>${r.s}</td><td>${r.i}</td><td>${r.a}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Tidak ada data.</div>';
+  });
+  $('#t').onchange = load; $('#bln').onchange = rekap;
+  $('#allH').onclick = () => document.querySelectorAll('#tbl input[value="H"]').forEach((i) => { i.checked = true; });
+  $('#save').onclick = guard(async () => {
+    const items = [...document.querySelectorAll('#tbl input[type=radio]:checked')].map((i) => { const id = Number(i.name.slice(1)); return { guru_id: id, status: i.value, keterangan: (document.querySelector(`[data-k="${id}"]`) || {}).value || '' }; });
+    if (!items.length) return toast('Pilih status kehadiran terlebih dahulu', true);
+    await api('absensi-guru', { method: 'POST', body: { tanggal: $('#t').value, items } }); toast('Absensi guru tersimpan'); rekap();
+  });
+  $('#xlsR').onclick = () => download('export/rekap-absensi-guru?' + qs({ bulan: $('#bln').value }));
+  load();
+});
+
 // ---- shell ----
 const ALL = ['yayasan', 'admin', 'staf'], ADM = ['yayasan', 'admin'], GURU = ['yayasan', 'admin', 'staf', 'guru'];
 const KEU = ['yayasan', 'bendahara_yayasan', 'bendahara'], DASH = ['yayasan', 'admin', 'staf', 'bendahara_yayasan', 'bendahara'];
 const ROLE_LABEL = { yayasan: 'Admin Yayasan', bendahara_yayasan: 'Bendahara Yayasan', admin: 'Admin Lembaga', bendahara: 'Bendahara Lembaga', staf: 'Staf', guru: 'Guru' };
-const MENU = [['dashboard', 'Dashboard', DASH], ['siswa', 'Siswa', ALL], ['guru', 'Guru', ALL], ['kelas', 'Kelas', ALL], ['absensi', 'Absensi', GURU], ['pelanggaran', 'Pelanggaran', GURU],
+const MENU = [['dashboard', 'Dashboard', DASH], ['siswa', 'Siswa', ALL], ['guru', 'Guru', ALL], ['kelas', 'Kelas', ALL], ['absensi', 'Absensi', GURU], ['pelanggaran', 'Pelanggaran', GURU], ['absguru', 'Absensi Guru', ALL],
   ['pendaftar', 'Pendaftar (PPDB)', ALL], ['kenaikan', 'Kenaikan Kelas', ADM], ['nilai', 'Nilai', ALL], ['rapor', 'Rapor', ALL], ['mapelrapor', 'Mapel Rapor', ADM], ['jadwal', 'Jadwal', ALL], ['santri', 'Santri (Pondok)', ALL], ['kamar', 'Kamar / Asrama', ALL], ['izin', 'Izin Santri', ALL], ['penyusun', 'Susun Jadwal', ADM], ['ujian', 'Ujian Online', GURU], ['materi', 'Materi Belajar', GURU], ['akunsiswa', 'Akun Siswa', ALL], ['pembayaran', 'Pembayaran', KEU], ['tagihan', 'Tagihan', KEU], ['pengumuman', 'Pengumuman', ALL], ['jenis', 'Jenis Pelanggaran', ADM], ['whatsapp', 'WhatsApp', ADM], ['permintaan', 'Permintaan Data', ADM], ['pengguna', 'Pengguna', ADM],
   ['lembaga', 'Lembaga', ['yayasan']], ['tahun', 'Tahun Ajaran', ['yayasan']], ['profil', 'Profil Yayasan', ['yayasan']], ['audit', 'Jejak Audit', ['yayasan']]];
 

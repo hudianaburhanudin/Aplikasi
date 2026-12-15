@@ -223,6 +223,11 @@ const MIGRATIONS = [
      tgl_pergi TEXT NOT NULL, tgl_kembali TEXT NOT NULL, tgl_kembali_nyata TEXT, alasan TEXT, penjemput TEXT, dicatat_oleh TEXT,
      dibuat TEXT NOT NULL DEFAULT (datetime('now')));
    CREATE INDEX idx_izin_siswa ON izin_santri(siswa_id, tgl_kembali);`,
+  // v15: absensi guru/staf pengajar
+  `CREATE TABLE absensi_guru (
+     guru_id INTEGER NOT NULL REFERENCES guru(id) ON DELETE CASCADE, tanggal TEXT NOT NULL, status TEXT NOT NULL, keterangan TEXT,
+     PRIMARY KEY (guru_id, tanggal));
+   CREATE INDEX idx_absguru_tgl ON absensi_guru(tanggal);`,
 ];
 
 function migrate(db) {

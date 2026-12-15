@@ -187,6 +187,7 @@ const EXPORTS = {
   // Format rekapitulasi data siswa untuk Satuan Pelayanan Pemenuhan Gizi (MBG/SPPG)
   santri: ['Data Santri', [['No', 'no'], ['NIS', 'nis'], ['NISN', 'nisn'], ['Nama', 'nama'], ['L/P', 'jk'], ['Kelas', 'kelas_nama'], ['Kamar', 'kamar_nama'], ['Gedung', 'kamar_gedung'], ['Status', 'mukim_teks'], ['Asal sekolah', 'asal_sekolah'], ['Wali', 'wali'], ['Telepon', 'telepon'], ['Alamat', 'alamat_lengkap']]],
   sppg: ['Rekapitulasi Data Siswa (SPPG)', [['NO', 'no'], ['NISN', 'nisn'], ['NAMA SISWA', 'nama'], ['UMUR', 'umur'], ['JENIS KELAMIN', 'jk'], ['KELAS', 'kelas_nama'], ['NAMA ORANG TUA / WALI', 'ortu']]],
+  'rekap-absensi-guru': ['Rekap Absensi Guru', [['NIP', 'nip'], ['Nama', 'nama'], ['Lembaga', 'lembaga_kode'], ['Hadir', 'h'], ['Sakit', 's'], ['Izin', 'i'], ['Alpa', 'a']]],
   'rekap-absensi': ['Rekap Absensi', [['NIS', 'nis'], ['Nama', 'nama'], ['Hadir', 'h'], ['Sakit', 's'], ['Izin', 'i'], ['Alpa', 'a']]],
 };
 // Template Excel data siswa (format By Name By Address; baris 2 = petunjuk, baris 3 = contoh; keduanya dilewati saat impor)
@@ -870,6 +871,73 @@ function createApp(dbFile, opts = {}) {
       return { ok: true };
     }
     throw new HttpError(405, 'Metode tidak didukung');
+  }
+
+  // ---- absensi guru (dicatat admin/staf; guru tidak mengisi sendiri) ----
+  function absensiGuru(method, q, body, ctx) {
+    if (ctx.user.role === 'guru') throw new HttpError(403, 'Akses ditolak');
+    const ids = ctx.scope.ids, p = ph(ids);
+    if (method === 'GET') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.tanggal || '')) throw new HttpError(400, 'tanggal (YYYY-MM-DD) wajib diisi');
+      return db.prepare(`SELECT g.id guru_id, g.nip, g.nama, l.kode lembaga_kode, a.status, a.keterangan FROM guru g JOIN lembaga l ON l.id = g.lembaga_id
+        LEFT JOIN absensi_guru a ON a.guru_id = g.id AND a.tanggal = ? WHERE g.lembaga_id IN (${p}) ORDER BY l.id, g.nama`).all(q.tanggal, ...ids);
+    }
+    if (method === 'POST') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.tanggal || '') || !Array.isArray(body.items)) throw new HttpError(400, 'Data absensi guru tidak valid');
+      const up = db.prepare(`INSERT INTO absensi_guru (guru_id, tanggal, status, keterangan) VALUES (?,?,?,?)
+        ON CONFLICT (guru_id, tanggal) DO UPDATE SET status = excluded.status, keterangan = excluded.keterangan`);
+      db.exec('BEGIN');
+      try {
+        for (const it of body.items) {
+          if (!ABSEN.has(it.status)) throw new HttpError(400, 'Status absensi tidak valid');
+          lembagaOf('guru', Number(it.guru_id), ctx);
+          up.run(Number(it.guru_id), body.tanggal, it.status, it.keterangan ? String(it.keterangan).slice(0, 200) : null);
+        }
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return { ok: true };
+    }
+    throw new HttpError(405, 'Metode tidak didukung');
+  }
+  function rekapAbsensiGuru(q, ctx) {
+    if (ctx.user.role === 'guru') throw new HttpError(403, 'Akses ditolak');
+    if (!/^\d{4}-\d{2}$/.test(q.bulan || '')) throw new HttpError(400, 'bulan (YYYY-MM) wajib diisi');
+    const ids = ctx.scope.ids;
+    return db.prepare(`SELECT g.id guru_id, g.nip, g.nama, l.kode lembaga_kode, COALESCE(SUM(a.status = 'H'),0) h, COALESCE(SUM(a.status = 'S'),0) s, COALESCE(SUM(a.status = 'I'),0) i, COALESCE(SUM(a.status = 'A'),0) a
+      FROM guru g JOIN lembaga l ON l.id = g.lembaga_id LEFT JOIN absensi_guru a ON a.guru_id = g.id AND substr(a.tanggal, 1, 7) = ?
+      WHERE g.lembaga_id IN (${ph(ids)}) GROUP BY g.id ORDER BY l.id, g.nama`).all(q.bulan, ...ids);
+  }
+
+  // ---- tahun ajaran baru: buat tahun, salin kelas (beserta wali kelas) dari tahun sebelumnya ----
+  function tahunBaru(body, ctx) {
+    if (ctx.user.role !== 'yayasan' && ctx.user.role !== 'admin') throw new HttpError(403, 'Hanya admin yang boleh membuat tahun ajaran baru');
+    const nama = String(body.nama || '').trim(), m = /^(\d{4})\/(\d{4})$/.exec(nama);
+    if (!m || Number(m[2]) !== Number(m[1]) + 1) throw new HttpError(400, 'Nama tahun ajaran harus berformat 2027/2028');
+    const dari = body.dari ? String(body.dari) : activeTahun();
+    const mulai = body.mulai || `${m[1]}-07-01`, selesai = body.selesai || `${m[2]}-06-30`;
+    const ids = ctx.scope.ids;
+    let dibuat = 0, ada = 0;
+    db.exec('BEGIN');
+    try {
+      if (!db.prepare('SELECT 1 FROM tahun_ajaran WHERE nama = ?').get(nama)) {
+        if (ctx.user.role !== 'yayasan') throw new HttpError(403, 'Tahun ajaran baru dibuat oleh admin yayasan');
+        db.prepare('INSERT INTO tahun_ajaran (nama, mulai, selesai, aktif) VALUES (?,?,?,0)').run(nama, mulai, selesai);
+      }
+      if (body.salin_kelas !== false && dari) {
+        for (const k of db.prepare(`SELECT lembaga_id, nama, wali_guru_id FROM kelas WHERE tahun_ajaran = ? AND lembaga_id IN (${ph(ids)})`).all(dari, ...ids)) {
+          if (db.prepare('SELECT 1 FROM kelas WHERE lembaga_id = ? AND nama = ? AND tahun_ajaran = ?').get(k.lembaga_id, k.nama, nama)) { ada++; continue; }
+          db.prepare('INSERT INTO kelas (lembaga_id, nama, tahun_ajaran, wali_guru_id) VALUES (?,?,?,?)').run(k.lembaga_id, k.nama, nama, k.wali_guru_id);
+          dibuat++;
+        }
+      }
+      if (body.aktifkan) {
+        if (ctx.user.role !== 'yayasan') throw new HttpError(403, 'Hanya admin yayasan yang boleh mengaktifkan tahun ajaran');
+        db.exec('UPDATE tahun_ajaran SET aktif = 0'); db.prepare('UPDATE tahun_ajaran SET aktif = 1 WHERE nama = ?').run(nama);
+      }
+      catat(ctx.user, 'tahun_baru', `${nama}: ${dibuat} kelas disalin dari ${dari || '-'}${body.aktifkan ? ', diaktifkan' : ''}`);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return { nama, kelas_dibuat: dibuat, kelas_sudah_ada: ada, aktif: !!body.aktifkan };
   }
 
   function rekapAbsensi(q, ctx) {
@@ -1668,9 +1736,9 @@ function createApp(dbFile, opts = {}) {
       }
       const ex = EXPORTS[key];
       if (!ex) throw new HttpError(404, 'Data ekspor tidak ditemukan');
-      const data = key === 'rekap-absensi' ? rekapAbsensi(q, ctx) : list(RES[EXPORT_SRC[key] || key], q, ctx);
+      const data = key === 'rekap-absensi-guru' ? rekapAbsensiGuru(q, ctx) : key === 'rekap-absensi' ? rekapAbsensi(q, ctx) : list(RES[EXPORT_SRC[key] || key], q, ctx);
       if (EXPORT_SRC[key] === 'siswa') data.forEach((r, i) => hitungTurunan(r, i, today));
-      const rows = data.map((r) => ex[1].map((c) => r[c[1]] ?? (key === 'rekap-absensi' ? 0 : '')));
+      const rows = data.map((r) => ex[1].map((c) => r[c[1]] ?? (key.startsWith('rekap-absensi') ? 0 : '')));
       if (name === 'export') {
         return file(buildXlsx(ex[0], ex[1].map((c) => c[0]), rows),
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${key}-${today}.xlsx`);
@@ -1843,6 +1911,9 @@ function createApp(dbFile, opts = {}) {
       if (ctx.user.role === 'guru') throw new HttpError(403, 'Akses ditolak');
       return send(res, 200, imporJadwal(await readBody(req), ctx));
     }
+    if (name === 'absensi-guru') return send(res, 200, absensiGuru(method, q, method === 'POST' ? await readBody(req) : {}, ctx));
+    if (name === 'rekap-absensi-guru') return send(res, 200, rekapAbsensiGuru(q, ctx));
+    if (name === 'tahun-baru' && method === 'POST') return send(res, 200, tahunBaru(await readBody(req), ctx));
     if (name === 'rekap-absensi') return send(res, 200, rekapAbsensi(q, ctx));
     if (name === 'absensi') return send(res, 200, absensi(method, q, method === 'POST' ? await readBody(req) : {}, ctx));
     if (name === 'users') return send(res, 200, users(method, id, method === 'POST' || method === 'PUT' ? await readBody(req) : {}, ctx));
@@ -1902,6 +1973,7 @@ if (require.main === module) {
     catch (e) { console.error('Backup otomatis gagal:', e.message); }
   };
   const bersihkan = () => { try { app.berkas.bersihkanYatim(); } catch (e) { console.error('Pembersihan berkas gagal:', e.message); } try { app.purgePendaftar(); } catch (e) { console.error('Penghapusan pendaftar gagal:', e.message); } try { const n = app.purgeWaLog(Number(process.env.WA_LOG_DAYS) || WA_LOG_HARI); if (n) console.log(`Riwayat WhatsApp: ${n} pesan lama dihapus`); } catch (e) { console.error('Pembersihan riwayat gagal:', e.message); } };
+  if (!process.env.BACKUP_RCLONE_REMOTE) console.warn('PERINGATAN: BACKUP_RCLONE_REMOTE belum diatur - cadangan hanya ada di server ini. Atur salinan keluar server (lihat DEPLOY.md bagian 6).');
   cek(); bersihkan(); const timer = setInterval(() => { cek(); bersihkan(); }, 3600e3);
   app.server.listen(port, () => console.log(`Administrasi Yayasan berjalan di http://localhost:${port}`));
   const berhenti = () => { clearInterval(timer); app.server.close(() => { try { app.db.close(); } catch { /* sudah tertutup */ } process.exit(0); }); setTimeout(() => process.exit(0), 5000).unref(); };
