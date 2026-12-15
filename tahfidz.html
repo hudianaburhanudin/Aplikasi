@@ -817,14 +817,18 @@ function riwayatSheet(tab){
   let h=`<div class="chips" style="margin-bottom:10px">${[["riwayat","RIWAYAT"],["frekuensi","FREKUENSI"]].map(([k,l])=>`<span class="chip${k===tab?" on":""}" data-tab="${k}">${l}</span>`).join("")}</div>`;
   if(!all.length)h+='<div class="mid">Belum ada kesalahan</div>';
   else{
-    h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button>`;
-    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map(m=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div></div>`).join("")}</div>`;
-    else h+=`<div class="card">${freq.map(([k,v])=>{const m=v.m;return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num">${v.n}×</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w}</small></div></div>`;}).join("")}</div>`;
+    h+=`<button class="btn full" id="drAll" style="margin-bottom:12px">Latih ulang ${Math.min(bad.length,10)} ayat tersering salah</button><button class="btn full" id="delAll" style="margin-bottom:12px;color:var(--bad)">Hapus semua riwayat kesalahan</button>`;
+    if(tab==="riwayat")h+=`<div class="card">${all.slice(0,100).map((m,i)=>`<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num" style="background:rgba(255,123,107,.18);color:var(--bad)">${gi(m.type==="terlewat"?"skip":"x")}</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w} · ${m.type}${m.h?` · terdengar “${m.h}”`:""} · ${new Date(m.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})} ${hhmm(m.t)}</small></div><button class="btn" data-del="${i}" aria-label="Hapus" style="padding:6px 10px;min-width:0">✕</button></div>`).join("")}</div>`;
+    else h+=`<div class="card">${freq.map(([k,v])=>{const m=v.m;return `<div class="row" data-s="${m.s}" data-n="${m.n}"><div class="num">${v.n}×</div><div class="t"><span class="ar" style="font-size:1.3rem" dir="rtl">${mistWord(m)}</span><small>${ref(m.s,m.n)} · kata ke-${m.w}</small></div><button class="btn" data-delw="${k}" aria-label="Hapus" style="padding:6px 10px;min-width:0">✕</button></div>`;}).join("")}</div>`;
   }
   openSheet("Riwayat Kesalahan",h,b=>{
     b.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>{closeSheet();riwayatSheet(x.dataset.tab);});
     b.querySelectorAll(".row").forEach(r=>r.onclick=()=>gotoAyah(+r.dataset.s,+r.dataset.n,true));
-    const d=b.querySelector("#drAll");if(d)d.onclick=()=>{closeSheet();startDrill(bad.slice(0,10));};});
+    const d=b.querySelector("#drAll");if(d)d.onclick=()=>{closeSheet();startDrill(bad.slice(0,10));};
+    const rm=(f,msg)=>{if(!confirm(msg))return;S.mist=S.mist.filter(m=>!f(m));save();closeSheet();riwayatSheet(tab);toast("Riwayat dihapus",1500);};
+    b.querySelectorAll("[data-del]").forEach(x=>x.onclick=e=>{e.stopPropagation();const m=all[+x.dataset.del];rm(y=>y===m,"Hapus catatan kesalahan ini?");});
+    b.querySelectorAll("[data-delw]").forEach(x=>x.onclick=e=>{e.stopPropagation();const k=x.dataset.delw;rm(y=>(y.s+":"+y.n+":"+y.w)===k,"Hapus semua catatan kesalahan untuk kata ini?");});
+    const da=b.querySelector("#delAll");if(da)da.onclick=()=>rm(()=>true,"Hapus SEMUA riwayat kesalahan? Tidak bisa dibatalkan.");});
 }
 function hint(){
   if(!P||c>=P.W.length||testDone)return;
