@@ -25,7 +25,7 @@ Copot: `uninstall.command`.
 | `,` `;` `?`(Shift+/) | ، ؛ ؟ | w / y | و / ي |
 
 **Awal kata (pakai Shift):** `A` = أ, `I` = إ (lalu `i` untuk إي: `Iitu` = إيتو), `U` = أو (`Untuk` = أونتوك), `Atau` = أتاو.
-**Hamzah setelah vokal (pakai Option):** Option+i = ئ (selain = `selaاin` → سلا + Option+i + `i` + n = سلائين), Option+u = ؤ (kalau = `kalaOption+u`).
+**Hamzah setelah vokal (pakai Option):** Option+i = ئ (selain: `sela` + Option+i + `i` + `n`), Option+u = ؤ (kalau: `kala` + Option+u).
 **Huruf Arab (Shift):** H ح · S ش · D ض · T ط · Z ظ · C ث · G غ · R ذ · J ژ · O ء · W ؤ.
 **Option:** a ع · m آ · s ص · h ة · t ط · d ض · z ظ · q ء · g غ · c ث · r ذ · x خ · j ژ · angka 0-9 = angka Latin.
 Cmd/Ctrl tetap QWERTY, jadi pintasan (⌘C, ⌘V, Ctrl+C) normal.

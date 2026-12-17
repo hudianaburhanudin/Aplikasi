@@ -33,7 +33,7 @@ tests = {
  'penanda':'ڤناندا','mencakup':'منچاكوڤ','mencakupnya':'منچاكوڤۑا','bentuk':'بنتوك','ngg':'ڠگ',
  'termasuk':'ترماسوك','terlihat':'ترليهات','1-2 3':'١-٢ ٣',
  # awal kata & hamzah lewat tombol Shift/Option
- 'Adalah':'أدالاه','Iitu':'إيتو','Iini':'إيني','Untuk':'أونتوك','Atau':'أتاو','Urang':'أوراڠ','Ikan':'إكان','ئي'),
+ 'Adalah':'أدالاه','Iitu':'إيتو','Iini':'إيني','Untuk':'أونتوك','Atau':'أتاو','Urang':'أوراڠ','Ikan':'إكان',
 }
 bad=0
 for k,v in tests.items():
