@@ -6,6 +6,7 @@ mkdir -p "$DEST"
 rm -rf "$DEST/Pegon Indonesia.bundle" "$DEST/Pegon Indonesia.keylayout"
 # file .keylayout polos: cara paling andal, muncul di grup "Lainnya"/"Others"
 cp "Pegon Indonesia.bundle/Contents/Resources/Pegon Indonesia.keylayout" "$DEST/"
+cp "Pegon Indonesia.bundle/Contents/Resources/Pegon Indonesia.icns" "$DEST/"
 xattr -d com.apple.quarantine "$DEST/Pegon Indonesia.keylayout" 2>/dev/null
 echo "Terpasang:"; ls -l "$DEST"
 echo
