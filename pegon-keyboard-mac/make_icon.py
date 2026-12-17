@@ -6,7 +6,7 @@ FONT='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 def render(size=1024, glyph='ڤ'):
     S=size*2
     im=Image.new('RGBA',(S,S),(0,0,0,0)); d=ImageDraw.Draw(im)
-    m=int(S*0.06); d.rounded_rectangle([m,m,S-m,S-m],radius=int(S*0.22),fill=(120,120,128,255))
+    m=int(S*0.06); d.rounded_rectangle([m,m,S-m,S-m],radius=int(S*0.22),fill=(28,28,30,255))
     f=ImageFont.truetype(FONT,int(S*0.62))
     b=d.textbbox((0,0),glyph,font=f); w,h=b[2]-b[0],b[3]-b[1]
     d.text(((S-w)/2-b[0],(S-h)/2-b[1]-S*0.02),glyph,font=f,fill=(255,255,255,255))
