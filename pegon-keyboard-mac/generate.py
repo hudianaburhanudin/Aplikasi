@@ -34,27 +34,20 @@ HINDI = '٠١٢٣٤٥٦٧٨٩'
 PUNCT = {',':'،',';':'؛'}
 SHIFT_PUNCT = {'/':'؟'}
 # Shift: huruf Arab / khusus
-SHIFT_L = dict(A='ع',H='ح',S='ش',D='ض',T='ط',Z='ظ',C='ث',G='غ',R='ذ',
-               N='ڠ',Y='ۑ',O='ء',I='ئ',U='ؤ',J='ژ',W='ؤ')
+SHIFT_L = dict(A='أ',H='ح',S='ش',D='ض',T='ط',Z='ظ',C='ث',G='غ',R='ذ',
+               N='ڠ',Y='ۑ',O='ء',I='إ',U='أو',J='ژ',W='ؤ')
 # Option: tambahan Arab
-OPT_L = dict(a='آ',s='ص',h='ة',t='ط',d='ض',z='ظ',q='ء',g='غ',c='ث',r='ذ',
+OPT_L = dict(a='ع',m='آ',s='ص',h='ة',t='ط',d='ض',z='ظ',q='ء',g='غ',c='ث',r='ذ',
              x='خ',j='ژ',n='ڠ',y='ۑ',w='ؤ',u='ؤ',i='ئ',o='ء')
 
-STATES = ['none','M','V','N']   # none=awal kata, M=setelah konsonan, V=setelah vokal, N=n tertunda
+STATES = ['none','N']   # hanya satu state: N = huruf n tertunda (untuk ng/ny)
 
 def cons_rule(ch):
-    return lambda st: (ch,'M')
+    return lambda st: (ch,None)
 
 def vowel_rule(kind):
-    def f(st):
-        init = st=='none'; after_v = st=='V'
-        if kind=='a': return ('أ' if init else 'ا','V')
-        if kind=='i': return ('إي' if init else ('ئي' if after_v else 'ي'),'V')
-        if kind=='u': return ('أو' if init else ('ؤ' if after_v else 'و'),'V')
-        if kind=='o': return ('أو' if init else 'و','V')
-        if kind=='taling': return ('إي' if init else 'ي','V')
-        if kind=='pepet': return ('ا' if init else '','M')
-    return f
+    out = {'a':'ا','i':'ي','u':'و','o':'و','taling':'ي','pepet':''}[kind]
+    return lambda st: (out,None)
 
 def rule_for(map_idx, code):
     """Kembalikan fungsi state -> (output, next) atau None."""

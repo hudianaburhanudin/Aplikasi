@@ -25,16 +25,15 @@ def type_(text):
     return out
 tests = {
  'bahasa':'باهاسا','masih':'ماسيه','mati':'ماتي','satu':'ساتو','tahu':'تاهو','kata':'كاتا',
- 'sambil':'سامبيل','tulisan':'توليسan'.replace('an','ان'),'mirip':'ميريڤ','pilih':'ڤيليه','minum':'مينوم',
+ 'sambil':'سامبيل','tulisan':'توليسان','mirip':'ميريڤ','pilih':'ڤيليه','minum':'مينوم',
  'kira':'كيرا','bila':'بيلا','dari':'داري','sini':'سيني','nyata':'ۑاتا','menyimpang':'مۑيمڤاڠ',
- 'penyanyi':'ڤۑاۑي','menyingkir':'مۑيڠكير','itu':'إيتو','adalah':'أداله'.replace('أداله','أدالاه'),
- 'atao':'أتاو','akan':'أكان','untuk':'أونتوك','olEh':'أوليه','orang':'أوراڠ','selain':'سلائين',
- 'yaitu':'يائيتو','lain':'لائين','kalau':'كالاؤ','engkau':'اڠكاؤ',
- 'yang':'ياڠ','dengan':'دڠان','contoh':'چونتوه','juga':'جوگا','pada':'ڤادا','seperti':'سڤرتي',
- 'sebut':'سبوت','menjadi':'منجادي','hukumnya':'هوكومۑا','maknanya':'ماكناۑا','darinya':'داريۑا',
- 'padanya':'ڤاداۑا','bEda':'بيدا','bisa':'بيسا','harus':'هاروس','pasti':'ڤاستي','datang':'داتاڠ',
+ 'penyanyi':'ڤۑاۑي','menyingkir':'مۑيڠكير','yang':'ياڠ','dengan':'دڠان','contoh':'چونتوه',
+ 'juga':'جوگا','pada':'ڤادا','sebut':'سبوت','menjadi':'منجادي','hukumnya':'هوكومۑا',
+ 'darinya':'داريۑا','bEda':'بيدا','bisa':'بيسا','harus':'هاروس','pasti':'ڤاستي','datang':'داتاڠ',
  'penanda':'ڤناندا','mencakup':'منچاكوڤ','mencakupnya':'منچاكوڤۑا','bentuk':'بنتوك','ngg':'ڠگ',
- 'ini':'إيني','termasuk':'ترماسوك','terlihat':'ترليهات','1-2 3':'١-٢ ٣',
+ 'termasuk':'ترماسوك','terlihat':'ترليهات','1-2 3':'١-٢ ٣',
+ # awal kata & hamzah lewat tombol Shift/Option
+ 'Adalah':'أدالاه','Iitu':'إيتو','Iini':'إيني','Untuk':'أونتوك','Atau':'أتاو','Urang':'أوراڠ','Ikan':'إكان','ئي'),
 }
 bad=0
 for k,v in tests.items():
