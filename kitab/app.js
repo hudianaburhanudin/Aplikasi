@@ -21,18 +21,56 @@ TUGAS 2 — Terjemah Indonesia PER ALINEA:
 - Terjemah ayat dalam tanda kutip dengan rujukan (surah: ayat). Hadis dalam tanda kutip.
 - Jangan memakai kalimat pembuka/penutup AI. Tanpa pujian, tanpa komentar.
 
+GAYA BAKU (diambil dari hasil-hasil Anda sebelumnya di folder Terjemah):
+- Harakat lengkap termasuk tanwin, syaddah, dan tanda waqaf akhir kalimat sesuai i'rab; hamzah qatha'/washal ditulis benar (إِنَّ، الْـ، ٱ bila perlu).
+- Penanda pemisah ٭ dalam teks sumber dipertahankan; penanda judul kecil dalam kurung seperti (صِفَةُ سَفُوفٍ) dan (وَبَعْدُ) dipertahankan di Arab, dan diterjemahkan di awal alinea terjemah: (Resep serbuk) …, (Amma ba'du) ….
+- Shalawat ﷺ dan singkatan dipertahankan di Arab; di terjemah: "Nabi ﷺ", "as." untuk nabi lain, "ra." tidak dipakai kecuali ditulis sumber.
+- Nama orang/tempat ditransliterasi gaya Indonesia: Abu Muhammad, Abdul Muththalib, Hasyim, Tha'if, Habasyah; ‘ain ditulis ‘ dan hamzah ditulis ' (Ka‘b, Lu'ayy, Sa‘d). Rangkaian nasab diterjemahkan lengkap dengan "bin".
+- Terjemah: kalimat Indonesia yang mengalir dan baku, gabungkan jumlah-jumlah pendek menjadi kalimat wajar; jangan menerjemahkan kata per kata; jangan menambah penjelasan. Ayat/hadis dalam terjemah memakai « » atau tanda kutip, dengan rujukan.
+- Judul bab/subbab: terjemah singkat sebagai judul (tanpa titik), mis. "Isra Mikraj, Tha'if, dan Aqabah".
+
 Jenis item: "h1" (judul bab), "h2" (subjudul), "p" (alinea), "fn" (catatan kaki).`;
 
 const FORMAT = `Keluarkan HANYA satu objek JSON valid (tanpa pagar kode, tanpa teks lain):
 {
  "patch_sebelumnya": null,
  "items": [ {"jenis":"p","arab":"...","indonesia":"...","hal":1} ],
+ "istilah_baru": [{"arab":"الْمُضَافُ","indonesia":"mudhaf"}],
  "catatan": ["hal 2: kata ... diragukan karena ..."]
 }
 Aturan:
+- "istilah_baru": istilah teknis/nama penting yang kamu putuskan terjemahannya di segmen ini (maks. 15), agar konsisten di segmen berikut. Jangan ulangi yang sudah ada di daftar istilah.
 - "hal" = nomor urut halaman dalam kiriman ini (1 = halaman pertama).
 - Kalimat yang terputus di akhir halaman terakhir: tulis apa adanya tanpa dilengkapi.
 - Jika alinea terakhir dari segmen SEBELUMNYA (diberikan di bawah) ternyata berlanjut di awal halaman pertama kiriman ini, isi "patch_sebelumnya" dengan {"arab":"<teks Arab lengkap berharakat alinea itu>","indonesia":"<terjemah lengkapnya>"} dan JANGAN mengulang bagian itu di items. Jika tidak berlanjut, biarkan null.`;
+
+const DEFAULT_EX = `Contoh 1 (matan sejarah):
+ARAB: قَالَ أَبُو مُحَمَّدٍ عَبْدُ الْمَلِكِ بْنُ هِشَامٍ: هَذَا كِتَابُ سِيرَةِ رَسُولِ اللَّهِ ﷺ — مُحَمَّدِ بْنِ عَبْدِ اللَّهِ بْنِ عَبْدِ الْمُطَّلِبِ. وَاسْمُ عَبْدِ الْمُطَّلِبِ: شَيْبَةُ بْنُ هَاشِمٍ.
+INDONESIA: Abu Muhammad Abdul Malik bin Hisyam berkata: Ini kitab sirah Rasulullah ﷺ — Muhammad bin Abdullah bin Abdul Muththalib. Nama Abdul Muththalib adalah Syaibah bin Hasyim.
+
+Contoh 2 (judul + alinea ringkas):
+ARAB: الْإِسْرَاءُ وَالْمِعْرَاجُ وَالطَّائِفُ وَالْعَقَبَةُ
+INDONESIA: Isra Mikraj, Tha'if, dan Aqabah
+ARAB: وَمَاتَ أَبُو طَالِبٍ وَخَدِيجَةُ فِي عَامٍ وَاحِدٍ، فَاشْتَدَّ الْبَلَاءُ. وَخَرَجَ إِلَى الطَّائِفِ فَرَدَّتْهُ ثَقِيفٌ.
+INDONESIA: Abu Thalib dan Khadijah wafat dalam satu tahun, sehingga cobaan semakin berat. Beliau pergi ke Tha'if, tetapi Tsaqif menolaknya.
+
+Contoh 3 (teks dengan penanda ٭ dan judul kecil):
+ARAB: (صِفَةُ سَفُوفٍ) يَقْطَعُ الْبَلْغَمَ، وَيُقَوِّي الْمَعِدَةَ، وَيَطْرُدُ الرِّيَاحَ ٭ فُلْفُلٌ وَزَنْجَبِيلٌ مَدْقُوقَيْنِ أَجْزَاءً سَوَاءً، وَقَدْرُهُمَا سُكَّرٌ أَبْيَضُ.
+INDONESIA: (Resep serbuk) yang memutus dahak, menguatkan lambung, dan mengusir angin: lada dan jahe yang ditumbuk dengan bagian yang sama, ditambah gula putih seberat keduanya.`;
+const L2 = { ctx: 'kb_ctx', gloss: 'kb_gloss', ex: 'kb_ex' };
+['ctx','gloss'].forEach(k => $(k).value = localStorage.getItem(L2[k]) || '');
+$('ex').value = localStorage.getItem(L2.ex) ?? DEFAULT_EX;
+['ctx','gloss','ex'].forEach(k => $(k).onchange = () => localStorage.setItem(L2[k], $(k).value));
+$('verify').checked = localStorage.getItem('kb_verify') !== '0';
+$('verify').onchange = () => localStorage.setItem('kb_verify', $('verify').checked ? '1' : '0');
+
+function systemPrompt() {
+  return $('style').value
+    + ($('ctx').value.trim() ? '\n\nKONTEKS KITAB INI:\n' + $('ctx').value.trim() : '')
+    + ($('gloss').value.trim() ? '\n\nDAFTAR ISTILAH (wajib konsisten; format "Arab = Indonesia"):\n' + $('gloss').value.trim() : '')
+    + ($('ex').value.trim() ? '\n\nCONTOH ACUAN GAYA (hasil yang sudah disetujui; tiru gayanya, jangan disalin isinya):\n' + $('ex').value.trim() : '')
+    + '\n\n' + FORMAT;
+}
 
 let data = JSON.parse(localStorage.getItem(LS.data) || '{"items":[],"notes":[],"next":1}');
 let pdf = null, abort = null;
@@ -98,7 +136,7 @@ function parseJSON(s) {
   return JSON.parse(s.slice(a, b + 1));
 }
 
-async function callClaude(content, onDelta) {
+async function callClaude(content, onDelta, system = systemPrompt()) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: abort.signal,
     headers: {
@@ -109,7 +147,7 @@ async function callClaude(content, onDelta) {
     },
     body: JSON.stringify({
       model: $('model').value, max_tokens: 32000, stream: true,
-      system: $('style').value + '\n\n' + FORMAT,
+      system,
       messages: [{ role: 'user', content }]
     })
   });
@@ -132,6 +170,17 @@ async function callClaude(content, onDelta) {
   return out;
 }
 
+const VERIFY_SYS = `Kamu pemeriksa harakat (muhaqqiq nahwu & shorof). Terima daftar teks Arab berharakat bernomor. Periksa setiap kata: i'rab sesuai kedudukan, wazan/bina' shorof, syaddah, tanwin, hamzah, harakat yang hilang atau salah. Perbaiki HANYA yang jelas salah; jangan mengubah huruf, kata, urutan, atau redaksi. Keluarkan HANYA JSON: {"koreksi":[{"n":0,"arab":"<teks lengkap hasil perbaikan>","alasan":"kata X: ... karena ..."}]}. Bila semua benar: {"koreksi":[]}.`;
+async function verifyHarakat(start, from, to) {
+  const part = data.items.slice(start).map((it, n) => ({ n, arab: it.arab })).filter(x => x.arab);
+  if (!part.length) return;
+  try {
+    status(`Halaman ${from}–${to}: memeriksa harakat…`);
+    const raw = await callClaude([{ type: 'text', text: JSON.stringify(part) }], () => {}, VERIFY_SYS);
+    const k = parseJSON(raw).koreksi || [];
+    for (const c of k) { const it = data.items[start + c.n]; if (it && c.arab) { it.arab = c.arab; data.notes.push(`Segmen ${from}–${to} (dikoreksi pemeriksa): ${c.alasan}`); } }
+  } catch (e) { if (e.name === 'AbortError') throw e; data.notes.push(`Segmen ${from}–${to}: pemeriksaan harakat gagal (${e.message.slice(0, 60)}); periksa manual.`); }
+}
 async function runSegment(from, to) {
   const content = [];
   for (let n = from; n <= to; n++) {
@@ -163,6 +212,9 @@ async function runSegment(from, to) {
   if (r.patch_sebelumnya && last) { last.arab = r.patch_sebelumnya.arab; last.indonesia = r.patch_sebelumnya.indonesia; }
   for (const it of r.items || []) data.items.push({ jenis: it.jenis || 'p', arab: it.arab, indonesia: it.indonesia || '', pdfHal: from + (it.hal || 1) - 1 });
   for (const c of r.catatan || []) data.notes.push(`Segmen ${from}–${to}: ${c}`);
+  const baru = (r.istilah_baru || []).filter(t => t.arab && t.indonesia && !$('gloss').value.includes(t.arab));
+  if (baru.length) { $('gloss').value = ($('gloss').value.trim() + '\n' + baru.map(t => `${t.arab} = ${t.indonesia}`).join('\n')).trim(); localStorage.setItem(L2.gloss, $('gloss').value); }
+  if ($('verify').checked) await verifyHarakat(data.items.length - (r.items || []).length, from, to);
   data.next = to + 1; $('from').value = data.next; save(); render();
 }
 

@@ -58,6 +58,12 @@
         <option value="claude-fable-5-2">Fable 5.2</option>
       </select></div>
     </div>
+    <label>Konteks kitab (judul, pengarang, fan, mazhab, catatan; dikirim di tiap segmen)</label>
+    <textarea id="ctx" placeholder="Kitab: Fathul Qarib. Fan: fiqih. Mazhab: Syafi'i. Pengarang: Ibnu Qasim al-Ghazzi."></textarea>
+    <label>Daftar istilah (bertambah otomatis; bisa Anda tambah/ubah, format: Arab = Indonesia)</label>
+    <textarea id="gloss"></textarea>
+    <label><input type="checkbox" id="verify" style="width:auto"> Lintasan pemeriksa harakat otomatis (lebih teliti, sedikit lebih mahal)</label>
+    <details><summary>Contoh acuan gaya (dari folder Terjemah; bisa diganti)</summary><textarea id="ex" style="min-height:220px"></textarea></details>
     <details><summary>Gaya &amp; aturan (bisa diubah, tersimpan)</summary>
       <textarea id="style"></textarea>
       <div class="bar"><button class="sec" id="resetStyle">Kembalikan bawaan</button></div>
