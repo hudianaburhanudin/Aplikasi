@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2a4e"/><stop offset="1" stop-color="#0a1020"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9eef7"/><stop offset="1" stop-color="#aab6cc"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfd8e8"/><stop offset="1" stop-color="#8795b0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3dffa6" stop-opacity="0.85"/><stop offset="1" stop-color="#3dffa6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#000" flood-opacity="0.45"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <ellipse cx="512" cy="640" rx="380" ry="190" fill="url(#glow)"/>
+  <g filter="url(#sh)">
+    <!-- lid, nyaris tertutup -->
+    <path d="M262 560 L762 560 L722 470 Q716 456 700 456 L324 456 Q308 456 302 470 Z" fill="url(#lid)"/>
+    <!-- celah menyala -->
+    <rect x="236" y="566" width="552" height="22" rx="11" fill="#3dffa6"/>
+    <!-- base -->
+    <path d="M196 600 Q196 592 204 592 L820 592 Q828 592 828 600 L828 624 Q828 660 792 660 L232 660 Q196 660 196 624 Z" fill="url(#base)"/>
+    <rect x="440" y="604" width="144" height="14" rx="7" fill="#7a88a6"/>
+  </g>
+  <!-- bulan sabit kecil di atas: tetap terjaga -->
+  <mask id="cres"><rect width="1024" height="1024" fill="#fff"/><circle cx="536" cy="314" r="40" fill="#000"/></mask>
+  <circle cx="512" cy="330" r="46" fill="#3dffa6" mask="url(#cres)"/>
+  <circle cx="640" cy="290" r="9" fill="#e9eef7"/><circle cx="388" cy="372" r="7" fill="#e9eef7" opacity=".8"/><circle cx="700" cy="380" r="6" fill="#e9eef7" opacity=".6"/>
+</svg>

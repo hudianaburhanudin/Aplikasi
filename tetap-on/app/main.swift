@@ -108,9 +108,12 @@ final class App: NSObject, NSApplicationDelegate {
     @objc func quit() { NSApp.terminate(nil) }
 
     func refresh() {
-        let name = active ? "laptopcomputer.and.arrow.down" : "laptopcomputer"
-        if let img = NSImage(systemSymbolName: active ? "bolt.fill" : name, accessibilityDescription: "Tetap On") {
+        let sym = active ? "laptopcomputer" : "laptopcomputer"
+        if let img = NSImage(systemSymbolName: active ? "bolt.fill" : sym, accessibilityDescription: "Tetap On")
+            ?? NSImage(systemSymbolName: "laptopcomputer", accessibilityDescription: "Tetap On") {
+            img.isTemplate = true
             item.button?.image = img
+            item.button?.title = ""
         } else { item.button?.title = active ? "ON" : "off" }
 
         let m = NSMenu()

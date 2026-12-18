@@ -38,3 +38,10 @@ Pertama kali diaktifkan, macOS minta password admin sekali untuk memasang aturan
 
 Bangun DMG: di Mac jalankan `./build-dmg.sh`, atau di GitHub buka Actions → "Bangun Tetap On (DMG)" → unduh artifact.
 Aplikasi tidak bertanda tangan Apple: saat pertama dibuka, klik kanan → Open.
+
+## Pasang lewat terminal
+
+```bash
+git clone --depth 1 -b claude/serene-dirac-thrmw3 https://github.com/hudianaburhanudin/Aplikasi.git
+./Aplikasi/tetap-on/install.sh
+```
