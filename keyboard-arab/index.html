@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Keyboard Arab">
 <meta name="theme-color" content="#1c1c1e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <title>Keyboard Arab → Mac</title>
 <style>
   :root { --bg:#1c1c1e; --key:#4a4a4f; --key2:#2f2f33; --txt:#fff; --acc:#0a84ff; --ok:#30d158; --bad:#ff453a; }
@@ -84,7 +86,7 @@ function post(payload) {
     .catch(() => setStatus(false, 'Tidak tersambung'));
 }
 function hint(e) {
-  if (/not allowed|1002|assistive|accessib/i.test(e)) return 'Izinkan Terminal di Aksesibilitas (Mac)';
+  if (/not allowed|1002|assistive|accessib/i.test(e)) return 'Di Mac: izinkan Keyboard Arab di Aksesibilitas';
   return e.slice(0, 80);
 }
 function flush() {

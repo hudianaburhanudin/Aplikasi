@@ -1,0 +1,18 @@
+name: Keyboard Arab (app Mac)
+on:
+  push:
+    paths: ['keyboard-arab/**', '.github/workflows/keyboard-arab-mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: keyboard-arab/mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyboardArab-Mac
+          path: keyboard-arab/mac/build/KeyboardArab-Mac.zip
+          retention-days: 90
