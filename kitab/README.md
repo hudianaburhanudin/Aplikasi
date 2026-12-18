@@ -1,4 +1,4 @@
-# Kitab Berharakat + Terjemah
+# turost.id
 
 Baca PDF kitab → salin teks Arab berharakat penuh (nahwu & shorof) → terjemah Indonesia per alinea.
 
