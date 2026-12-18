@@ -1,0 +1,15 @@
+name: Bangun Tetap On (DMG)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tetap-on/**']
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tetap-on/build-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tetap-On-dmg
+          path: tetap-on/build/Tetap-On.dmg
