@@ -245,18 +245,54 @@ $('stop').onclick = () => abort && abort.abort();
 $('clr').onclick = () => { if (confirm('Hapus semua hasil tersimpan?')) { data = { items: [], notes: [], next: 1 }; $('from').value = 1; save(); render(); } };
 $('prn').onclick = () => window.print();
 
-$('dl').onclick = () => {
-  const body = data.items.map(it => {
-    const sz = it.jenis === 'h1' ? 16 : it.jenis === 'h2' ? 13 : it.jenis === 'fn' ? 9 : 12;
-    const al = it.jenis.startsWith('h') ? 'center' : 'right';
-    const pb = it.jenis === 'h1' ? 'page-break-before:always;' : '';
-    return `<p dir="rtl" style="${pb}text-align:${al};font-family:Amiri,'Traditional Arabic';font-size:${sz}pt;font-weight:bold;line-height:160%;margin:0 0 4pt">${esc(it.arab)}</p>` +
-      (it.indonesia ? `<p style="font-family:Georgia;font-size:10pt;line-height:125%;margin:0 0 10pt;${it.jenis.startsWith('h') ? 'text-align:center;font-weight:bold;font-style:italic' : ''}">${esc(it.indonesia)}</p>` : '');
-  }).join('\n');
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:176mm 250mm;margin:20mm 18mm 20mm 22mm}</style></head><body>${body}</body></html>`;
-  const d = new Date().toISOString().slice(0, 10);
-  const name = `${d}-${($('title').value || 'kitab').trim().replace(/\s+/g, '-')}-berharakat-terjemah.doc`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
-  a.download = name; a.click();
+
+// ---------- Word .docx asli (B5, RTL, nomor halaman) ----------
+function loadJSZip() {
+  return window.JSZip ? Promise.resolve(window.JSZip) : new Promise((ok, no) => {
+    const e = document.createElement('script'); e.src = './lib/jszip.min.js';
+    e.onload = () => ok(window.JSZip); e.onerror = () => no(new Error('JSZip gagal dimuat')); document.head.appendChild(e);
+  });
+}
+const x = t => esc(t).replace(/"/g, '&quot;');
+function arPara(it) {
+  const sz = it.jenis === 'h1' ? 32 : it.jenis === 'h2' ? 26 : it.jenis === 'fn' ? 18 : 24;
+  const jc = it.jenis.startsWith('h') ? 'center' : 'both';
+  const pb = it.jenis === 'h1' ? '<w:pageBreakBefore/>' : '';
+  return `<w:p><w:pPr>${pb}<w:bidi/><w:spacing w:after="80" w:line="384" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Amiri" w:hAnsi="Amiri" w:cs="Amiri"/><w:b/><w:bCs/><w:rtl/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${x(it.arab)}</w:t></w:r></w:p>`;
+}
+function idPara(it) {
+  const h = it.jenis.startsWith('h');
+  return `<w:p><w:pPr><w:spacing w:after="200" w:line="300" w:lineRule="auto"/><w:jc w:val="${h ? 'center' : 'both'}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/>${h ? '<w:b/><w:i/>' : ''}<w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${x(it.indonesia)}</w:t></w:r></w:p>`;
+}
+async function buildDocx() {
+  const JSZip = await loadJSZip();
+  const body = data.items.map(it => arPara(it) + (it.indonesia ? idPara(it) : '')).join('');
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="9979" w:h="14173"/><w:pgMar w:top="1134" w:right="1021" w:bottom="1134" w:left="1247" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
+  const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>');
+  z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>');
+  z.file('word/settings.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${W}><w:mirrorMargins/></w:settings>`);
+  z.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`);
+  z.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}${sect}</w:body></w:document>`);
+  return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const docName = () => `${new Date().toISOString().slice(0, 10)}-${($('title').value || 'kitab').trim().replace(/\s+/g, '-')}-berharakat-terjemah.docx`;
+
+$('dl').onclick = async () => {
+  if (!data.items.length) return status('Belum ada hasil.');
+  const blob = await buildDocx();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = docName(); a.click();
+  status('Word (.docx) diunduh: ' + docName());
+};
+$('save').onclick = async () => {
+  if (!data.items.length) return status('Belum ada hasil.');
+  if (!window.showDirectoryPicker) return status('Peramban ini tidak bisa memilih folder (mis. Safari iPhone). Pakai "Unduh Word (.docx)"; berkas masuk folder Unduhan/Berkas.');
+  try {
+    const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const f = await (await dir.getFileHandle(docName(), { create: true })).createWritable();
+    await f.write(await buildDocx()); await f.close();
+    status(`Tersimpan di folder "${dir.name}": ${docName()}`);
+  } catch (e) { if (e.name !== 'AbortError') status('Gagal menyimpan: ' + e.message); }
 };
