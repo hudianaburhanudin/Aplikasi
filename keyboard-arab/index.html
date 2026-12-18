@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Keyboard Arab">
+<meta name="theme-color" content="#1c1c1e">
+<title>Keyboard Arab → Mac</title>
+<style>
+  :root { --bg:#1c1c1e; --key:#4a4a4f; --key2:#2f2f33; --txt:#fff; --acc:#0a84ff; --ok:#30d158; --bad:#ff453a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); overflow:hidden; touch-action:manipulation; overscroll-behavior:none;
+    font-family:"Geeza Pro","Noto Naskh Arabic","Traditional Arabic",-apple-system,system-ui,sans-serif; }
+  #app { height:100%; display:flex; flex-direction:column; padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom)); gap:8px; }
+  #top { display:flex; align-items:center; gap:10px; direction:ltr; font:14px -apple-system,system-ui,sans-serif; color:#aaa; }
+  #dot { width:12px; height:12px; border-radius:50%; background:var(--bad); flex:none; }
+  #dot.on { background:var(--ok); }
+  #msg { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #prev { flex:2; direction:rtl; text-align:right; font-size:26px; color:#fff; white-space:nowrap; overflow:hidden; background:#000; border-radius:10px; padding:4px 12px; min-height:42px; line-height:34px; }
+  #kb { flex:1; display:flex; flex-direction:column; gap:8px; justify-content:flex-end; max-height:560px; width:100%; margin-top:auto; max-width:1180px; margin-left:auto; margin-right:auto; }
+  .row { display:flex; gap:7px; flex:1; direction:rtl; }
+  .k { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; background:var(--key); border-radius:10px;
+       font-size:clamp(22px,3.4vw,36px); box-shadow:0 2px 0 rgba(0,0,0,.45); cursor:pointer; touch-action:manipulation; }
+  .k.alt { background:var(--key2); font-size:clamp(14px,2.2vw,22px); font-family:-apple-system,system-ui,sans-serif; }
+  .k.mark { background:var(--key2); font-size:clamp(24px,3.6vw,40px); }
+  .k.w15 { flex:1.5; } .k.w2 { flex:2; } .k.w5 { flex:5; } .k.w3 { flex:3; }
+  .k.pri { background:var(--acc); }
+  .k.down { filter:brightness(1.7); transform:translateY(1px); }
+  .k .sm { font-size:.55em; font-family:-apple-system,system-ui,sans-serif; }
+  #pinbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:9; }
+  #pinbox.show { display:flex; }
+  #pinbox div { background:#2c2c2e; padding:28px; border-radius:18px; text-align:center; font:18px -apple-system,system-ui,sans-serif; direction:ltr; }
+  #pinbox input { font-size:32px; width:160px; text-align:center; margin:14px 0; border-radius:10px; border:0; padding:8px; -webkit-user-select:text; user-select:text; }
+  #pinbox button { font-size:20px; padding:10px 28px; border:0; border-radius:10px; background:var(--acc); color:#fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><span id="dot"></span><span id="msg">Menghubungkan…</span><div id="prev"></div></div>
+  <div id="kb"></div>
+</div>
+<div id="pinbox"><div>Masukkan PIN dari layar Mac<br><input id="pin" inputmode="numeric" maxlength="8"><br><button id="pinok">OK</button></div></div>
+
+<script>
+const LAYERS = {
+  abc: [
+    { cls:'mark', keys:['َ','ً','ُ','ٌ','ِ','ٍ','ْ','ّ','ٰ','ـ'], mark:true },
+    { cls:'mark', keys:['ء','أ','إ','آ','ؤ','ئ','ة','ى'] },
+    { keys:['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د'] },
+    { keys:['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط','ذ'] },
+    { keys:['ظ','ز','و','ر','لا',{k:'backspace',label:'⌫',cls:'alt w3'}] },
+    { keys:[{k:'layer:num',label:'١٢٣',cls:'alt w15'},{k:'left',label:'◀',cls:'alt'},{k:'right',label:'▶',cls:'alt'},'،',{t:' ',label:'مسافة',cls:'w5 alt'},'.','؟',{k:'enter',label:'↵',cls:'pri w15'}] },
+  ],
+  num: [
+    { keys:['١','٢','٣','٤','٥','٦','٧','٨','٩','٠'] },
+    { keys:['1','2','3','4','5','6','7','8','9','0'] },
+    { keys:['(',')','«','»',':','؛','،','.','؟','!','-','_'] },
+    { keys:['/','\\','+','=','*','%','"',"'",'@','#','&','٪',{k:'backspace',label:'⌫',cls:'alt w15'}] },
+    { keys:[{k:'layer:abc',label:'ابج',cls:'alt w15'},{k:'left',label:'◀',cls:'alt'},{k:'right',label:'▶',cls:'alt'},{t:' ',label:'مسافة',cls:'w5 alt'},{k:'enter',label:'↵',cls:'pri w15'}] },
+  ],
+};
+
+const $ = (id) => document.getElementById(id);
+let PIN = '';
+{
+  const u = new URL(location.href);
+  const p = u.searchParams.get('pin');
+  if (p) { localStorage.setItem('ka_pin', p); history.replaceState(null, '', location.pathname); }
+  PIN = localStorage.getItem('ka_pin') || '';
+}
+
+// ---------- kirim ke Mac (berurutan) ----------
+let chain = Promise.resolve();
+let buf = '', bufTimer = null;
+function post(payload) {
+  return fetch('/send', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ...payload, pin:PIN }), keepalive:true })
+    .then(async (r) => {
+      if (r.status === 401) { askPin(); setStatus(false, 'PIN salah'); return; }
+      const j = await r.json();
+      setStatus(true, j.error ? '⚠ ' + hint(j.error) : 'Tersambung ke Mac');
+    })
+    .catch(() => setStatus(false, 'Tidak tersambung'));
+}
+function hint(e) {
+  if (/not allowed|1002|assistive|accessib/i.test(e)) return 'Izinkan Terminal di Aksesibilitas (Mac)';
+  return e.slice(0, 80);
+}
+function flush() {
+  clearTimeout(bufTimer); bufTimer = null;
+  if (!buf) return;
+  const t = buf; buf = '';
+  chain = chain.then(() => post({ text:t }));
+}
+function sendText(t) { buf += t; clearTimeout(bufTimer); bufTimer = setTimeout(flush, 35); }
+function sendKey(name) { flush(); chain = chain.then(() => post({ key:name })); }
+
+// ---------- tampilan pratinjau ----------
+let preview = '';
+function addPreview(t) { preview = (preview + t).slice(-40); $('prev').textContent = preview; }
+function backPreview() { preview = Array.from(preview).slice(0, -1).join(''); $('prev').textContent = preview; }
+
+// ---------- keyboard ----------
+let layer = 'abc';
+function build() {
+  const kb = $('kb'); kb.innerHTML = '';
+  LAYERS[layer].forEach((row) => {
+    const r = document.createElement('div'); r.className = 'row';
+    row.keys.forEach((def) => {
+      if (typeof def === 'string') def = { t:def, label: row.mark ? 'ـ' + def : def };
+      if (def.k === undefined && def.t === undefined) return;
+      const b = document.createElement('div');
+      b.className = 'k ' + (row.cls || '') + ' ' + (def.cls || '');
+      if (def.t === 'ـ') def.label = 'ـ';
+      b.textContent = def.label ?? def.t ?? '';
+      attach(b, def);
+      r.appendChild(b);
+    });
+    kb.appendChild(r);
+  });
+}
+
+function act(def) {
+  if (def.k) {
+    if (def.k.startsWith('layer:')) { layer = def.k.slice(6); build(); return; }
+    if (def.k === 'backspace') backPreview();
+    if (def.k === 'enter') preview = '';
+    sendKey(def.k);
+  } else {
+    addPreview(def.t); sendText(def.t);
+  }
+}
+
+function attach(el, def) {
+  let rep = null, delay = null;
+  const stop = () => { clearTimeout(delay); clearInterval(rep); el.classList.remove('down'); };
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.classList.add('down'); act(def);
+    if (def.k === 'backspace' || def.k === 'left' || def.k === 'right') {
+      delay = setTimeout(() => { rep = setInterval(() => act(def), 90); }, 420);
+    }
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach((ev) => el.addEventListener(ev, stop));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+// ---------- status & PIN ----------
+function setStatus(ok, text) { $('dot').className = ok ? 'on' : ''; $('msg').textContent = text; }
+function askPin() { $('pinbox').classList.add('show'); setTimeout(() => $('pin').focus(), 50); }
+$('pinok').addEventListener('click', () => {
+  PIN = $('pin').value.trim(); localStorage.setItem('ka_pin', PIN);
+  $('pinbox').classList.remove('show'); ping();
+});
+function ping() {
+  fetch('/ping?pin=' + encodeURIComponent(PIN)).then(async (r) => {
+    if (r.status === 401) { setStatus(false, 'Perlu PIN'); askPin(); return; }
+    const j = await r.json();
+    setStatus(true, j.error ? '⚠ ' + hint(j.error) : 'Tersambung ke Mac');
+  }).catch(() => setStatus(false, 'Tidak tersambung'));
+}
+
+document.addEventListener('touchmove', (e) => { if (!e.target.closest('#pinbox')) e.preventDefault(); }, { passive:false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+build(); ping(); setInterval(ping, 5000);
+if (!PIN) askPin();
+</script>
+</body>
+</html>
