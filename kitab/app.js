@@ -296,3 +296,5 @@ $('save').onclick = async () => {
     status(`Tersimpan di folder "${dir.name}": ${docName()}`);
   } catch (e) { if (e.name !== 'AbortError') status('Gagal menyimpan: ' + e.message); }
 };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
