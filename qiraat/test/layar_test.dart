@@ -89,6 +89,27 @@ void main() {
     await ketuk(tab('Profil'));
     await foto('8-profil');
 
+    await tester.runAsync(() => app.set('bebas', '1'));
+    await ketuk(tab('Latihan'));
+    await ketuk(find.text('Simulasi MTQ'));
+    await foto('a-simulasi');
+    await tester.pageBack();
+    await tunggu();
+
+    // Kiriman santri (Mode Guru).
+    app.modeGuru = true;
+    await tester.runAsync(() => app.setJson('kiriman:santri_1_ab',
+        {'nama': 'Ahmad', 'judul': 'Bayati · Qarar', 'nilaiDiri': {'Tajwid': 3}}));
+    await ketuk(tab('Profil'));
+    await tester.scrollUntilVisible(find.text('Kiriman santri'), 300, scrollable: find.byType(Scrollable).first);
+    await ketuk(find.text('Kiriman santri'));
+    await ketuk(find.text('Ahmad'));
+    await foto('b-nilai-ustadz');
+    await tester.pageBack();
+    await tunggu();
+    await tester.pageBack();
+    await tunggu();
+
     // Mode Guru dan mode gelap.
     app.modeGuru = true;
     await tester.runAsync(() => app.set('gelap', '1'));

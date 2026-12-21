@@ -4,6 +4,7 @@ import '../audio/pemutar.dart';
 import '../data/app.dart';
 import '../data/konten.dart';
 import 'guru.dart';
+import 'kiriman.dart';
 import 'umum.dart';
 
 /// Pola tartil per ayat: pembuka, tengah, penutup (dibagi menurut jumlah kata).
@@ -41,7 +42,7 @@ class _HalamanTartilState extends State<HalamanTartil> with CatatWaktu {
     final kunci = 'tartil/${t.id}';
     final waktu = app.waktu(kunci);
     return Scaffold(
-      appBar: AppBar(title: Text('${t.namaSurah} · Bayati')),
+      appBar: AppBar(title: Text('${t.namaSurah} · ${app.konten.lagu.firstWhere((l) => l.id == t.lagu).nama}')),
       body: Column(children: [
         Expanded(
           // Column (bukan ListView) agar ayat aktif selalu bisa digulirkan ke layar.
@@ -55,6 +56,7 @@ class _HalamanTartilState extends State<HalamanTartil> with CatatWaktu {
               else
                 for (var i = 0; i < t.jumlahAyat; i++) _ayat(app, i),
               if (app.modeGuru) PanelGuruTartil(tartil: t),
+              if (app.modeGuru) TombolPaket(id: t.id, judul: t.namaSurah),
             ]),
           ),
         ),

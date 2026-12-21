@@ -25,12 +25,11 @@ class Lagu {
       : id = j['id'] as String,
         nama = j['nama'] as String,
         arab = j['arab'] as String,
-        tersedia = j['tersedia'] as bool,
+        tingkat = j['tingkat'] as String,
         karakter = j['karakter'] as String,
         penggunaan = j['penggunaan'] as String,
         tingkatan = [for (final t in j['tingkatan'] as List) Tingkatan.fromJson(t as Map<String, dynamic>)];
-  final String id, nama, arab, karakter, penggunaan;
-  final bool tersedia;
+  final String id, nama, arab, tingkat, karakter, penggunaan;
   final List<Tingkatan> tingkatan;
 }
 

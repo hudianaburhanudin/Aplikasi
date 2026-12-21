@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app.dart';
+import 'kiriman.dart';
 import 'umum.dart';
 
 class Profil extends StatelessWidget {
@@ -66,6 +67,7 @@ class Profil extends StatelessWidget {
         OutlinedButton(
             onPressed: () => _guru(context, app), child: Text(app.modeGuru ? 'Keluar Mode Guru' : 'Masuk Mode Guru')),
       ]),
+      const KartuBerkas(),
       const Kartu(judul: 'Tentang', anak: [
         Text('Tanpa iklan. Rekaman disimpan di HP ini. Teks Al-Qur’an: Tanzil.net.'),
         Text('Aplikasi tidak menilai bacaan benar atau salah. Belajarlah kepada guru.'),

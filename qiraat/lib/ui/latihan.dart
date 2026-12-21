@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/nada.dart';
 import '../data/app.dart';
+import 'simulasi.dart';
 import 'umum.dart';
 
 class Latihan extends StatelessWidget {
@@ -17,6 +18,17 @@ class Latihan extends StatelessWidget {
     return Halaman(judul: 'Latihan Dasar', isi: [
       const Pernapasan(),
       const Pemanasan(),
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(app.simulasiTerbuka ? Icons.timer_outlined : Icons.lock_outline),
+          title: const Text('Simulasi MTQ', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(app.simulasiTerbuka
+              ? 'Bayati pembuka sampai Bayati penutup'
+              : 'Terbuka di tingkat Mahir, atau nyalakan "Bebas pilih pelajaran"'),
+          onTap: app.simulasiTerbuka ? () => buka(context, const Simulasi()) : null,
+        ),
+      ),
       for (final b in app.konten.latihan)
         Card(
           clipBehavior: Clip.antiAlias,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/pemutar.dart';
 import '../data/app.dart';
 import '../data/simpanan.dart';
+import 'kiriman.dart';
 import 'umum.dart';
 
 class DaftarRekaman extends StatelessWidget {
@@ -19,7 +20,8 @@ class DaftarRekaman extends StatelessWidget {
         Card(
           child: ListTile(
             title: Text(r.judul),
-            subtitle: Text('${hari(r.dibuat)}${r.nilai.isEmpty ? '' : ' · sudah dinilai'}'),
+            subtitle: Text('${hari(r.dibuat)}${r.nilai.isEmpty ? '' : ' · sudah dinilai'}'
+                '${app.json('balasan:${App.uid(r)}') == null ? '' : ' · ada nilai ustadz'}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => buka(context, DetailRekaman(id: r.id)),
           ),
@@ -94,7 +96,7 @@ class _DetailRekamanState extends State<DetailRekaman> {
             },
           ),
         ]),
-        const Text('Pengiriman ke ustadz menyusul di tahap 4.', style: TextStyle(fontSize: 12)),
+        KartuUstadz(rekaman: r),
       ],
     );
   }

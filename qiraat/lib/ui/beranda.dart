@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app.dart';
 import '../data/simpanan.dart';
 import 'lagu.dart';
+import 'simulasi.dart';
 import 'umum.dart';
 
 class Beranda extends StatelessWidget {
@@ -15,9 +16,7 @@ class Beranda extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = Theme.of(context).colorScheme;
-    final bayati = app.konten.lagu.first;
-    final daftar = app.tingkatan(bayati);
-    final lanjut = daftar.firstWhere((t) => !app.selesai(App.kunciPelajaran(bayati, t)), orElse: () => daftar.first);
+    final (lagu, lanjut) = app.lanjutan;
     final menit = app.detikHariIni ~/ 60;
     final kini = DateTime.now();
     final senin = DateTime(kini.year, kini.month, kini.day - (kini.weekday - 1));
@@ -31,17 +30,17 @@ class Beranda extends StatelessWidget {
         );
 
     return Halaman(isi: [
-      const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text("Qira'at bit Taghonni", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        Text('Assalamu’alaikum'),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text("Qira'at bit Taghonni", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        Text('Assalamu’alaikum · Tingkat ${app.tingkat}'),
       ]),
       Kartu(judul: 'Lanjutkan latihan', anak: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Expanded(child: Text('${bayati.nama} · ${lanjut.nama}', style: const TextStyle(fontSize: 20))),
-          Arab(bayati.arab, ukuran: 26, warna: s.secondary),
+          Expanded(child: Text('${lagu.nama} · ${lanjut.nama}', style: const TextStyle(fontSize: 20))),
+          Arab(lagu.arab, ukuran: 26, warna: s.secondary),
         ]),
         FilledButton.icon(
-            onPressed: () => buka(context, DetailLagu(lagu: bayati, awal: lanjut.id)),
+            onPressed: () => buka(context, DetailLagu(lagu: lagu, awal: lanjut.id)),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Lanjutkan')),
       ]),
@@ -59,7 +58,9 @@ class Beranda extends StatelessWidget {
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           petak(Icons.fitness_center, 'Latihan Dasar', 'Napas, suara, tajwid', () => keTab(2)),
-          petak(Icons.lock_outline, 'Simulasi MTQ', 'Menyusul di tahap 4', null),
+          petak(app.simulasiTerbuka ? Icons.timer_outlined : Icons.lock_outline, 'Simulasi MTQ',
+              app.simulasiTerbuka ? 'Timer dan lampu tanda' : 'Terbuka di tingkat Mahir',
+              app.simulasiTerbuka ? () => buka(context, const Simulasi()) : null),
         ]),
       ),
       Kartu(judul: 'Progres minggu ini', anak: [

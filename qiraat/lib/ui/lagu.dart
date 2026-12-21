@@ -4,6 +4,7 @@ import '../audio/pemutar.dart';
 import '../data/app.dart';
 import '../data/konten.dart';
 import 'guru.dart';
+import 'kiriman.dart';
 import 'pelajaran.dart';
 import 'tartil.dart';
 import 'umum.dart';
@@ -17,7 +18,7 @@ class DaftarLagu extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = Theme.of(context).colorScheme;
-    Widget baris(String nomor, String judul, String ket, String arab, VoidCallback? aksi) => Card(
+    Widget baris(String nomor, String judul, String ket, String arab, IconData ikon, VoidCallback aksi) => Card(
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             onTap: aksi,
@@ -27,7 +28,7 @@ class DaftarLagu extends StatelessWidget {
             subtitle: Text(ket),
             trailing: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
               Arab(arab, ukuran: 20, warna: s.secondary),
-              Icon(aksi == null ? Icons.lock_outline : Icons.chevron_right, size: 20),
+              Icon(ikon, size: 20),
             ]),
           ),
         );
@@ -45,12 +46,18 @@ class DaftarLagu extends StatelessWidget {
           baris(
               '${i + 1}',
               l.nama,
-              l.tersedia ? '${l.tingkatan.length} tingkatan' : 'Menyusul di tahap 4',
+              '${l.tingkatan.length} tingkatan · ${l.tingkat}${app.laguSelesai(l) ? ' · selesai' : ''}',
               l.arab,
-              l.tersedia ? () => buka(context, DetailLagu(lagu: l)) : null)
+              app.laguTerbuka(l) ? Icons.chevron_right : Icons.lock_outline,
+              () => buka(context, DetailLagu(lagu: l)))
       else
         for (final t in app.konten.tartil)
-          baris('${t.surah}', t.namaSurah, '${t.jumlahAyat} ayat · lagu Bayati', t.arab,
+          baris(
+              '${t.surah}',
+              t.namaSurah,
+              '${t.jumlahAyat} ayat · lagu ${app.konten.lagu.firstWhere((l) => l.id == t.lagu).nama}',
+              t.arab,
+              Icons.chevron_right,
               () => buka(context, HalamanTartil(tartil: t))),
     ]);
   }
@@ -105,7 +112,7 @@ class _DetailLaguState extends State<DetailLagu> {
             ),
         ]),
         Kartu(judul: 'Contoh guru · ${t.nama}', anak: [
-          Text(t.ket, style: const TextStyle(fontSize: 13)),
+          if (t.ket.isNotEmpty) Text(t.ket, style: const TextStyle(fontSize: 13)),
           Pemutar(key: ValueKey(kunci), path: app.audioGuru(kunci)),
         ]),
         Kartu(judul: 'Ayat latihan${t.ayat == null ? '' : ' · QS ${t.ayat}'}', anak: [
@@ -126,6 +133,7 @@ class _DetailLaguState extends State<DetailLagu> {
           label: Text(terbuka ? 'Tirukan' : 'Selesaikan tingkatan sebelumnya'),
         ),
         if (app.modeGuru) PanelGuru(lagu: l, tingkatan: t),
+        if (app.modeGuru) TombolPaket(id: l.id, judul: l.nama),
       ],
     );
   }

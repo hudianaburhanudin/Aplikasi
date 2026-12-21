@@ -281,7 +281,13 @@ class _Garis extends CustomPainter {
 
 /// Penilaian diri. Tidak pernah menyatakan bacaan benar atau salah.
 class FormNilai extends StatefulWidget {
-  const FormNilai({super.key, required this.awal, required this.simpan});
+  const FormNilai(
+      {super.key,
+      required this.awal,
+      required this.simpan,
+      this.judul = 'Nilai diri: 1 (perlu banyak latihan) sampai 5 (sudah mantap)',
+      this.tombol = 'Simpan nilai'});
+  final String judul, tombol;
   final Map<String, int> awal;
   final Future<void> Function(Map<String, int>) simpan;
 
@@ -294,7 +300,7 @@ class _FormNilaiState extends State<FormNilai> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Nilai diri: 1 (perlu banyak latihan) sampai 5 (sudah mantap)', style: TextStyle(fontSize: 12)),
+        Text(widget.judul, style: const TextStyle(fontSize: 12)),
         for (final a in aspekNilai)
           Row(children: [
             SizedBox(width: 78, child: Text(a, style: const TextStyle(fontSize: 13))),
@@ -326,7 +332,7 @@ class _FormNilaiState extends State<FormNilai> {
           ]),
         FilledButton(
             onPressed: _n.length == aspekNilai.length ? () => widget.simpan(_n) : null,
-            child: const Text('Simpan nilai')),
+            child: Text(widget.tombol)),
       ]);
 }
 

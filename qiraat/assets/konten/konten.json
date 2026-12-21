@@ -4,7 +4,7 @@
    "id": "bayati",
    "nama": "Bayati",
    "arab": "بياتي",
-   "tersedia": true,
+   "tingkat": "Pemula",
    "karakter": "Lembut, tenang, dan mengalir.",
    "penggunaan": "Lazim dipakai sebagai lagu pembuka dan penutup tilawah mujawwad.",
    "tingkatan": [
@@ -42,25 +42,37 @@
    "id": "shoba",
    "nama": "Shoba",
    "arab": "صبا",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Pemula",
+   "karakter": "Syahdu dan menyentuh.",
+   "penggunaan": "Lazim untuk ayat peringatan dan perenungan.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "67:1",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "asyiran",
-     "nama": "Asyiran"
+     "nama": "Asyiran",
+     "ayat": "67:2",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "ajami",
-     "nama": "Ajami"
+     "nama": "Ajami",
+     "ayat": "67:3",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "quflah-bustanjar",
-     "nama": "Quflah bustanjar"
+     "nama": "Quflah bustanjar",
+     "ayat": "67:4",
+     "ket": "",
+     "kontur": []
     }
    ]
   },
@@ -68,21 +80,30 @@
    "id": "hijaz",
    "nama": "Hijaz",
    "arab": "حجاز",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Pemula",
+   "karakter": "Tegas, khas, dan bernuansa Arab yang kuat.",
+   "penggunaan": "Lazim sebagai variasi setelah Shoba.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "25:63",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "hijaz-kar",
-     "nama": "Hijaz kar"
+     "nama": "Hijaz kar",
+     "ayat": "25:64",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "hijaz-kar-kur",
-     "nama": "Hijaz kar-kur"
+     "nama": "Hijaz kar-kur",
+     "ayat": "25:65",
+     "ket": "",
+     "kontur": []
     }
    ]
   },
@@ -90,25 +111,37 @@
    "id": "nahawand",
    "nama": "Nahawand",
    "arab": "نهاوند",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Menengah",
+   "karakter": "Lembut dan penuh perasaan.",
+   "penggunaan": "Lazim untuk ayat rahmat dan doa.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "59:21",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "nawa",
-     "nama": "Nawa"
+     "nama": "Nawa",
+     "ayat": "59:22",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "jawab",
-     "nama": "Jawab"
+     "nama": "Jawab",
+     "ayat": "59:23",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "quflah-mahur",
-     "nama": "Quflah mahur"
+     "nama": "Quflah mahur",
+     "ayat": "59:24",
+     "ket": "",
+     "kontur": []
     }
    ]
   },
@@ -116,21 +149,30 @@
    "id": "rost",
    "nama": "Rost",
    "arab": "رست",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Menengah",
+   "karakter": "Ringan, mantap, dan bersemangat.",
+   "penggunaan": "Lazim untuk ayat berita dan hukum.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "3:190",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "nawa",
-     "nama": "Nawa"
+     "nama": "Nawa",
+     "ayat": "3:191",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "jawab",
-     "nama": "Jawab"
+     "nama": "Jawab",
+     "ayat": "3:192",
+     "ket": "",
+     "kontur": []
     }
    ]
   },
@@ -138,21 +180,30 @@
    "id": "jiharkah",
    "nama": "Jiharkah",
    "arab": "جهاركاه",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Mahir",
+   "karakter": "Manis dan mengharukan.",
+   "penggunaan": "Lazim sebagai variasi di tengah tilawah.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "17:9",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "nawa",
-     "nama": "Nawa"
+     "nama": "Nawa",
+     "ayat": "17:10",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "jawab",
-     "nama": "Jawab"
+     "nama": "Jawab",
+     "ayat": "17:11",
+     "ket": "",
+     "kontur": []
     }
    ]
   },
@@ -160,25 +211,37 @@
    "id": "sikah",
    "nama": "Sikah",
    "arab": "سيكاه",
-   "tersedia": false,
-   "karakter": "",
-   "penggunaan": "",
+   "tingkat": "Mahir",
+   "karakter": "Khidmat dan memohon.",
+   "penggunaan": "Lazim untuk ayat doa.",
    "tingkatan": [
     {
      "id": "awal-maqam",
-     "nama": "Awal maqam"
+     "nama": "Awal maqam",
+     "ayat": "14:38",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "iraqi",
-     "nama": "Iraqi"
+     "nama": "Iraqi",
+     "ayat": "14:39",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "turki",
-     "nama": "Turki"
+     "nama": "Turki",
+     "ayat": "14:40",
+     "ket": "",
+     "kontur": []
     },
     {
      "id": "raml",
-     "nama": "Raml"
+     "nama": "Raml",
+     "ayat": "14:41",
+     "ket": "",
+     "kontur": []
     }
    ]
   }
@@ -191,6 +254,54 @@
    "namaSurah": "An-Naba'",
    "arab": "النبأ",
    "lagu": "bayati"
+  },
+  {
+   "id": "naziat-shoba",
+   "surah": 79,
+   "jumlahAyat": 46,
+   "namaSurah": "An-Nazi'at",
+   "arab": "النازعات",
+   "lagu": "shoba"
+  },
+  {
+   "id": "abasa-hijaz",
+   "surah": 80,
+   "jumlahAyat": 42,
+   "namaSurah": "'Abasa",
+   "arab": "عبس",
+   "lagu": "hijaz"
+  },
+  {
+   "id": "takwir-nahawand",
+   "surah": 81,
+   "jumlahAyat": 29,
+   "namaSurah": "At-Takwir",
+   "arab": "التكوير",
+   "lagu": "nahawand"
+  },
+  {
+   "id": "infitar-rost",
+   "surah": 82,
+   "jumlahAyat": 19,
+   "namaSurah": "Al-Infithar",
+   "arab": "الانفطار",
+   "lagu": "rost"
+  },
+  {
+   "id": "mutaffifin-jiharkah",
+   "surah": 83,
+   "jumlahAyat": 36,
+   "namaSurah": "Al-Muthaffifin",
+   "arab": "المطففين",
+   "lagu": "jiharkah"
+  },
+  {
+   "id": "insyiqaq-sikah",
+   "surah": 84,
+   "jumlahAyat": 25,
+   "namaSurah": "Al-Insyiqaq",
+   "arab": "الانشقاق",
+   "lagu": "sikah"
   }
  ],
  "latihan": [

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -68,9 +69,31 @@ class App extends ChangeNotifier {
   static String kunciPelajaran(Lagu l, Tingkatan t) => '${l.id}/${t.id}';
   bool selesai(String kunci) => kv['selesai:$kunci'] != null;
 
+  bool get bebas => modeGuru || kv['bebas'] == '1';
+  bool laguSelesai(Lagu l) => l.tingkatan.every((t) => selesai(kunciPelajaran(l, t)));
+
+  /// Lagu terbuka setelah semua lagu sebelumnya selesai.
+  bool laguTerbuka(Lagu l) => bebas || konten.lagu.takeWhile((x) => x.id != l.id).every(laguSelesai);
+
+  /// Tingkat santri: tingkat lagu pertama yang belum selesai.
+  String get tingkat => konten.lagu.where((l) => !laguSelesai(l)).firstOrNull?.tingkat ?? 'Mahir';
+
+  bool get simulasiTerbuka => bebas || tingkat == 'Mahir';
+
+  /// Pelajaran berikutnya, untuk "Lanjutkan latihan".
+  (Lagu, Tingkatan) get lanjutan {
+    for (final l in konten.lagu) {
+      for (final t in tingkatan(l)) {
+        if (!selesai(kunciPelajaran(l, t))) return (l, t);
+      }
+    }
+    return (konten.lagu.first, tingkatan(konten.lagu.first).first);
+  }
+
   /// Pelajaran terbuka berurutan. Tidak ada ambang nilai.
   bool terbuka(Lagu l, Tingkatan t) {
-    if (modeGuru || kv['bebas'] == '1') return true;
+    if (bebas) return true;
+    if (!laguTerbuka(l)) return false;
     for (final x in tingkatan(l)) {
       if (x.id == t.id) return true;
       if (!selesai(kunciPelajaran(l, x))) return false;
@@ -104,7 +127,10 @@ class App extends ChangeNotifier {
   List<int> waktu(String kunci) => [for (final x in json('waktu:$kunci') as List? ?? []) x as int];
 
   // ---- rekaman santri ----
-  String pathBaru() => p.join(folder.path, 'santri_${DateTime.now().millisecondsSinceEpoch}.wav');
+  /// Nama berkas sekaligus pengenal rekaman saat dikirim ke ustadz.
+  String pathBaru() => p.join(folder.path,
+      'santri_${DateTime.now().millisecondsSinceEpoch}_${Random.secure().nextInt(1 << 32).toRadixString(16)}.wav');
+  static String uid(Rekaman r) => p.basenameWithoutExtension(r.path);
 
   Future<Rekaman> tambahRekaman(String kunci, String judul, String path) async {
     final id = await db.tambahRekaman(kunci, judul, path);
