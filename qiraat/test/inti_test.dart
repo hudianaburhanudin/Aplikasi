@@ -32,6 +32,25 @@ void main() {
     expect(m.ayat('1:2'), isNull);
   });
 
+  test('mushaf terpasang lengkap dan rujukan konten ada', () {
+    final isi = File('assets/quran/quran-uthmani.txt').readAsStringSync();
+    final m = Mushaf.parse(isi);
+    final baris = isi.split('\n').where((b) => RegExp(r'^\d+\|\d+\|').hasMatch(b)).toList();
+    expect(baris.length, 6236);
+    for (final b in baris) {
+      final [s, a, ...] = b.split('|');
+      final teks = m.ayat('$s:$a')!;
+      expect(pecahKata(teks).join(' '), teks);
+    }
+    for (final t in konten.lagu.first.tingkatan) {
+      expect(m.ayat(t.ayat!), isNotNull);
+    }
+    for (final t in konten.tartil) {
+      expect(m.ayat('${t.surah}:${t.jumlahAyat}'), isNotNull);
+      expect(m.ayat('${t.surah}:${t.jumlahAyat + 1}'), isNull);
+    }
+  });
+
   test('konten: 7 lagu dan tingkatannya', () {
     expect(konten.lagu.map((l) => l.nama),
         ['Bayati', 'Shoba', 'Hijaz', 'Nahawand', 'Rost', 'Jiharkah', 'Sikah']);
