@@ -25,6 +25,8 @@ class _PemutarState extends State<Pemutar> {
   double _laju = 1;
   bool _ulang = false, _main = false;
 
+  bool get _utuh => widget.mulai == null && widget.akhir == null;
+
   Future<AudioPlayer> _siap() async {
     if (_p != null) return _p!;
     final p = AudioPlayer();
@@ -41,13 +43,14 @@ class _PemutarState extends State<Pemutar> {
     }));
     _langganan.add(p.playerStateStream.listen((s) {
       if (s.processingState == ProcessingState.completed) {
-        p.pause();
+        // Potongan terakhir berakhir di ujung berkas: ulangi dari awal potongan.
+        if (!(_ulang && !_utuh)) p.pause();
         p.seek(widget.mulai ?? Duration.zero);
       }
       if (mounted) setState(() => _main = s.playing);
     }));
     await p.setSpeed(_laju);
-    await p.setLoopMode(_ulang && widget.akhir == null ? LoopMode.one : LoopMode.off);
+    await p.setLoopMode(_ulang && _utuh ? LoopMode.one : LoopMode.off);
     if (widget.mulai != null) await p.seek(widget.mulai);
     return p;
   }
@@ -77,7 +80,15 @@ class _PemutarState extends State<Pemutar> {
   }
 
   Future<void> _putar() async {
-    final p = await _siap();
+    final pesan = ScaffoldMessenger.of(context);
+    final AudioPlayer p;
+    try {
+      p = await _siap();
+    } on Exception {
+      _lepas();
+      pesan.showSnackBar(const SnackBar(content: Text('Audio tidak bisa diputar.')));
+      return;
+    }
     if (p.playing) {
       await p.pause();
     } else {
@@ -138,21 +149,37 @@ class _PemutarState extends State<Pemutar> {
         tombol(_a == null ? 'A-B' : _b == null ? 'B?' : 'A-B ✓', _ab, _a != null, 'Ulang dari titik A ke B'),
         tombol('Ulang', () {
           setState(() => _ulang = !_ulang);
-          _p?.setLoopMode(_ulang && widget.akhir == null ? LoopMode.one : LoopMode.off);
+          _p?.setLoopMode(_ulang && _utuh ? LoopMode.one : LoopMode.off);
         }, _ulang, 'Ulang otomatis'),
       ]),
     ]);
   }
 }
 
-/// Memutar contoh guru lalu rekaman santri bergantian.
+final _giliran = Expando<int>();
+
+/// Memutar contoh guru lalu rekaman santri bergantian. Panggilan baru
+/// membatalkan yang lama, dan menekan saat berjalan menghentikannya.
 Future<void> putarBergantian(AudioPlayer p, String guru, String santri, {Duration? mulai, Duration? akhir}) async {
-  await p.setLoopMode(LoopMode.off);
-  await p.setFilePath(guru);
-  if (mulai != null || akhir != null) await p.setClip(start: mulai, end: akhir);
-  await p.play();
-  await p.stop();
-  await p.setFilePath(santri);
-  await p.play();
-  await p.stop();
+  final ke = (_giliran[p] ?? 0) + 1;
+  _giliran[p] = ke;
+  if (p.playing) {
+    await p.stop();
+    return;
+  }
+  try {
+    await p.setLoopMode(LoopMode.off);
+    await p.setFilePath(guru);
+    if (mulai != null || akhir != null) await p.setClip(start: mulai, end: akhir);
+    if (_giliran[p] != ke) return;
+    await p.play();
+    if (_giliran[p] != ke) return;
+    await p.stop();
+    await p.setFilePath(santri);
+    if (_giliran[p] != ke) return;
+    await p.play();
+    if (_giliran[p] == ke) await p.stop();
+  } on Exception {
+    // Halaman ditutup atau berkas tidak bisa diputar.
+  }
 }

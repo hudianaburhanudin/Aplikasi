@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Kunci rilis: android/key.properties (tidak masuk repo).
+val kunci = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -15,7 +23,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "id.qiraat.qiraat"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,11 +36,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (kunci.isNotEmpty()) {
+            create("rilis") {
+                storeFile = file(kunci.getProperty("storeFile"))
+                storePassword = kunci.getProperty("storePassword")
+                keyAlias = kunci.getProperty("keyAlias")
+                keyPassword = kunci.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Tanpa key.properties, APK bertanda tangan debug (hanya untuk uji).
+            signingConfig = signingConfigs.getByName(if (kunci.isNotEmpty()) "rilis" else "debug")
         }
     }
 }

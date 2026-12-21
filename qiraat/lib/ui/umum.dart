@@ -340,6 +340,14 @@ class _FormNilaiState extends State<FormNilai> {
 mixin CatatWaktu<T extends StatefulWidget> on State<T> {
   final _jam = Stopwatch()..start();
   App? _app;
+  late final AppLifecycleListener _hidup;
+
+  @override
+  void initState() {
+    super.initState();
+    // Waktu di latar belakang tidak dihitung sebagai latihan.
+    _hidup = AppLifecycleListener(onHide: _jam.stop, onShow: _jam.start);
+  }
 
   @override
   void didChangeDependencies() {
@@ -352,6 +360,7 @@ mixin CatatWaktu<T extends StatefulWidget> on State<T> {
     final app = _app, lama = _jam.elapsed;
     // Ditunda agar pendengar tidak diperbarui saat pohon widget dibongkar.
     Future(() => app?.catatLatihan(lama));
+    _hidup.dispose();
     super.dispose();
   }
 }

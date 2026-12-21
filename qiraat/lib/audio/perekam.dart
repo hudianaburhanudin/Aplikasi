@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
+import 'layar.dart';
+
 /// Tombol rekam. Izin mikrofon baru diminta saat tombol ditekan.
 class TombolRekam extends StatefulWidget {
   const TombolRekam({super.key, required this.pathBaru, required this.selesai});
@@ -23,15 +25,21 @@ class _TombolRekamState extends State<TombolRekam> {
       final r = _r ??= AudioRecorder();
       if (_merekam) {
         final path = await r.stop();
+        await tahanLayar(this, false);
         if (mounted) setState(() => _merekam = false);
         if (path != null) await widget.selesai(path);
       } else if (await r.hasPermission()) {
         await r.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1),
             path: widget.pathBaru());
+        await tahanLayar(this, true);
         if (mounted) setState(() => _merekam = true);
       } else {
         pesan.showSnackBar(const SnackBar(content: Text('Izin mikrofon diperlukan untuk merekam.')));
       }
+    } on Exception {
+      await tahanLayar(this, false);
+      if (mounted) setState(() => _merekam = false);
+      pesan.showSnackBar(const SnackBar(content: Text('Gagal merekam. Coba lagi.')));
     } finally {
       _sibuk = false;
     }
@@ -39,6 +47,7 @@ class _TombolRekamState extends State<TombolRekam> {
 
   @override
   void dispose() {
+    tahanLayar(this, false);
     _r?.dispose();
     super.dispose();
   }

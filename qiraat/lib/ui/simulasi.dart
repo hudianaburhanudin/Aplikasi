@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/layar.dart';
 import '../audio/pemutar.dart';
 import '../audio/perekam.dart';
 import '../data/app.dart';
@@ -39,19 +40,25 @@ class _SimulasiState extends State<Simulasi> with CatatWaktu {
         _t = Timer.periodic(const Duration(milliseconds: 500), (t) {
           final s = (_selesai!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
           setState(() => _sisa = s < 0 ? 0 : s);
-          if (s <= 0) t.cancel();
+          if (s <= 0) {
+            t.cancel();
+            tahanLayar(this, false);
+          }
         });
+        tahanLayar(this, true);
       });
 
   void _henti() => setState(() {
         _t?.cancel();
         _t = null;
         _sisa = _menit * 60;
+        tahanLayar(this, false);
       });
 
   @override
   void dispose() {
     _t?.cancel();
+    tahanLayar(this, false);
     super.dispose();
   }
 
