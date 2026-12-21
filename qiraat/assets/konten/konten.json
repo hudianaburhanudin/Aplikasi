@@ -1,0 +1,282 @@
+{
+ "lagu": [
+  {
+   "id": "bayati",
+   "nama": "Bayati",
+   "arab": "بياتي",
+   "tersedia": true,
+   "karakter": "Lembut, tenang, dan mengalir.",
+   "penggunaan": "Lazim dipakai sebagai lagu pembuka dan penutup tilawah mujawwad.",
+   "tingkatan": [
+    {
+     "id": "qarar",
+     "nama": "Qarar",
+     "ayat": "23:1",
+     "ket": "Wilayah nada rendah, lazim menjadi awal bacaan.",
+     "kontur": []
+    },
+    {
+     "id": "nawa",
+     "nama": "Nawa",
+     "ayat": "23:2",
+     "ket": "Wilayah nada tengah, lanjutan dari qarar.",
+     "kontur": []
+    },
+    {
+     "id": "jawab",
+     "nama": "Jawab",
+     "ayat": "23:3",
+     "ket": "Wilayah nada tinggi.",
+     "kontur": []
+    },
+    {
+     "id": "jawabul-jawab",
+     "nama": "Jawabul jawab",
+     "ayat": "23:4",
+     "ket": "Wilayah nada paling tinggi. Jangan dipaksakan; dahulukan kejelasan huruf.",
+     "kontur": []
+    }
+   ]
+  },
+  {
+   "id": "shoba",
+   "nama": "Shoba",
+   "arab": "صبا",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "asyiran",
+     "nama": "Asyiran"
+    },
+    {
+     "id": "ajami",
+     "nama": "Ajami"
+    },
+    {
+     "id": "quflah-bustanjar",
+     "nama": "Quflah bustanjar"
+    }
+   ]
+  },
+  {
+   "id": "hijaz",
+   "nama": "Hijaz",
+   "arab": "حجاز",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "hijaz-kar",
+     "nama": "Hijaz kar"
+    },
+    {
+     "id": "hijaz-kar-kur",
+     "nama": "Hijaz kar-kur"
+    }
+   ]
+  },
+  {
+   "id": "nahawand",
+   "nama": "Nahawand",
+   "arab": "نهاوند",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "nawa",
+     "nama": "Nawa"
+    },
+    {
+     "id": "jawab",
+     "nama": "Jawab"
+    },
+    {
+     "id": "quflah-mahur",
+     "nama": "Quflah mahur"
+    }
+   ]
+  },
+  {
+   "id": "rost",
+   "nama": "Rost",
+   "arab": "رست",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "nawa",
+     "nama": "Nawa"
+    },
+    {
+     "id": "jawab",
+     "nama": "Jawab"
+    }
+   ]
+  },
+  {
+   "id": "jiharkah",
+   "nama": "Jiharkah",
+   "arab": "جهاركاه",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "nawa",
+     "nama": "Nawa"
+    },
+    {
+     "id": "jawab",
+     "nama": "Jawab"
+    }
+   ]
+  },
+  {
+   "id": "sikah",
+   "nama": "Sikah",
+   "arab": "سيكاه",
+   "tersedia": false,
+   "karakter": "",
+   "penggunaan": "",
+   "tingkatan": [
+    {
+     "id": "awal-maqam",
+     "nama": "Awal maqam"
+    },
+    {
+     "id": "iraqi",
+     "nama": "Iraqi"
+    },
+    {
+     "id": "turki",
+     "nama": "Turki"
+    },
+    {
+     "id": "raml",
+     "nama": "Raml"
+    }
+   ]
+  }
+ ],
+ "tartil": [
+  {
+   "id": "naba-bayati",
+   "surah": 78,
+   "jumlahAyat": 40,
+   "namaSurah": "An-Naba'",
+   "arab": "النبأ",
+   "lagu": "bayati"
+  }
+ ],
+ "latihan": [
+  {
+   "judul": "Tajwid ringkas",
+   "butir": [
+    [
+     "Nun sukun dan tanwin",
+     "Izhar, idgham, iqlab, dan ikhfa'."
+    ],
+    [
+     "Mim sukun",
+     "Ikhfa' syafawi, idgham mimi, dan izhar syafawi."
+    ],
+    [
+     "Mad",
+     "Mad thabi'i dua harakat. Jaga panjangnya; lagu tidak boleh menambah atau menguranginya."
+    ],
+    [
+     "Qalqalah",
+     "Lima huruf: qaf, tha, ba, jim, dal."
+    ]
+   ]
+  },
+  {
+   "judul": "Makhraj",
+   "butir": [
+    [
+     "Al-Jauf (rongga mulut)",
+     "Huruf mad."
+    ],
+    [
+     "Al-Halq (tenggorokan)",
+     "Hamzah, ha', 'ain, ha, ghain, kha."
+    ],
+    [
+     "Al-Lisan (lidah)",
+     "Sebagian besar huruf; latih satu per satu bersama guru."
+    ],
+    [
+     "Asy-Syafatain (dua bibir)",
+     "Fa, waw, ba, mim."
+    ],
+    [
+     "Al-Khaisyum (rongga hidung)",
+     "Ghunnah."
+    ]
+   ]
+  },
+  {
+   "judul": "Waqaf dan ibtida'",
+   "butir": [
+    [
+     "Waqaf",
+     "Berhenti pada tempat yang maknanya sempurna. Ikuti tanda waqaf pada mushaf."
+    ],
+    [
+     "Napas habis",
+     "Bila terpaksa berhenti, ulangi dari kata yang membuat makna tersambung."
+    ],
+    [
+     "Ibtida'",
+     "Mulai dari kata yang tidak merusak makna."
+    ]
+   ]
+  },
+  {
+   "judul": "Adab tilawah",
+   "butir": [
+    [
+     "Bersuci dan menghadap kiblat",
+     "Dianjurkan."
+    ],
+    [
+     "Ta'awudz dan basmalah",
+     "Mengawali bacaan."
+    ],
+    [
+     "Tajwid didahulukan",
+     "Lagu mengikuti tajwid, bukan sebaliknya."
+    ],
+    [
+     "Niat",
+     "Membaca karena Allah, bukan sekadar pujian atau lomba."
+    ]
+   ]
+  }
+ ]
+}
