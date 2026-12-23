@@ -32,7 +32,7 @@ class Doh(aiohttp.abc.AbstractResolver):
 
 
 async def check():
-    for _ in range(150):
+    for _ in range(320):
         if link.url or link.failed:
             break
         await asyncio.sleep(1)

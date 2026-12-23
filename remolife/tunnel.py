@@ -40,45 +40,60 @@ def wait_for_dns(url, limit=90):
         while time.monotonic() < end:
             if ask(nameserver, name):
                 time.sleep(5)
-                return
+                return True
             time.sleep(3)
+        print("Nama belum terdaftar di DNS:", name, file=sys.stderr)
+        return False
     except (OSError, ValueError, KeyError) as e:
         print("Tidak bisa memeriksa DNS:", e, file=sys.stderr)
         time.sleep(45)
+        return True  # tidak bisa diperiksa; anggap sudah siap
 
 
 class Tunnel:
     """url terisi setelah terowongan tersambung; failed bila tidak bisa dibuat."""
 
     def __init__(self, port):
-        self.url, self.failed, self.process = None, False, None
-        exe = find()
-        if not exe:
+        self.url, self.failed, self.process, self.stopped = None, False, None, False
+        self.exe, self.port = find(), port
+        if not self.exe:
             self.failed = True
             return
-        try:
-            self.process = subprocess.Popen(
-                [exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except OSError as e:
-            print("cloudflared gagal dijalankan:", e, file=sys.stderr)
-            self.failed = True
-            return
-        threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        for _ in range(3):  # alamat yang tidak aktif diganti dengan yang baru
+            if self.stopped:
+                return
+            try:
+                self.process = subprocess.Popen(
+                    [self.exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{self.port}"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as e:
+                print("cloudflared gagal dijalankan:", e, file=sys.stderr)
+                break
+            if not self._read():
+                break
+        self.url, self.failed = None, True
 
     def _read(self):
+        """True bila perlu dicoba lagi dengan alamat baru."""
         found = None
         for raw in self.process.stderr:  # terus dibaca agar pipa tidak penuh
             line = raw.decode("utf-8", "replace")
             match = ADDRESS.search(line)
             if match:
                 found = match.group(0)
-            if found and "Registered tunnel connection" in line:
-                wait_for_dns(found)
-                self.url = found
-        self.url, self.failed = None, True
+            if found and not self.url and "Registered tunnel connection" in line:
+                if wait_for_dns(found):
+                    self.url = found
+                else:
+                    self.process.terminate()
+                    return True
+        return not self.url  # berhenti sebelum sempat tersambung
 
     def stop(self):
+        self.stopped = True
         if self.process and self.process.poll() is None:
             self.process.terminate()
