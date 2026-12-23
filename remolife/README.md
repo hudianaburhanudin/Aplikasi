@@ -79,7 +79,7 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 Tombol **Trackpad/Sentuh** mengganti mode: pada mode Sentuh, kursor pindah ke titik yang disentuh.
 
 ## Akses lewat internet
-RemoLife membuat alamat `https://….trycloudflare.com` lewat Cloudflare Quick Tunnel, tanpa akun dan tanpa membuka port router.
+Saat dibuka, tunggu sekitar satu menit sampai QR muncul. RemoLife membuat alamat `https://….trycloudflare.com` lewat Cloudflare Quick Tunnel, tanpa akun dan tanpa membuka port router.
 
 - Alamat **berubah setiap RemoLife dibuka ulang**. Biarkan RemoLife berjalan sebelum bepergian, dan pindai QR-nya dulu di ponsel.
 - Komputer harus menyala, sudah login, dan tersambung internet. RemoLife menahan komputer agar tidak tidur; untuk MacBook, biarkan tutupnya terbuka dan charger terpasang.

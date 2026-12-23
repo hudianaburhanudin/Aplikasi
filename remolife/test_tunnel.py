@@ -32,13 +32,12 @@ class Doh(aiohttp.abc.AbstractResolver):
 
 
 async def check():
-    for _ in range(60):
+    for _ in range(150):
         if link.url or link.failed:
             break
         await asyncio.sleep(1)
     assert link.url, "terowongan gagal dibuat"
     print("Alamat:", link.url, flush=True)
-    await asyncio.sleep(20)
     last = None
     for _ in range(20):
         try:
