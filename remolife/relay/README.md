@@ -13,6 +13,25 @@ git clone https://github.com/hudianaburhanudin/Aplikasi.git && cd Aplikasi/remol
 DOMAIN=remolife.contoh.id docker compose up -d --build
 ```
 
+## Masuk dengan email
+Aktif bila SMTP diatur. Buat berkas `.env` di folder `relay` sebelum `docker compose up`:
+
+```
+SMTP_HOST=smtp.penyedia.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASSWORD=...
+SMTP_FROM=RemoLife <noreply@contoh.id>
+```
+
+1. Di komputer: menu **Masuk dengan email** (atau `python server.py --login`).
+2. Di ponsel: buka alamat server, masuk dengan email yang sama, pilih komputer.
+3. Cocokkan kode 6 angka di kedua layar, lalu **Izinkan** di komputer. Cukup sekali per ponsel.
+
+Kunci enkripsi dikirim komputer ke ponsel secara terenkripsi (ECDH), tidak disimpan di server.
+Mengeluarkan akun di ponsel tidak mengubah kunci; untuk memutus ponsel yang sudah tertaut,
+hapus `~/.remolife-key` di komputer lalu buka RemoLife lagi.
+
 ## Memakai di komputer
 ```bash
 echo https://remolife.contoh.id > ~/.remolife-relay

@@ -1,6 +1,7 @@
 """RemoLife.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
-import io, os, subprocess, sys, threading
+import asyncio, io, os, subprocess, sys, threading
 
+import account
 import secure
 import server
 from tunnel import Tunnel
@@ -73,6 +74,13 @@ def ask_permissions():
         print("Tidak bisa meminta izin:", e, file=sys.stderr)
 
 
+def ask_text(question):
+    script = ('on run argv\nreturn text returned of (display dialog (item 1 of argv) default answer "" '
+              'with title "RemoLife")\nend run')
+    out = subprocess.run(["osascript", "-e", script, question], capture_output=True, text=True)
+    return out.stdout.strip() or None
+
+
 def menu_bar():
     import rumps
 
@@ -99,8 +107,19 @@ def menu_bar():
         child.terminate()
         rumps.quit_application()
 
+    def sign_in(_):
+        relay = server.relay_setting()
+        if not relay:
+            rumps.alert("RemoLife", "Server penghubung belum diatur. Lihat panduan relay.")
+            return
+        try:
+            rumps.alert("RemoLife", asyncio.run(account.login(relay[0], ask_text)))
+        except OSError as e:
+            rumps.alert("RemoLife", f"Server tidak terjangkau: {e}")
+
     app = rumps.App("RemoLife", title="⌨︎ RemoLife", quit_button=None)
     app.menu = [rumps.MenuItem("Tampilkan kode QR", callback=show_qr),
+                rumps.MenuItem("Masuk dengan email", callback=sign_in),
                 rumps.MenuItem("Minta izin lagi", callback=lambda _: ask_permissions()),
                 None,
                 rumps.MenuItem("Keluar", callback=quit_app)]

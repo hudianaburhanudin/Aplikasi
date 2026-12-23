@@ -1,5 +1,5 @@
 """RemoLife untuk Windows dan Linux: jendela berisi kode QR, server berjalan di belakang."""
-import asyncio, os, sys, threading
+import asyncio, os, queue, sys, threading
 from pathlib import Path
 
 # Aplikasi tanpa konsol di Windows tidak punya stdout/stderr.
@@ -15,6 +15,7 @@ if sys.platform == "win32":  # agar koordinat kursor cocok pada layar berskala 1
 import qrcode
 from aiohttp import web
 
+import account
 import secure
 import server
 from tunnel import Tunnel
@@ -34,6 +35,7 @@ def run_server(token, errors):
 
 def window():
     import tkinter as tk
+    from tkinter import messagebox, simpledialog
 
     token, errors = server.load_token(), []
     threading.Thread(target=run_server, args=(token, errors), daemon=True).start()
@@ -81,6 +83,38 @@ def window():
         field.configure(state="readonly")
 
     label("Jangan bagikan alamat ini. Tutup jendela untuk berhenti;\nperkecil (minimize) agar tetap berjalan.")
+
+    # Dialog harus dibuat di thread utama Tk; server menunggu jawabannya lewat antrean.
+    requests = queue.Queue()
+
+    def ui_approve(name, code):
+        answer = queue.Queue()
+        requests.put((name, code, answer))
+        return answer.get()
+
+    account.ui_approve = ui_approve
+
+    def prompts():
+        try:
+            name, code, answer = requests.get_nowait()
+            answer.put(messagebox.askyesno("RemoLife", f'Izinkan "{name}" mengendalikan komputer ini?\n\n'
+                                           f"Kode harus sama dengan di ponsel: {code}", default="no", parent=root))
+        except queue.Empty:
+            pass
+        root.after(500, prompts)
+
+    def sign_in():
+        def ask(question):
+            return simpledialog.askstring("RemoLife", question, parent=root)
+
+        try:
+            messagebox.showinfo("RemoLife", asyncio.run(account.login(relay[0], ask)), parent=root)
+        except OSError as e:
+            messagebox.showerror("RemoLife", f"Server tidak terjangkau: {e}", parent=root)
+
+    if relay:
+        tk.Button(root, text="Masuk dengan email", command=sign_in).pack(pady=(0, 12))
+    prompts()
 
     def check():
         tailnet = server.tailscale_ip()

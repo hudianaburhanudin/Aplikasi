@@ -9,11 +9,13 @@ struct RemoLifeApp: App {
     var body: some Scene { WindowGroup { LockGate { RootView() }.preferredColorScheme(.dark) } }
 }
 
-/// Alamat yang sah: http(s)://host/#token
+/// Alamat yang sah: http(s)://host/#token, atau https://server (masuk dengan email)
 func validAddress(_ text: String) -> URL? {
     guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
           ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
-          url.host != nil, (url.fragment?.count ?? 0) >= 16 else { return nil }
+          url.host != nil,
+          (url.fragment?.count ?? 0) >= 16 || (url.scheme?.lowercased() == "https" && url.fragment == nil)
+    else { return nil }
     return url
 }
 
@@ -66,7 +68,7 @@ struct RootView: View {
                 if DataScannerViewController.isSupported {
                     Button("Pindai kode QR") { scanning = true }.buttonStyle(.borderedProminent)
                 }
-                TextField("atau tempel alamat https://…#token", text: $typed)
+                TextField("atau tempel alamat server/QR (https://…)", text: $typed)
                     .textFieldStyle(.roundedBorder)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -91,7 +93,7 @@ struct RootView: View {
             message = ""
             address = text.trimmingCharacters(in: .whitespacesAndNewlines)
         } else {
-            message = "Alamat tidak lengkap. Pastikan ada bagian #token di belakangnya."
+            message = "Alamat tidak lengkap. Alamat http harus memuat #token."
         }
     }
 }

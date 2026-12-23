@@ -29,6 +29,11 @@ textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;
 #exit{display:none;position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 8px);opacity:.45;z-index:2}
 body.focus header,body.focus .bar,body.focus .panel.show{display:none}
 body.focus #exit{display:block}
+#login{position:fixed;inset:0;z-index:5;background:#0f1115;display:none;flex-direction:column;gap:12px;align-items:stretch;justify-content:center;padding:28px;text-align:center;overflow:auto}
+#login.show{display:flex}
+#login input{background:#222631;color:inherit;border:0;border-radius:9px;padding:12px;font:18px system-ui;text-align:center}
+#login [hidden]{display:none}
+.big{font-size:40px;letter-spacing:8px;margin:0}
 #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:9px;display:none;max-width:90%}
 </style>
 </head>
@@ -53,6 +58,7 @@ body.focus #exit{display:block}
   </select></label>
   <label>Kecepatan <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
   <button id="full">Layar penuh</button>
+  <button id="bAccount" hidden>Akun / ganti komputer</button>
 </div>
 <div class="bar" id="keys">
   <button id="bType">⌨︎ Ketik</button>
@@ -65,6 +71,17 @@ body.focus #exit{display:block}
 </div>
 <textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik"></textarea>
 <button id="exit" aria-label="Tampilkan tombol">⤢</button>
+<div id="login">
+  <h1>RemoLife</h1>
+  <p id="lNote">Masuk dengan email yang sama dengan di komputer.</p>
+  <input id="lEmail" type="email" placeholder="email@contoh.com" autocomplete="email">
+  <input id="lCode" inputmode="numeric" maxlength="6" placeholder="kode 6 angka" autocomplete="one-time-code" hidden>
+  <p class="big" id="lPair" hidden></p>
+  <button id="lNext">Kirim kode</button>
+  <div id="lDevices"></div>
+  <button id="lOut" hidden>Keluar akun</button>
+  <button id="lDelete" hidden>Hapus akun</button>
+</div>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -175,6 +192,101 @@ function connect() {
     retry = setTimeout(connect, 2000);
   };
 }
+
+// ---- masuk dengan email, lalu tautkan ke komputer ----
+const session = () => localStorage.getItem("remolife-session") || "";
+const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const sha = async b => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function api(path, data, method) {
+  const headers = {"Content-Type": "application/json"};
+  if (session()) headers.Authorization = "Bearer " + session();
+  const r = await fetch(path, {method: method || (data ? "POST" : "GET"), headers, body: data && JSON.stringify(data)});
+  if (r.status === 401 && session() && !path.startsWith("auth/verify")) { localStorage.removeItem("remolife-session"); showLogin(); }
+  if (!r.ok) throw new Error((await r.text()) || "Gagal (" + r.status + ")");
+  return r.json();
+}
+
+async function showLogin() {
+  $("login").classList.add("show");
+  const signed = !!session();
+  $("lEmail").hidden = $("lNext").hidden = signed;
+  $("lCode").hidden = $("lPair").hidden = true;
+  $("lOut").hidden = $("lDelete").hidden = !signed;
+  $("lNext").textContent = "Kirim kode";
+  $("lDevices").replaceChildren();
+  if (!signed) { $("lNote").textContent = "Masuk dengan email yang sama dengan di komputer."; return; }
+  const list = await api("devices");
+  $("lNote").textContent = list.length ? "Pilih komputer:" : "Belum ada komputer. Di komputer, pilih “Masuk dengan email”.";
+  $("lDevices").replaceChildren(...list.map(d => {
+    const b = document.createElement("button");
+    b.textContent = d.name + (d.online ? "" : " (tidak aktif)");
+    b.disabled = !d.online;
+    b.onclick = () => pair(d).catch(e => { toast(e.message); showLogin(); });
+    return b;
+  }));
+  if (list.some(d => !d.online) || !list.length) setTimeout(() => { if (session() && $("lPair").hidden && $("login").classList.contains("show")) showLogin(); }, 5000);
+}
+
+async function pair(device) {
+  $("lDevices").replaceChildren();
+  $("lNote").textContent = "Menghubungi " + device.name + "…";
+  const keys = await crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}, false, ["deriveBits"]);
+  const mine = new Uint8Array(await crypto.subtle.exportKey("raw", keys.publicKey));
+  const nonce16 = crypto.getRandomValues(new Uint8Array(16));
+  const commit = [...await sha(new Uint8Array([...mine, ...nonce16]))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const label = /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : "Peramban ponsel";
+  const {pid} = await api("pair", {device: device.id, commit, label});
+  const wait = async field => {
+    for (let i = 0; i < 120; i++) {
+      const d = await api("pair/" + pid);
+      if (d.denied) throw new Error("Ditolak di komputer");
+      if (d[field]) return d;
+      await sleep(1000);
+    }
+    throw new Error("Komputer tidak menjawab");
+  };
+  const host = unb64((await wait("host")).host);
+  await api("pair/" + pid, {phone: b64(mine), nonce: b64(nonce16)});
+  const sum = await sha(new Uint8Array([...text8.encode("remolife code"), ...mine, ...host]));
+  $("lPair").textContent = String(new DataView(sum.buffer).getUint32(0) % 1000000).padStart(6, "0");
+  $("lPair").hidden = false;
+  $("lNote").textContent = "Di komputer, pastikan kodenya sama, lalu pilih Izinkan.";
+  const {box} = await wait("box");
+  const theirs = await crypto.subtle.importKey("raw", host, {name: "ECDH", namedCurve: "P-256"}, false, []);
+  const shared = await crypto.subtle.deriveBits({name: "ECDH", public: theirs}, keys.privateKey, 256);
+  const base = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  const wrap = await crypto.subtle.deriveKey({name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: text8.encode("remolife pair")},
+    base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  const raw = unb64(box);
+  const key = utf8.decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: raw.subarray(0, 12)}, wrap, raw.subarray(12)));
+  localStorage.setItem("remolife", "k=" + key);
+  location.reload();
+}
+
+let codeSent = false;
+$("lNext").onclick = async () => {
+  try {
+    const email = $("lEmail").value.trim();
+    if (!codeSent) {
+      await api("auth/request", {email});
+      codeSent = true; $("lCode").hidden = false; $("lNext").textContent = "Masuk"; $("lCode").focus();
+    } else {
+      const {token: t} = await api("auth/verify", {email, code: $("lCode").value});
+      localStorage.setItem("remolife-session", t); codeSent = false; $("lCode").value = "";
+      await showLogin();
+    }
+  } catch (e) { toast(e.message); }
+};
+const signOut = () => { localStorage.removeItem("remolife-session"); localStorage.removeItem("remolife"); location.reload(); };
+$("lOut").onclick = async () => { try { await api("auth/logout", {}); } finally { signOut(); } };
+$("lDelete").onclick = async () => {
+  if (!confirm("Hapus akun dan daftar komputer secara permanen?")) return;
+  try { await api("account", null, "DELETE"); signOut(); } catch (e) { toast(e.message); }
+};
+$("bAccount").onclick = () => { localStorage.removeItem("remolife"); if (ws) { ws.onclose = null; ws.ws?.close(); } showLogin().catch(e => toast(e.message)); };
 
 // ---- tampilan: pas layar, cubit untuk memperbesar ----
 let zoom = 1, panX = 0, panY = 0;
@@ -368,7 +480,12 @@ $("monitor").onchange = $("preset").onchange = video;
 $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ws?.readyState === 3) connect(); });
 addEventListener("hashchange", () => location.reload());
-connect();
+(async () => {
+  const accounts = await fetch("config").then(r => r.ok ? r.json() : {}).then(c => c.accounts, () => false);
+  $("bAccount").hidden = !accounts;
+  if (accounts && !token()) showLogin().catch(e => toast(e.message));
+  else connect();
+})();
 </script>
 </body>
 </html>

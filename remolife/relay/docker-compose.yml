@@ -3,6 +3,14 @@ services:
   relay:
     build: { context: .., dockerfile: relay/Dockerfile }
     restart: unless-stopped
+    environment:       # isi di berkas .env di folder ini
+      - TRUST_PROXY=1
+      - SMTP_HOST
+      - SMTP_PORT
+      - SMTP_USER
+      - SMTP_PASSWORD
+      - SMTP_FROM
+    volumes: ["data:/data"]
   caddy:               # HTTPS otomatis
     image: caddy:2
     restart: unless-stopped
@@ -11,3 +19,4 @@ services:
     volumes: ["caddy:/data"]
 volumes:
   caddy:
+  data:

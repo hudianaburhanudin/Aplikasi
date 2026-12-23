@@ -12,6 +12,7 @@ from PIL import Image
 from pynput.keyboard import Controller as Keyboard, Key, KeyCode
 from pynput.mouse import Button, Controller as Mouse
 
+import account
 import secure
 from tunnel import Tunnel
 
@@ -327,6 +328,7 @@ class App:
                         await self.session(channel, "lewat server penghubung")
 
                 app["relay"] = asyncio.create_task(secure.serve(address, key, phone))
+                app["account"] = asyncio.create_task(account.watch(address, key))
 
             app.on_startup.append(start)
 
@@ -395,10 +397,16 @@ def main():
     p.add_argument("--reset-token", action="store_true", help="buat token baru (ponsel lama diputus)")
     p.add_argument("--internet", action="store_true", help="bisa diakses dari mana saja (perlu cloudflared)")
     p.add_argument("--relay", help="alamat server penghubung RemoLife, mis. https://remolife.contoh.id")
+    p.add_argument("--login", action="store_true", help="masuk dengan email (perlu server penghubung)")
     a = p.parse_args()
     if a.relay:
         os.environ["REMOLIFE_RELAY"] = a.relay
     relay = relay_setting(a.reset_token)
+    if a.login:
+        if not relay:
+            sys.exit("Atur dulu server penghubung: --relay https://…")
+        print(asyncio.run(account.login(relay[0], lambda q: input(q + " ").strip())))
+        return
     token = load_token(a.reset_token)
     host = lan_ip() if a.host == "0.0.0.0" else a.host
     url = f"http://{host}:{a.port}/#{token}"

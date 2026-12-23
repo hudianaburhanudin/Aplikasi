@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Server penghubung RemoLife: meneruskan data terenkripsi antara komputer dan ponsel."""
-import argparse, asyncio, re
+import argparse, asyncio, os, re
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+
+try:
+    import accounts
+except ImportError:  # dijalankan sebagai paket relay.relay
+    from relay import accounts
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web" if (HERE / "web").is_dir() else HERE.parent / "web"
@@ -51,8 +56,8 @@ async def connect(request):
     return ws
 
 
-def create_app():
-    app = web.Application()
+def create_app(database=None):
+    app = web.Application(client_max_size=16 * 1024)
     app[ROOMS] = {}
 
     async def index(_):
@@ -64,6 +69,15 @@ def create_app():
     app.router.add_get("/", index)
     app.router.add_get("/icon.png", icon)
     app.router.add_get("/r", connect)
+    # Akun email aktif bila SMTP diatur (atau mode pengujian).
+    enabled = bool(os.environ.get("SMTP_HOST") or os.environ.get("REMOLIFE_DEV_CODES"))
+    if enabled:
+        accounts.setup(app, app[ROOMS], database or os.environ.get("REMOLIFE_DB", "remolife.db"))
+
+    async def config(_):
+        return web.json_response({"accounts": enabled})
+
+    app.router.add_get("/config", config)
     return app
 
 
