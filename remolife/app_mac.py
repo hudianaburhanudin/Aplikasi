@@ -95,7 +95,7 @@ def menu_bar():
         waited.append(1)
         if len(waited) == 1:
             ask_permissions()
-        if tunnel.url or tunnel.failed or len(waited) >= 320:
+        if tunnel.url or tunnel.failed or len(waited) >= 100:
             timer.stop()
             show_qr()
 

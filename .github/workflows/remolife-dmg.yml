@@ -4,6 +4,9 @@ on:
     branches: [main, claude/upbeat-bohr-24saj9]
     paths: ["remolife/**", ".github/workflows/remolife-dmg.yml"]
   workflow_dispatch:
+concurrency:
+  group: remolife-dmg-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

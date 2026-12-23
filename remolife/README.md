@@ -88,6 +88,7 @@ Saat dibuka, tunggu sekitar satu menit sampai QR muncul. RemoLife membuat alamat
 
 - Alamat **berubah setiap RemoLife dibuka ulang**. Biarkan RemoLife berjalan sebelum bepergian, dan pindai QR-nya dulu di ponsel.
 - Komputer harus menyala, sudah login, dan tersambung internet. RemoLife menahan komputer agar tidak tidur; untuk MacBook, biarkan tutupnya terbuka dan charger terpasang.
+- Alamat baru kadang tidak aktif (gangguan di sisi Cloudflare). RemoLife mencoba sampai 3 kali; bila QR yang tampil masih alamat lokal, tunggu beberapa menit lalu buka **Tampilkan kode QR** lagi, atau pakai Tailscale.
 - Quick Tunnel gratis tanpa jaminan layanan; berkas yang dikirim dibatasi sekitar 100 MB.
 - Tayangan layar memakai kuota data. Pilih mutu **Hemat** bila memakai data seluler.
 
