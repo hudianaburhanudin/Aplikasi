@@ -15,6 +15,7 @@ if sys.platform == "win32":  # agar koordinat kursor cocok pada layar berskala 1
 import qrcode
 from aiohttp import web
 
+import secure
 import server
 from tunnel import Tunnel
 
@@ -24,7 +25,7 @@ PORT = 8765
 def run_server(token, errors):
     try:
         asyncio.set_event_loop(asyncio.new_event_loop())
-        app = server.App(token, Path.home() / "Downloads" / "RemoLife").web_app()
+        app = server.App(token, Path.home() / "Downloads" / "RemoLife", server.relay_setting()).web_app()
         web.run_app(app, host="0.0.0.0", port=PORT, print=None, access_log=None,
                     handle_signals=False, loop=asyncio.get_event_loop())
     except Exception as e:
@@ -38,7 +39,8 @@ def window():
     threading.Thread(target=run_server, args=(token, errors), daemon=True).start()
     lan = f"http://{server.lan_ip()}:{PORT}/#{token}"
     # Dengan Tailscale tidak perlu membuka alamat publik.
-    tunnel = None if server.tailscale_ip() else Tunnel(PORT)
+    relay = server.relay_setting()
+    tunnel = None if relay or server.tailscale_ip() else Tunnel(PORT)
     if sys.platform == "win32":  # jangan tidur selama RemoLife berjalan
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
 
@@ -82,7 +84,9 @@ def window():
 
     def check():
         tailnet = server.tailscale_ip()
-        if tailnet:
+        if relay:
+            url, note = secure.address(*relay), "Lewat server RemoLife: bisa dari mana saja, terenkripsi."
+        elif tailnet:
             url, note = f"http://{tailnet}:{PORT}/#{token}", "Lewat Tailscale: bisa dari mana saja. Alamat ini tetap."
         elif tunnel and tunnel.url:
             url, note = f"{tunnel.url}/#{token}", "Siap. Bisa dari mana saja asal ada internet."

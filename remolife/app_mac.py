@@ -1,6 +1,7 @@
 """RemoLife.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
 import io, os, subprocess, sys, threading
 
+import secure
 import server
 from tunnel import Tunnel
 
@@ -21,6 +22,9 @@ def serve():
 
 
 def address(tunnel):
+    relay = server.relay_setting()
+    if relay:
+        return secure.address(*relay)
     tailnet = server.tailscale_ip()
     if tailnet:
         base = f"http://{tailnet}:{PORT}"
@@ -34,7 +38,9 @@ def qr_page(tunnel):
     import qrcode.image.svg
 
     url = address(tunnel)
-    if server.tailscale_ip():
+    if server.relay_setting():
+        where = "Lewat server RemoLife: bisa dari mana saja, terenkripsi. Cukup dipindai sekali."
+    elif server.tailscale_ip():
         where = "Lewat Tailscale: bisa dari mana saja. Nyalakan juga Tailscale di ponsel. Alamat ini tetap."
     elif tunnel and tunnel.url:
         where = "Bisa dari mana saja, asal ponsel dan Mac tersambung internet."
@@ -77,7 +83,7 @@ def menu_bar():
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
 
     # Dengan Tailscale tidak perlu membuka alamat publik.
-    tunnel = None if server.tailscale_ip() else Tunnel(PORT)
+    tunnel = None if server.relay_setting() or server.tailscale_ip() else Tunnel(PORT)
     # Mac tidak boleh tidur selama RemoLife berjalan, supaya bisa diakses dari jauh.
     subprocess.Popen(["caffeinate", "-dis", "-w", str(os.getpid())])
 

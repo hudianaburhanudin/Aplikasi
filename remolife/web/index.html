@@ -77,6 +77,60 @@ const mods = new Set();
 if (location.hash.length > 1) localStorage.setItem("remolife", location.hash.slice(1));
 const token = () => localStorage.getItem("remolife") || "";
 
+// ---- lewat server penghubung: terenkripsi ujung ke ujung (alamat #k=kunci) ----
+const relayKey = () => token().startsWith("k=") ? token().slice(2) : "";
+const text8 = new TextEncoder(), utf8 = new TextDecoder();
+const nonce = n => { const v = new Uint8Array(12); new DataView(v.buffer).setBigUint64(4, BigInt(n)); return v; };
+
+class SecureSocket {
+  constructor(key) {
+    this.readyState = 0; this.sent = 0; this.received = 0;
+    this.out = this.in = Promise.resolve();
+    this.start(key).catch(() => this.fail(4001));
+  }
+  async start(key) {
+    const raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
+    const base = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveBits", "deriveKey"]);
+    const hkdf = (info, salt) => ({name: "HKDF", hash: "SHA-256", salt, info: text8.encode(info)});
+    const room = [...new Uint8Array(await crypto.subtle.deriveBits(hkdf("remolife room", new Uint8Array()), base, 128))]
+      .map(b => b.toString(16).padStart(2, "0")).join("");
+    const mine = crypto.getRandomValues(new Uint8Array(16));
+    const ws = this.ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/r?role=client&room=" + room);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => ws.send(new Uint8Array([72, ...mine]));
+    ws.onclose = e => this.fail(e.code);
+    ws.onmessage = e => { this.in = this.in.then(() => this.take(e.data, base, mine, hkdf)).catch(() => ws.close()); };
+  }
+  async take(data, base, mine, hkdf) {
+    if (!this.opener) {
+      const theirs = new Uint8Array(data, 1);
+      const salt = new Uint8Array([...mine, ...theirs]);
+      const derive = (info, use) => crypto.subtle.deriveKey(hkdf(info, salt), base, {name: "AES-GCM", length: 256}, false, [use]);
+      this.sealer = await derive("remolife c2h", "encrypt");
+      this.opener = await derive("remolife h2c", "decrypt");
+      this.readyState = 1;
+      this.send(JSON.stringify({t: "ready"}));
+      this.onopen?.();
+      return;
+    }
+    const plain = new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: nonce(this.received++)}, this.opener, data));
+    const body = plain.subarray(1);
+    await this.onmessage?.({data: plain[0] ? new Blob([body], {type: "image/jpeg"}) : utf8.decode(body)});
+  }
+  send(s) {
+    const n = this.sent++;
+    this.out = this.out.then(async () => {
+      const data = await crypto.subtle.encrypt({name: "AES-GCM", iv: nonce(n)}, this.sealer, text8.encode("\0" + s));
+      if (this.ws.readyState === 1) this.ws.send(data);
+    });
+  }
+  fail(code) {
+    if (this.readyState === 3) return;
+    this.readyState = 3;
+    this.onclose?.({code});
+  }
+}
+
 const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 let toastTimer;
 function toast(s) { $("toast").textContent = s; $("toast").style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500); }
@@ -89,9 +143,12 @@ function video() {
 function connect() {
   clearTimeout(retry);
   if (!token()) { $("status").textContent = "Buka alamat lengkap (dengan #token) dari komputer"; return; }
-  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
-  ws.binaryType = "blob";
-  ws.onopen = () => send({token: token()});
+  if (relayKey()) ws = new SecureSocket(relayKey());
+  else {
+    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    ws.binaryType = "blob";
+    ws.onopen = () => send({token: token()});
+  }
   ws.onmessage = async e => {
     if (typeof e.data !== "string") {
       try {
@@ -114,7 +171,7 @@ function connect() {
   ws.onclose = e => {
     mods.clear(); paintMods();
     if (e.code === 4001) { $("status").textContent = "Token salah. Buka lagi alamat dari komputer"; return; }
-    $("status").textContent = "Terputus, mencoba lagi…";
+    $("status").textContent = e.code === 4004 ? "Menunggu komputer…" : "Terputus, mencoba lagi…";
     retry = setTimeout(connect, 2000);
   };
 }
@@ -282,10 +339,22 @@ document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => {
 });
 $("clipSet").onclick = () => send({t: "clip_set", s: $("clip").value});
 $("clipGet").onclick = () => send({t: "clip_get"});
+async function sendFile(f) {
+  send({t: "file_begin", name: f.name});
+  for (let i = 0; i < f.size; i += 48000) {
+    const part = new Uint8Array(await f.slice(i, i + 48000).arrayBuffer());
+    send({t: "file_data", b: btoa(String.fromCharCode(...part))});
+    // jangan menumpuk antrean di jaringan lambat
+    await ws.out;
+    while (ws.ws.bufferedAmount > 500000) await new Promise(r => setTimeout(r, 50));
+  }
+  send({t: "file_end"});
+}
 $("fileBtn").onclick = () => $("file").click();
 $("file").onchange = async () => {
   for (const f of $("file").files) {
     toast("Mengirim " + f.name + "…");
+    if (relayKey()) { await sendFile(f); continue; }
     const body = new FormData(); body.append("file", f);
     try {
       const r = await fetch("upload", {method: "POST", headers: {"X-Token": token()}, body});

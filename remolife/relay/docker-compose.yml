@@ -1,0 +1,13 @@
+# DOMAIN=remolife.contoh.id docker compose up -d --build
+services:
+  relay:
+    build: { context: .., dockerfile: relay/Dockerfile }
+    restart: unless-stopped
+  caddy:               # HTTPS otomatis
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:?isi DOMAIN} --to relay:8080
+    volumes: ["caddy:/data"]
+volumes:
+  caddy:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """RemoLife: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
-import argparse, asyncio, atexit, hashlib, hmac, io, ipaddress, json, os, re, secrets, socket, sys, threading, time
+import argparse, asyncio, atexit, base64, hashlib, hmac, io, ipaddress, json, os, re, secrets, socket, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,6 +12,7 @@ from PIL import Image
 from pynput.keyboard import Controller as Keyboard, Key, KeyCode
 from pynput.mouse import Button, Controller as Mouse
 
+import secure
 from tunnel import Tunnel
 
 HERE = Path(__file__).resolve().parent
@@ -84,6 +85,7 @@ class Session:
         self.monitor, self.width, self.quality = 0, 1280, 60
         self.mon = None
         self.held_keys, self.held_buttons = set(), set()
+        self.upload = None  # berkas yang sedang diterima lewat server penghubung
         self.ack = asyncio.Event()
         self.ack.set()
 
@@ -177,10 +179,38 @@ async def send_frames(ws, s):
             await ws.close()
 
 
+def new_file(folder, filename):
+    """Jalur baru yang aman di dalam folder unduhan."""
+    name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", filename).lstrip(". ")[-150:] or "berkas"
+    folder.mkdir(parents=True, exist_ok=True)
+    target, i = folder / name, 1
+    while target.exists():
+        target = folder / f"{Path(name).stem} ({i}){Path(name).suffix}"
+        i += 1
+    return target
+
+
+class Upload:
+    def __init__(self, folder, filename):
+        self.path, self.size = new_file(folder, filename), 0
+        self.file = open(self.path, "xb")
+
+    def write(self, data):
+        self.size += len(data)
+        if self.size > MAX_UPLOAD:
+            raise ValueError("berkas terlalu besar")
+        self.file.write(data)
+
+    def abort(self):
+        self.file.close()
+        self.path.unlink(missing_ok=True)
+
+
 class App:
-    def __init__(self, token, download_dir):
+    def __init__(self, token, download_dir, relay=None):
         self.token, self.download_dir = token, download_dir
         self.failures = {}
+        self.relay = relay  # (alamat, kunci) server penghubung, bila dipakai
 
     def check(self, request, candidate):
         """Cocokkan token; blokir 1 menit setelah 5 kali gagal."""
@@ -209,11 +239,16 @@ class App:
             await ws.close(code=4001, message=b"token salah")
             return ws
 
+        await self.session(ws, request.remote)
+        return ws
+
+    async def session(self, ws, who):
+        """Layani satu ponsel yang sudah terbukti sah, lewat jalur apa pun."""
         s, loop = Session(), asyncio.get_running_loop()
         mons = await loop.run_in_executor(capture_thread, monitors)
         await ws.send_json({"t": "hello", "monitors": len(mons), "os": sys.platform,
                             "name": socket.gethostname()})
-        print("Tersambung:", request.remote)
+        print("Tersambung:", who)
         sender = asyncio.create_task(send_frames(ws, s))
         try:
             async for msg in ws:
@@ -221,7 +256,17 @@ class App:
                     continue
                 try:
                     m = json.loads(msg.data)
-                    if m.get("t") == "clip_get":
+                    if m.get("t") == "file_begin":
+                        if s.upload:
+                            s.upload.abort()
+                        s.upload = Upload(self.download_dir, str(m["name"]))
+                    elif m.get("t") == "file_data" and s.upload:
+                        s.upload.write(base64.b64decode(m["b"]))
+                    elif m.get("t") == "file_end" and s.upload:
+                        s.upload.file.close()
+                        await ws.send_json({"t": "info", "s": "Tersimpan di Downloads/RemoLife: " + s.upload.path.name})
+                        s.upload = None
+                    elif m.get("t") == "clip_get":
                         await ws.send_json({"t": "clip", "s": pyperclip.paste()[:20000]})
                     elif m.get("t") == "clip_set":
                         pyperclip.copy(str(m["s"]))
@@ -234,8 +279,9 @@ class App:
         finally:
             sender.cancel()
             s.release()
-            print("Terputus:", request.remote)
-        return ws
+            if s.upload:
+                s.upload.abort()
+            print("Terputus:", who)
 
     async def upload(self, request):
         if not self.check(request, request.headers.get("X-Token", "")):
@@ -243,12 +289,7 @@ class App:
         field = await (await request.multipart()).next()
         if field is None or not field.filename:
             raise web.HTTPBadRequest()
-        name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", field.filename).lstrip(". ")[-150:] or "berkas"
-        self.download_dir.mkdir(parents=True, exist_ok=True)
-        target, i = self.download_dir / name, 1
-        while target.exists():
-            target = self.download_dir / f"{Path(name).stem} ({i}){Path(name).suffix}"
-            i += 1
+        target = new_file(self.download_dir, field.filename)
         size = 0
         try:
             with open(target, "xb") as f:
@@ -271,6 +312,23 @@ class App:
 
         async def icon(_):
             return web.FileResponse(HERE / "web" / "icon.png")
+
+        if self.relay:
+            async def start(app):
+                address, key = self.relay
+
+                async def phone(channel):
+                    # Pesan pertama harus bisa dibuka: bukti ponsel memegang kuncinya.
+                    try:
+                        first = await asyncio.wait_for(anext(channel), 15)
+                    except (StopAsyncIteration, asyncio.TimeoutError):
+                        return
+                    if json.loads(first.data).get("t") == "ready":
+                        await self.session(channel, "lewat server penghubung")
+
+                app["relay"] = asyncio.create_task(secure.serve(address, key, phone))
+
+            app.on_startup.append(start)
 
         app.router.add_get("/", index)
         app.router.add_get("/ws", self.websocket)
@@ -299,6 +357,12 @@ def tailscale_ip():
     # Rentang Tailscale 100.64.0.0/10, dan bukan lewat jalur internet biasa.
     inside = ipaddress.ip_address(ip) in ipaddress.ip_network("100.64.0.0/10")
     return ip if inside and ip != lan_ip() else None
+
+
+def relay_setting(reset=False):
+    """(alamat, kunci) bila server penghubung sudah diatur, selain itu None."""
+    url = secure.relay_url()
+    return (url, secure.load_key(reset)) if url else None
 
 
 def show(url):
@@ -330,20 +394,27 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--reset-token", action="store_true", help="buat token baru (ponsel lama diputus)")
     p.add_argument("--internet", action="store_true", help="bisa diakses dari mana saja (perlu cloudflared)")
+    p.add_argument("--relay", help="alamat server penghubung RemoLife, mis. https://remolife.contoh.id")
     a = p.parse_args()
+    if a.relay:
+        os.environ["REMOLIFE_RELAY"] = a.relay
+    relay = relay_setting(a.reset_token)
     token = load_token(a.reset_token)
     host = lan_ip() if a.host == "0.0.0.0" else a.host
     url = f"http://{host}:{a.port}/#{token}"
     print("\nRemoLife siap. Alamat di jaringan yang sama:")
     show(url)
     tailnet = tailscale_ip()
-    if tailnet and a.host == "0.0.0.0":
+    if relay:
+        print("Alamat lewat server RemoLife (dari mana saja):")
+        show(secure.address(*relay))
+    elif tailnet and a.host == "0.0.0.0":
         print("Alamat Tailscale (dari mana saja):")
         show(f"http://{tailnet}:{a.port}/#{token}")
     elif a.internet:
         threading.Thread(target=announce, args=(Tunnel(a.port), token), daemon=True).start()
     print("Siapa pun yang punya alamat ini bisa mengendalikan komputer. Jangan dibagikan.\n", flush=True)
-    web.run_app(App(token, Path.home() / "Downloads" / "RemoLife").web_app(),
+    web.run_app(App(token, Path.home() / "Downloads" / "RemoLife", relay).web_app(),
                 host=a.host, port=a.port, print=None, access_log=None)
 
 
