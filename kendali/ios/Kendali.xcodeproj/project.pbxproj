@@ -1,0 +1,39 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Kendali.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = Kendali; sourceTree = "<group>"; };
+		A10000000000000000000003 = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000004); sourceTree = "<group>"; };
+		A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000001); name = Products; sourceTree = "<group>"; };
+		A10000000000000000000005 = {isa = PBXSourcesBuildPhase; files = (); };
+		A10000000000000000000006 = {isa = PBXFrameworksBuildPhase; files = (); };
+		A10000000000000000000007 = {isa = PBXResourcesBuildPhase; files = (); };
+		A10000000000000000000008 = {isa = PBXNativeTarget; name = Kendali; productName = Kendali; productType = "com.apple.product-type.application"; productReference = A10000000000000000000001; buildConfigurationList = A1000000000000000000000B; buildPhases = (A10000000000000000000005, A10000000000000000000006, A10000000000000000000007); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000000000000000000002); };
+		A10000000000000000000009 = {isa = PBXProject; buildConfigurationList = A1000000000000000000000C; mainGroup = A10000000000000000000003; productRefGroup = A10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000008); };
+		A1000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000D); defaultConfigurationName = Release; };
+		A1000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000E); defaultConfigurationName = Release; };
+		A1000000000000000000000D = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = YES;
+			INFOPLIST_FILE = Info.plist;
+			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			MARKETING_VERSION = 1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = id.kendali.remote.app;
+			PRODUCT_NAME = Kendali;
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+		}; };
+		A1000000000000000000000E = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+			SDKROOT = iphoneos;
+			SWIFT_COMPILATION_MODE = wholemodule;
+		}; };
+	};
+	rootObject = A10000000000000000000009;
+}

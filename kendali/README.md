@@ -38,6 +38,18 @@ Terminal menampilkan alamat dan kode QR. Pindai dengan kamera ponsel (Wi-Fi yang
 - **Windows**: izinkan Python di Firewall (jaringan privat saja). Jendela berhak admin tidak bisa dikendalikan.
 - **Linux**: perlu sesi X11 (Wayland belum didukung). Papan klip perlu `xclip`.
 
+## Aplikasi iPhone
+Perlu Mac dengan Xcode 16 atau lebih baru (gratis di App Store), iPhone iOS 16+, dan Apple ID biasa.
+
+1. Buka `ios/Kendali.xcodeproj` di Xcode.
+2. *Xcode → Settings → Accounts*: masuk dengan Apple ID.
+3. Pilih proyek **Kendali** → target **Kendali** → *Signing & Capabilities* → **Team**: nama Anda (Personal Team). Bila Bundle Identifier ditolak, tambahkan huruf unik di belakangnya.
+4. Sambungkan iPhone dengan kabel, pilih sebagai tujuan di bagian atas, lalu tekan **▶**.
+5. Di iPhone: aktifkan *Pengaturan → Privasi & Keamanan → Mode Pengembang*; bila diminta, percayai pengembang di *Pengaturan → Umum → VPN & Manajemen Perangkat*.
+6. Buka Kendali, pindai QR dari Mac, dan izinkan kamera serta jaringan lokal.
+
+Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan ▶ lagi untuk memperbarui.
+
 ## Gestur
 | Gerakan | Hasil |
 |---|---|

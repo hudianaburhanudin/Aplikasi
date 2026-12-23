@@ -1,0 +1,14 @@
+name: Uji rakit Kendali iPhone
+on:
+  push:
+    branches: [main, claude/upbeat-bohr-24saj9]
+    paths: ["kendali/ios/**", ".github/workflows/kendali-ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -project kendali/ios/Kendali.xcodeproj -target Kendali -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
