@@ -2,7 +2,18 @@
 
 Lihat dan kendalikan komputer (Mac, Windows, Linux) dari ponsel lewat peramban. Tanpa akun dan tanpa server cloud.
 
-## Memasang (di komputer yang akan dikendalikan)
+## Mac: pasang lewat DMG (tanpa Terminal)
+Khusus Mac Apple Silicon (M1 ke atas).
+
+1. Di GitHub, buka tab **Actions → Buat DMG Kendali**, pilih jalannya yang terbaru, lalu unduh **Kendali-dmg** (perlu login).
+2. Buka ZIP-nya, buka `Kendali.dmg`, seret **Kendali** ke **Applications**.
+3. Buka Kendali. macOS akan menolak karena aplikasi ini tidak dinotarisasi Apple: buka *System Settings → Privacy & Security*, gulir ke bawah, pilih **Open Anyway**.
+4. Beri izin **Screen Recording** dan **Accessibility** untuk Kendali, lalu keluar dari menu **⌨︎ Kendali** di menu bar dan buka lagi.
+5. Pindai kode QR yang muncul.
+
+Setelah memasang versi baru, hapus Kendali dari kedua daftar izin lalu tambahkan lagi.
+
+## Memasang lewat Terminal (di komputer yang akan dikendalikan)
 Perlu Python 3.9 atau lebih baru.
 
 ```bash

@@ -1,0 +1,95 @@
+"""Kendali.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
+import io, os, subprocess, sys, threading
+
+import server
+
+SUPPORT = os.path.expanduser("~/Library/Application Support/Kendali")
+LOG = os.path.expanduser("~/Library/Logs/Kendali.log")
+PORT = 8765
+
+
+def serve():
+    """Proses anak: server berjalan di thread utama, sama seperti versi Terminal."""
+    def watch_parent():
+        sys.stdin.buffer.read()  # selesai bila aplikasi menu bar berhenti
+        os._exit(0)
+
+    threading.Thread(target=watch_parent, daemon=True).start()
+    sys.argv = [sys.argv[0]]
+    server.main()
+
+
+def address():
+    return f"http://{server.lan_ip()}:{PORT}/#{server.load_token()}"
+
+
+def qr_page():
+    import qrcode
+    import qrcode.image.svg
+
+    url = address()
+    svg = io.BytesIO()
+    qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage).save(svg)
+    svg = svg.getvalue().decode().split("?>", 1)[-1]
+    os.makedirs(SUPPORT, mode=0o700, exist_ok=True)
+    path = os.path.join(SUPPORT, "qr.html")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(f"""<!doctype html><meta charset="utf-8"><title>Kendali</title>
+<body style="font:16px system-ui;text-align:center;background:#fff;color:#111">
+<h1>Pindai dengan kamera ponsel</h1><p>Ponsel dan Mac harus di Wi-Fi yang sama.</p>
+<div style="width:320px;margin:auto">{svg.replace('<svg ', '<svg style="width:100%;height:auto" ', 1)}</div>
+<p><code>{url}</code></p><p>Siapa pun yang punya alamat ini bisa mengendalikan Mac Anda. Jangan dibagikan.</p>""")
+    return path
+
+
+def ask_permissions():
+    """Minta macOS menampilkan dialog izin untuk Kendali."""
+    try:
+        from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
+        from Quartz import CGRequestScreenCaptureAccess
+
+        AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: True})
+        CGRequestScreenCaptureAccess()
+    except Exception as e:
+        print("Tidak bisa meminta izin:", e, file=sys.stderr)
+
+
+def menu_bar():
+    import rumps
+
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    log = open(os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a")
+    server.load_token()
+    command = [sys.executable, "--serve"] if getattr(sys, "frozen", False) else [sys.executable, __file__, "--serve"]
+    child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
+
+    def show_qr(_=None):
+        if child.poll() is not None:
+            rumps.alert("Kendali berhenti", f"Port {PORT} mungkin sedang dipakai. Lihat {LOG}")
+            return
+        subprocess.run(["open", qr_page()])
+
+    def quit_app(_):
+        child.terminate()
+        rumps.quit_application()
+
+    app = rumps.App("Kendali", title="⌨︎ Kendali", quit_button=None)
+    app.menu = [rumps.MenuItem("Tampilkan kode QR", callback=show_qr),
+                rumps.MenuItem("Minta izin lagi", callback=lambda _: ask_permissions()),
+                None,
+                rumps.MenuItem("Keluar", callback=quit_app)]
+
+    def first_run(timer):
+        timer.stop()
+        ask_permissions()
+        show_qr()
+
+    rumps.Timer(first_run, 1.5).start()
+    app.run()
+
+
+if __name__ == "__main__":
+    # Tanpa ini pbcopy/pbpaste merusak huruf non-Latin di dalam .app.
+    os.environ.setdefault("LANG", "en_US.UTF-8")
+    serve() if "--serve" in sys.argv else menu_bar()

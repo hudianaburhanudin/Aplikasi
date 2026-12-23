@@ -1,0 +1,26 @@
+name: Buat DMG Kendali
+on:
+  push:
+    branches: [main, claude/upbeat-bohr-24saj9]
+    paths: ["kendali/**", ".github/workflows/kendali-dmg.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dmg:
+    runs-on: macos-15   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: ./build_mac.sh
+        working-directory: kendali
+      - name: Uji server di dalam aplikasi
+        run: |
+          (sleep 40) | kendali/dist/Kendali.app/Contents/MacOS/Kendali --serve > /dev/null &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/ | grep -q "<title>Kendali</title>"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kendali-dmg
+          path: kendali/dist/Kendali.dmg
+          if-no-files-found: error
