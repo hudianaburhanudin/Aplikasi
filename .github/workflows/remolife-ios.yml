@@ -1,0 +1,14 @@
+name: Uji rakit RemoLife iPhone
+on:
+  push:
+    branches: [main, claude/upbeat-bohr-24saj9]
+    paths: ["remolife/ios/**", ".github/workflows/remolife-ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -project remolife/ios/RemoLife.xcodeproj -target RemoLife -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build

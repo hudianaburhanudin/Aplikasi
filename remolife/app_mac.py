@@ -1,10 +1,10 @@
-"""Kendali.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
+"""RemoLife.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
 import io, os, subprocess, sys, threading
 
 import server
 
-SUPPORT = os.path.expanduser("~/Library/Application Support/Kendali")
-LOG = os.path.expanduser("~/Library/Logs/Kendali.log")
+SUPPORT = os.path.expanduser("~/Library/Application Support/RemoLife")
+LOG = os.path.expanduser("~/Library/Logs/RemoLife.log")
 PORT = 8765
 
 
@@ -35,7 +35,7 @@ def qr_page():
     path = os.path.join(SUPPORT, "qr.html")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(f"""<!doctype html><meta charset="utf-8"><title>Kendali</title>
+        f.write(f"""<!doctype html><meta charset="utf-8"><title>RemoLife</title>
 <body style="font:16px system-ui;text-align:center;background:#fff;color:#111">
 <h1>Pindai dengan kamera ponsel</h1><p>Ponsel dan Mac harus di Wi-Fi yang sama.</p>
 <div style="width:320px;margin:auto">{svg.replace('<svg ', '<svg style="width:100%;height:auto" ', 1)}</div>
@@ -44,7 +44,7 @@ def qr_page():
 
 
 def ask_permissions():
-    """Minta macOS menampilkan dialog izin untuk Kendali."""
+    """Minta macOS menampilkan dialog izin untuk RemoLife."""
     try:
         from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
         from Quartz import CGRequestScreenCaptureAccess
@@ -66,7 +66,7 @@ def menu_bar():
 
     def show_qr(_=None):
         if child.poll() is not None:
-            rumps.alert("Kendali berhenti", f"Port {PORT} mungkin sedang dipakai. Lihat {LOG}")
+            rumps.alert("RemoLife berhenti", f"Port {PORT} mungkin sedang dipakai. Lihat {LOG}")
             return
         subprocess.run(["open", qr_page()])
 
@@ -74,7 +74,7 @@ def menu_bar():
         child.terminate()
         rumps.quit_application()
 
-    app = rumps.App("Kendali", title="⌨︎ Kendali", quit_button=None)
+    app = rumps.App("RemoLife", title="⌨︎ RemoLife", quit_button=None)
     app.menu = [rumps.MenuItem("Tampilkan kode QR", callback=show_qr),
                 rumps.MenuItem("Minta izin lagi", callback=lambda _: ask_permissions()),
                 None,

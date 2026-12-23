@@ -4,7 +4,7 @@ import VisionKit
 import WebKit
 
 @main
-struct KendaliApp: App {
+struct RemoLifeApp: App {
     var body: some Scene { WindowGroup { RootView().preferredColorScheme(.dark) } }
 }
 
@@ -30,8 +30,8 @@ struct RootView: View {
             }
         } else {
             VStack(spacing: 18) {
-                Text("Kendali").font(.largeTitle.bold())
-                Text("Buka Kendali di Mac, lalu pindai kode QR-nya.").multilineTextAlignment(.center)
+                Text("RemoLife").font(.largeTitle.bold())
+                Text("Buka RemoLife di Mac, lalu pindai kode QR-nya.").multilineTextAlignment(.center)
                 if DataScannerViewController.isSupported {
                     Button("Pindai kode QR") { scanning = true }.buttonStyle(.borderedProminent)
                 }

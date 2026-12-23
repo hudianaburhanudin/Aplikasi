@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Kendali</title>
+<title>RemoLife</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0f1115;color:#e8eaed;font:15px system-ui,sans-serif;overflow:hidden}
@@ -69,8 +69,8 @@ let ws, os = "", direct = false, retry = 0;
 const mods = new Set();
 
 // Token datang dari bagian # alamat (tidak pernah dikirim sebagai URL ke server).
-if (location.hash.length > 1) localStorage.setItem("kendali", location.hash.slice(1));
-const token = () => localStorage.getItem("kendali") || "";
+if (location.hash.length > 1) localStorage.setItem("remolife", location.hash.slice(1));
+const token = () => localStorage.getItem("remolife") || "";
 
 const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 let toastTimer;
@@ -250,7 +250,7 @@ $("file").onchange = async () => {
     try {
       const r = await fetch("upload", {method: "POST", headers: {"X-Token": token()}, body});
       if (!r.ok) throw new Error(r.status);
-      toast("Tersimpan di Downloads/Kendali: " + (await r.json()).name);
+      toast("Tersimpan di Downloads/RemoLife: " + (await r.json()).name);
     } catch (err) { toast("Gagal mengirim " + f.name); }
   }
   $("file").value = "";

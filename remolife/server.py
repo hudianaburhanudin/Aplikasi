@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kendali: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
+"""RemoLife: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
 import argparse, asyncio, hashlib, hmac, io, json, os, re, secrets, socket, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,7 +13,7 @@ from pynput.keyboard import Controller as Keyboard, Key, KeyCode
 from pynput.mouse import Button, Controller as Mouse
 
 HERE = Path(__file__).resolve().parent
-CONFIG = Path.home() / ".kendali-token"
+CONFIG = Path.home() / ".remolife-token"
 MAX_UPLOAD = 200 * 1024 * 1024
 
 mouse, keyboard = Mouse(), Keyboard()
@@ -293,7 +293,7 @@ def main():
     token = load_token(a.reset_token)
     host = lan_ip() if a.host == "0.0.0.0" else a.host
     url = f"http://{host}:{a.port}/#{token}"
-    print(f"\nKendali siap. Buka di ponsel (jaringan yang sama):\n\n  {url}\n")
+    print(f"\nRemoLife siap. Buka di ponsel (jaringan yang sama):\n\n  {url}\n")
     try:
         import qrcode
         q = qrcode.QRCode(border=1)
@@ -302,7 +302,7 @@ def main():
     except ImportError:
         pass
     print("Siapa pun yang punya alamat ini bisa mengendalikan komputer. Jangan dibagikan.\n", flush=True)
-    web.run_app(App(token, Path.home() / "Downloads" / "Kendali").web_app(),
+    web.run_app(App(token, Path.home() / "Downloads" / "RemoLife").web_app(),
                 host=a.host, port=a.port, print=None, access_log=None)
 
 
