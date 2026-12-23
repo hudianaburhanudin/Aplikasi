@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Kendali: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
+import argparse, asyncio, hashlib, hmac, io, json, os, re, secrets, socket, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import mss
+import pyperclip
+from aiohttp import WSMsgType, web
+from PIL import Image
+from pynput.keyboard import Controller as Keyboard, Key, KeyCode
+from pynput.mouse import Button, Controller as Mouse
+
+HERE = Path(__file__).resolve().parent
+CONFIG = Path.home() / ".kendali-token"
+MAX_UPLOAD = 200 * 1024 * 1024
+
+mouse, keyboard = Mouse(), Keyboard()
+# mss tidak aman dipakai lintas thread, jadi semua tangkapan layar di satu thread.
+capture_thread = ThreadPoolExecutor(max_workers=1)
+_sct = None
+
+KEYS = {n: getattr(Key, n) for n in (
+    "enter esc tab backspace delete space up down left right home end page_up page_down "
+    "shift ctrl alt cmd f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12").split()}
+for n in ("media_play_pause", "media_volume_up", "media_volume_down", "media_volume_mute",
+          "media_next", "media_previous"):
+    if hasattr(Key, n):
+        KEYS[n] = getattr(Key, n)
+MODS = ("ctrl", "alt", "shift", "cmd")
+BUTTONS = {"left": Button.left, "right": Button.right, "middle": Button.middle}
+
+
+def load_token(reset=False):
+    if not reset and CONFIG.exists():
+        token = CONFIG.read_text().strip()
+        if len(token) >= 16:
+            return token
+    token = secrets.token_urlsafe(18)
+    fd = os.open(CONFIG, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(token)
+    return token
+
+
+def sct():
+    global _sct
+    if _sct is None:
+        _sct = getattr(mss, "MSS", None) and mss.MSS() or mss.mss()
+    return _sct
+
+
+def monitors():
+    return [dict(m) for m in sct().monitors[1:]]
+
+
+def grab(index, max_width, quality, last_hash):
+    """Kembalikan (monitor, jpeg atau None bila layar tidak berubah, hash)."""
+    mons = sct().monitors[1:]
+    mon = dict(mons[index if 0 <= index < len(mons) else 0])
+    shot = sct().grab(mon)
+    digest = hashlib.blake2b(shot.bgra, digest_size=12).digest() + bytes([quality]) + max_width.to_bytes(2, "big")
+    if digest == last_hash:
+        return mon, None, digest
+    img = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
+    if img.width > max_width:
+        img = img.resize((max_width, round(img.height * max_width / img.width)), Image.BILINEAR)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=quality)
+    return mon, buf.getvalue(), digest
+
+
+def clamp(value, low, high):
+    return max(low, min(high, value))
+
+
+class Session:
+    """Status satu ponsel yang tersambung."""
+
+    def __init__(self):
+        self.monitor, self.width, self.quality = 0, 1280, 60
+        self.mon = None
+        self.held_keys, self.held_buttons = set(), set()
+        self.ack = asyncio.Event()
+        self.ack.set()
+
+    def release(self):
+        for b in list(self.held_buttons):
+            mouse.release(BUTTONS[b])
+        for k in list(self.held_keys):
+            keyboard.release(KEYS[k])
+        self.held_buttons.clear()
+        self.held_keys.clear()
+
+    def handle(self, m):
+        t = m.get("t")
+        if t == "ack":
+            self.ack.set()
+        elif t == "move":                      # trackpad: gerak relatif
+            mouse.move(int(clamp(m["dx"], -2000, 2000)), int(clamp(m["dy"], -2000, 2000)))
+        elif t == "pos" and self.mon:          # sentuh langsung: 0..1 di layar aktif
+            x, y = clamp(m["x"], 0, 1), clamp(m["y"], 0, 1)
+            mouse.position = (self.mon["left"] + int(x * (self.mon["width"] - 1)),
+                              self.mon["top"] + int(y * (self.mon["height"] - 1)))
+        elif t == "click":
+            mouse.click(BUTTONS[m.get("b", "left")], int(clamp(m.get("n", 1), 1, 3)))
+        elif t == "down":
+            b = m.get("b", "left")
+            mouse.press(BUTTONS[b])
+            self.held_buttons.add(b)
+        elif t == "up":
+            b = m.get("b", "left")
+            mouse.release(BUTTONS[b])
+            self.held_buttons.discard(b)
+        elif t == "scroll":
+            mouse.scroll(int(clamp(m.get("dx", 0), -20, 20)), int(clamp(m.get("dy", 0), -20, 20)))
+        elif t == "text":
+            keyboard.type(str(m["s"])[:5000])
+        elif t == "key":
+            self.tap(m["k"], [x for x in m.get("mods", []) if x in MODS])
+        elif t == "video":
+            self.monitor = int(m.get("monitor", self.monitor))
+            self.width = int(clamp(m.get("width", self.width), 320, 3840))
+            self.quality = int(clamp(m.get("quality", self.quality), 20, 90))
+
+    def tap(self, name, mods):
+        if name in KEYS:
+            key = KEYS[name]
+        elif len(name) == 1:
+            key = KeyCode.from_char(name)
+        else:
+            return
+        pressed = []
+        try:
+            for mod in mods:
+                keyboard.press(KEYS[mod])
+                pressed.append(KEYS[mod])
+            keyboard.press(key)
+            keyboard.release(key)
+        finally:
+            for k in reversed(pressed):
+                keyboard.release(k)
+
+
+async def send_frames(ws, s):
+    loop = asyncio.get_running_loop()
+    last_hash, last_cursor = None, None
+    try:
+        while not ws.closed:
+            started = time.monotonic()
+            # Tunggu ponsel selesai menggambar agar antrean tidak menumpuk.
+            try:
+                await asyncio.wait_for(s.ack.wait(), 3)
+            except asyncio.TimeoutError:
+                pass
+            mon, jpeg, last_hash = await loop.run_in_executor(
+                capture_thread, grab, s.monitor, s.width, s.quality, last_hash)
+            s.mon = mon
+            x, y = mouse.position
+            cursor = ((x - mon["left"]) / mon["width"], (y - mon["top"]) / mon["height"])
+            if cursor != last_cursor:
+                last_cursor = cursor
+                await ws.send_json({"t": "cursor", "x": cursor[0], "y": cursor[1]})
+            if jpeg:
+                s.ack.clear()
+                await ws.send_bytes(jpeg)
+            await asyncio.sleep(max(0.01, 1 / 20 - (time.monotonic() - started)))
+    except (ConnectionError, asyncio.CancelledError):
+        pass
+    except Exception as e:  # mis. izin Screen Recording belum diberikan
+        print("Gagal menangkap layar:", e, file=sys.stderr)
+        if not ws.closed:
+            await ws.send_json({"t": "error", "s": "Layar tidak bisa ditangkap. Cek izin di komputer."})
+            await ws.close()
+
+
+class App:
+    def __init__(self, token, download_dir):
+        self.token, self.download_dir = token, download_dir
+        self.failures = {}
+
+    def check(self, request, candidate):
+        """Cocokkan token; blokir 1 menit setelah 5 kali gagal."""
+        ip, now = request.remote, time.monotonic()
+        recent = [t for t in self.failures.get(ip, []) if now - t < 60]
+        ok = len(recent) < 5 and hmac.compare_digest(str(candidate).encode(), self.token.encode())
+        if not ok:
+            recent.append(now)
+        self.failures[ip] = recent[-5:]
+        return ok
+
+    async def websocket(self, request):
+        origin = request.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != request.headers.get("Host"):
+            raise web.HTTPForbidden()
+        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=64 * 1024)
+        await ws.prepare(request)
+        try:
+            hello = await ws.receive_json(timeout=10)
+            authorized = self.check(request, hello.get("token", ""))
+        except Exception:
+            authorized = False
+        if not authorized:
+            await ws.close(code=4001, message=b"token salah")
+            return ws
+
+        s, loop = Session(), asyncio.get_running_loop()
+        mons = await loop.run_in_executor(capture_thread, monitors)
+        await ws.send_json({"t": "hello", "monitors": len(mons), "os": sys.platform,
+                            "name": socket.gethostname()})
+        print("Tersambung:", request.remote)
+        sender = asyncio.create_task(send_frames(ws, s))
+        try:
+            async for msg in ws:
+                if msg.type != WSMsgType.TEXT:
+                    continue
+                try:
+                    m = json.loads(msg.data)
+                    if m.get("t") == "clip_get":
+                        await ws.send_json({"t": "clip", "s": pyperclip.paste()[:20000]})
+                    elif m.get("t") == "clip_set":
+                        pyperclip.copy(str(m["s"]))
+                        await ws.send_json({"t": "info", "s": "Disalin ke komputer"})
+                    else:
+                        s.handle(m)
+                except Exception as e:
+                    print("Perintah gagal:", e, file=sys.stderr)
+                    await ws.send_json({"t": "info", "s": "Perintah gagal di komputer"})
+        finally:
+            sender.cancel()
+            s.release()
+            print("Terputus:", request.remote)
+        return ws
+
+    async def upload(self, request):
+        if not self.check(request, request.headers.get("X-Token", "")):
+            raise web.HTTPUnauthorized()
+        field = await (await request.multipart()).next()
+        if field is None or not field.filename:
+            raise web.HTTPBadRequest()
+        name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", field.filename).lstrip(". ")[-150:] or "berkas"
+        self.download_dir.mkdir(parents=True, exist_ok=True)
+        target, i = self.download_dir / name, 1
+        while target.exists():
+            target = self.download_dir / f"{Path(name).stem} ({i}){Path(name).suffix}"
+            i += 1
+        size = 0
+        try:
+            with open(target, "xb") as f:
+                while chunk := await field.read_chunk(256 * 1024):
+                    size += len(chunk)
+                    if size > MAX_UPLOAD:
+                        raise web.HTTPRequestEntityTooLarge(max_size=MAX_UPLOAD, actual_size=size)
+                    f.write(chunk)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+        return web.json_response({"name": target.name})
+
+    def web_app(self):
+        app = web.Application()
+
+        async def index(_):
+            return web.FileResponse(HERE / "web" / "index.html")
+
+
+        async def icon(_):
+            return web.FileResponse(HERE / "web" / "icon.png")
+
+        app.router.add_get("/", index)
+        app.router.add_get("/ws", self.websocket)
+        app.router.add_post("/upload", self.upload)
+        app.router.add_get("/icon.png", icon)
+        return app
+
+
+def lan_ip():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))  # tidak mengirim apa pun; hanya memilih antarmuka
+            return s.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--reset-token", action="store_true", help="buat token baru (ponsel lama diputus)")
+    a = p.parse_args()
+    token = load_token(a.reset_token)
+    host = lan_ip() if a.host == "0.0.0.0" else a.host
+    url = f"http://{host}:{a.port}/#{token}"
+    print(f"\nKendali siap. Buka di ponsel (jaringan yang sama):\n\n  {url}\n")
+    try:
+        import qrcode
+        q = qrcode.QRCode(border=1)
+        q.add_data(url)
+        q.print_ascii(invert=True)
+    except ImportError:
+        pass
+    print("Siapa pun yang punya alamat ini bisa mengendalikan komputer. Jangan dibagikan.\n", flush=True)
+    web.run_app(App(token, Path.home() / "Downloads" / "Kendali").web_app(),
+                host=a.host, port=a.port, print=None, access_log=None)
+
+
+if __name__ == "__main__":
+    main()

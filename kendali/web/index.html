@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Kendali</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f1115;color:#e8eaed;font:15px system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;gap:8px;align-items:center;padding:6px 10px}
+#status{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,select{background:#222631;color:inherit;border:0;border-radius:9px;padding:9px 12px;font:inherit;min-width:42px}
+button.on{background:#2f6fed}
+#stage{flex:1;position:relative;touch-action:none;overflow:hidden;min-height:0;user-select:none;-webkit-user-select:none}
+#view{position:absolute;inset:0;margin:auto;transform-origin:0 0}
+#screen{display:block;width:100%;height:100%}
+#cursor{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;background:#2f6fedaa;pointer-events:none}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:4px 8px;flex:none}
+.bar button{flex:none}
+.panel{display:none;padding:8px 10px;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.panel.show{display:flex}
+textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;padding:8px;font:16px system-ui}
+#type{position:absolute;left:-9999px;top:0}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:9px;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<header>
+  <span id="status">Menyambung…</span>
+  <button id="bMode">Trackpad</button>
+  <button data-panel="pClip">Salin</button>
+  <button data-panel="pSet">⚙︎</button>
+</header>
+<div id="stage"><div id="view"><canvas id="screen"></canvas><div id="cursor"></div></div></div>
+<div class="panel" id="pClip">
+  <textarea id="clip" rows="3" placeholder="Teks papan klip"></textarea>
+  <button id="clipSet">Kirim ke komputer</button><button id="clipGet">Ambil dari komputer</button>
+  <button id="fileBtn">Kirim berkas</button><input id="file" type="file" multiple hidden>
+</div>
+<div class="panel" id="pSet">
+  <label>Layar <select id="monitor"></select></label>
+  <label>Mutu <select id="preset">
+    <option value="960,45">Hemat</option><option value="1280,60" selected>Sedang</option><option value="1920,75">Tajam</option>
+  </select></label>
+  <label>Kecepatan <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
+  <button id="full">Layar penuh</button>
+</div>
+<div class="bar" id="keys">
+  <button id="bType">⌨︎ Ketik</button>
+  <button data-click="left">Klik</button><button data-click="right">Klik kanan</button>
+  <button data-mod="cmd">⌘/Win</button><button data-mod="ctrl">Ctrl</button><button data-mod="alt">Alt</button><button data-mod="shift">Shift</button>
+  <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="enter">↵</button><button data-key="backspace">⌫</button>
+  <button data-key="left">←</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="right">→</button>
+  <button data-key="c" data-main="1">Salin</button><button data-key="v" data-main="1">Tempel</button><button data-key="z" data-main="1">Urungkan</button>
+  <button data-key="media_volume_down">🔉</button><button data-key="media_volume_up">🔊</button><button data-key="media_play_pause">⏯</button>
+</div>
+<textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik"></textarea>
+<div id="toast"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const stage = $("stage"), view = $("view"), canvas = $("screen"), ctx = canvas.getContext("2d");
+let ws, os = "", direct = false, retry = 0;
+const mods = new Set();
+
+// Token datang dari bagian # alamat (tidak pernah dikirim sebagai URL ke server).
+if (location.hash.length > 1) localStorage.setItem("kendali", location.hash.slice(1));
+const token = () => localStorage.getItem("kendali") || "";
+
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+let toastTimer;
+function toast(s) { $("toast").textContent = s; $("toast").style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500); }
+
+function video() {
+  const [width, quality] = $("preset").value.split(",").map(Number);
+  send({t: "video", monitor: +$("monitor").value || 0, width, quality});
+}
+
+function connect() {
+  clearTimeout(retry);
+  if (!token()) { $("status").textContent = "Buka alamat lengkap (dengan #token) dari komputer"; return; }
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.binaryType = "blob";
+  ws.onopen = () => send({token: token()});
+  ws.onmessage = async e => {
+    if (typeof e.data !== "string") {
+      try {
+        const bmp = await createImageBitmap(e.data);
+        if (canvas.width !== bmp.width || canvas.height !== bmp.height) { canvas.width = bmp.width; canvas.height = bmp.height; fit(); }
+        ctx.drawImage(bmp, 0, 0); bmp.close();
+      } finally { send({t: "ack"}); }
+      return;
+    }
+    const m = JSON.parse(e.data);
+    if (m.t === "hello") {
+      os = m.os; $("status").textContent = "● " + m.name;
+      $("monitor").replaceChildren(...Array.from({length: m.monitors}, (_, i) => new Option(i + 1, i)));
+      video();
+    } else if (m.t === "cursor") {
+      $("cursor").style.left = m.x * 100 + "%"; $("cursor").style.top = m.y * 100 + "%";
+    } else if (m.t === "clip") { $("clip").value = m.s; toast("Papan klip diambil"); }
+    else toast(m.s);
+  };
+  ws.onclose = e => {
+    mods.clear(); paintMods();
+    if (e.code === 4001) { $("status").textContent = "Token salah. Buka lagi alamat dari komputer"; return; }
+    $("status").textContent = "Terputus, mencoba lagi…";
+    retry = setTimeout(connect, 2000);
+  };
+}
+
+// ---- tampilan: pas layar, cubit untuk memperbesar ----
+let zoom = 1, panX = 0, panY = 0;
+function fit() {
+  const k = Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height) || 1;
+  view.style.width = canvas.width * k + "px"; view.style.height = canvas.height * k + "px";
+  apply();
+}
+function apply() {
+  if (zoom <= 1) { zoom = 1; panX = panY = 0; }
+  view.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+}
+new ResizeObserver(fit).observe(stage);
+
+// ---- gestur ----
+// Trackpad: geser=gerak, ketuk=klik, 2 jari ketuk=klik kanan, 2 jari geser=gulir,
+// tahan lalu geser=seret, cubit=perbesar. Sentuh: kursor pindah ke titik yang disentuh.
+const fingers = new Map();
+let g = null;
+const centre = () => { const p = [...fingers.values()]; return {x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)}; };
+function point(p) {
+  const r = canvas.getBoundingClientRect();
+  send({t: "pos", x: (p.x - r.left) / r.width, y: (p.y - r.top) / r.height});
+}
+
+stage.addEventListener("pointerdown", e => {
+  stage.setPointerCapture(e.pointerId);
+  const p = {x: e.clientX, y: e.clientY};
+  fingers.set(e.pointerId, p);
+  if (fingers.size === 1) {
+    g = {start: {...p}, at: Date.now(), moved: false, two: false, drag: false, rx: 0, ry: 0, sx: 0, sy: 0};
+    g.hold = setTimeout(() => {
+      if (!g || g.moved || g.two) return;
+      if (direct) point(g.start);
+      g.drag = true; send({t: "down"}); navigator.vibrate?.(30); toast("Seret…");
+    }, 450);
+  } else if (fingers.size === 2 && g) {
+    clearTimeout(g.hold); g.two = true; g.c = centre(); g.c0 = g.c; g.kind = "";
+  }
+});
+stage.addEventListener("pointermove", e => {
+  const p = fingers.get(e.pointerId);
+  if (!p || !g) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (g.two) {
+    if (fingers.size < 2) return;
+    const c = centre();
+    if (!g.kind) {
+      if (Math.abs(c.d - g.c0.d) > 25) g.kind = "zoom";
+      else if (Math.hypot(c.x - g.c0.x, c.y - g.c0.y) > 10) g.kind = "scroll";
+    }
+    if (g.kind === "zoom") {
+      const old = zoom;
+      zoom = Math.min(5, Math.max(1, zoom * c.d / (g.c.d || c.d)));
+      const r = view.getBoundingClientRect(), k = zoom / old - 1;
+      panX += c.x - g.c.x - (c.x - r.left) * k; panY += c.y - g.c.y - (c.y - r.top) * k;
+      apply();
+    } else if (g.kind === "scroll") {
+      g.sx += c.x - g.c.x; g.sy += c.y - g.c.y;
+      const nx = Math.trunc(g.sx / 18), ny = Math.trunc(g.sy / 18);
+      if (nx || ny) { send({t: "scroll", dx: -nx, dy: ny}); g.sx -= nx * 18; g.sy -= ny * 18; }
+    }
+    g.c = c;
+    return;
+  }
+  if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 8) return;
+  g.moved = true;
+  if (direct) { point(p); return; }
+  g.rx += dx * +$("speed").value; g.ry += dy * +$("speed").value;
+  const mx = Math.trunc(g.rx), my = Math.trunc(g.ry);
+  if (mx || my) { send({t: "move", dx: mx, dy: my}); g.rx -= mx; g.ry -= my; }
+});
+function lift(e) {
+  if (!fingers.delete(e.pointerId) || !g || fingers.size) return;
+  clearTimeout(g.hold);
+  const quick = Date.now() - g.at < 350;
+  if (g.drag) send({t: "up"});
+  else if (e.type === "pointerup" && quick) {
+    if (g.two && !g.kind) send({t: "click", b: "right"});
+    else if (!g.two && !g.moved) {
+      if (direct) point(g.start);
+      send({t: "click"});
+    }
+  }
+  g = null;
+}
+stage.addEventListener("pointerup", lift);
+stage.addEventListener("pointercancel", lift);
+$("bMode").onclick = () => { direct = !direct; $("bMode").textContent = direct ? "Sentuh" : "Trackpad"; };
+
+// ---- tombol ----
+function paintMods() { document.querySelectorAll("[data-mod]").forEach(b => b.classList.toggle("on", mods.has(b.dataset.mod))); }
+function key(k, extra) {
+  send({t: "key", k, mods: extra || [...mods]});
+  mods.clear(); paintMods();
+}
+document.querySelectorAll(".bar button").forEach(b => {
+  b.addEventListener("pointerdown", e => e.preventDefault()); // keyboard ponsel tetap terbuka
+});
+document.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { const m = b.dataset.mod; mods.has(m) ? mods.delete(m) : mods.add(m); paintMods(); });
+document.querySelectorAll("[data-key]").forEach(b => b.onclick = () => key(b.dataset.key, b.dataset.main ? [os === "darwin" ? "cmd" : "ctrl"] : null));
+document.querySelectorAll("[data-click]").forEach(b => b.onclick = () => send({t: "click", b: b.dataset.click}));
+
+// ---- mengetik (termasuk koreksi otomatis dan dikte keyboard ponsel) ----
+const box = $("type"), PAD = "    ";
+let prev = PAD;
+const reset = () => { box.value = prev = PAD; box.setSelectionRange(PAD.length, PAD.length); };
+function sync() {
+  const now = box.value;
+  let i = 0;
+  while (i < prev.length && i < now.length && prev[i] === now[i]) i++;
+  const removed = [...prev.slice(i)].length, added = now.slice(i);
+  prev = now;
+  for (let n = 0; n < removed; n++) send({t: "key", k: "backspace", mods: []});
+  if (mods.size && [...added].length === 1) { key(added.toLowerCase()); return; }
+  added.split("\n").forEach((part, n) => { if (n) key("enter", []); if (part) send({t: "text", s: part}); });
+}
+box.addEventListener("input", e => { sync(); if (!e.isComposing && (box.value.length > 500 || box.value.length < 2 || box.value.endsWith("\n"))) reset(); });
+box.addEventListener("focus", () => { reset(); $("bType").classList.add("on"); });
+box.addEventListener("blur", () => $("bType").classList.remove("on"));
+$("bType").onclick = () => document.activeElement === box ? box.blur() : box.focus();
+
+// ---- panel, papan klip, berkas ----
+document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("show", p.id === b.dataset.panel && !p.classList.contains("show")));
+});
+$("clipSet").onclick = () => send({t: "clip_set", s: $("clip").value});
+$("clipGet").onclick = () => send({t: "clip_get"});
+$("fileBtn").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  for (const f of $("file").files) {
+    toast("Mengirim " + f.name + "…");
+    const body = new FormData(); body.append("file", f);
+    try {
+      const r = await fetch("upload", {method: "POST", headers: {"X-Token": token()}, body});
+      if (!r.ok) throw new Error(r.status);
+      toast("Tersimpan di Downloads/Kendali: " + (await r.json()).name);
+    } catch (err) { toast("Gagal mengirim " + f.name); }
+  }
+  $("file").value = "";
+};
+$("monitor").onchange = $("preset").onchange = video;
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ws?.readyState === 3) connect(); });
+addEventListener("hashchange", () => location.reload());
+connect();
+</script>
+</body>
+</html>
