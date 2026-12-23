@@ -38,6 +38,7 @@ async def check():
         await asyncio.sleep(1)
     assert link.url, "terowongan gagal dibuat"
     print("Alamat:", link.url, flush=True)
+    await asyncio.sleep(10)
     last = None
     for _ in range(20):
         try:
