@@ -1,4 +1,4 @@
-name: Uji rakit RemoLife iPhone
+name: Buat RemoLife iPhone
 on:
   push:
     branches: [main, claude/upbeat-bohr-24saj9]
@@ -11,4 +11,12 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: xcodebuild -project remolife/ios/RemoLife.xcodeproj -target RemoLife -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+      - name: Rakit untuk iPhone (tanpa tanda tangan)
+        run: xcodebuild -project remolife/ios/RemoLife.xcodeproj -target RemoLife -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/out" build
+      - name: Kemas IPA
+        run: |
+          mkdir Payload
+          cp -R out/Release-iphoneos/RemoLife.app Payload/
+          zip -qry RemoLife-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: RemoLife-ios, path: RemoLife-unsigned.ipa, if-no-files-found: error }

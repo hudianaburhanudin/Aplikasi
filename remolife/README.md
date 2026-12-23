@@ -2,6 +2,20 @@
 
 Lihat dan kendalikan komputer (Mac, Windows, Linux) dari ponsel lewat peramban. Tanpa akun dan tanpa server cloud.
 
+## Unduhan siap pakai
+Di GitHub, buka tab **Actions**, pilih jalannya yang terbaru, lalu unduh dari bagian **Artifacts** (perlu login).
+
+| Perangkat | Alur kerja | Berkas |
+|---|---|---|
+| Mac (Apple Silicon) | Buat DMG RemoLife | RemoLife-dmg |
+| Windows 10/11 | Buat RemoLife Windows dan Linux | RemoLife-windows |
+| Linux x86_64 (X11) | Buat RemoLife Windows dan Linux | RemoLife-linux |
+| iPhone/iPad | Buat RemoLife iPhone | RemoLife-ios |
+
+- **Windows:** ekstrak ZIP, jalankan `RemoLife.exe`. Bila SmartScreen muncul: *More info → Run anyway*. Izinkan firewall untuk **jaringan privat** saja.
+- **Linux:** `tar -xzf RemoLife-linux-x86_64.tar.gz && ./RemoLife`. Perlu sesi X11; papan klip perlu `xclip`.
+- **iPhone:** `RemoLife-unsigned.ipa` belum ditandatangani, jadi tidak bisa dibuka langsung. Pasang dengan [Sideloadly](https://sideloadly.io) atau AltStore memakai Apple ID Anda (berlaku 7 hari untuk akun gratis), atau lewat Xcode di bawah.
+
 ## Mac: pasang lewat DMG (tanpa Terminal)
 Khusus Mac Apple Silicon (M1 ke atas).
 
