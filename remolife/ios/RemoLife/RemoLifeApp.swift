@@ -1,11 +1,12 @@
 import AVFoundation
+import LocalAuthentication
 import SwiftUI
 import VisionKit
 import WebKit
 
 @main
 struct RemoLifeApp: App {
-    var body: some Scene { WindowGroup { RootView().preferredColorScheme(.dark) } }
+    var body: some Scene { WindowGroup { LockGate { RootView() }.preferredColorScheme(.dark) } }
 }
 
 /// Alamat yang sah: http(s)://host/#token
@@ -16,8 +17,38 @@ func validAddress(_ text: String) -> URL? {
     return url
 }
 
+/// Bila kunci Face ID aktif, isi aplikasi tertutup sampai pemilik iPhone membukanya.
+struct LockGate<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @AppStorage("lock") private var lock = false
+    @Environment(\.scenePhase) private var phase
+    @State private var unlocked = false
+
+    var body: some View {
+        ZStack {
+            content()
+            if lock && !unlocked {
+                Color.black.ignoresSafeArea()
+                Button("Buka dengan Face ID", action: authenticate).buttonStyle(.borderedProminent)
+            }
+        }
+        .onAppear { if lock { authenticate() } else { unlocked = true } }
+        .onChange(of: phase) { new in
+            if new == .background { unlocked = false }
+        }
+        .onChange(of: lock) { _ in unlocked = true }
+    }
+
+    private func authenticate() {
+        LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Membuka RemoLife") { ok, _ in
+            DispatchQueue.main.async { unlocked = ok }
+        }
+    }
+}
+
 struct RootView: View {
     @AppStorage("address") private var address = ""
+    @AppStorage("lock") private var lock = false
     @State private var typed = ""
     @State private var scanning = false
     @State private var message = ""
@@ -41,6 +72,7 @@ struct RootView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Sambungkan") { connect(typed) }
+                Toggle("Kunci dengan Face ID", isOn: $lock)
                 if !message.isEmpty { Text(message).foregroundStyle(.orange).multilineTextAlignment(.center) }
             }
             .padding(28)

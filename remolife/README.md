@@ -78,6 +78,11 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 
 Tombol **Trackpad/Sentuh** mengganti mode: pada mode Sentuh, kursor pindah ke titik yang disentuh.
 
+- **⛶** menyembunyikan semua tombol sehingga seluruh layar menjadi trackpad.
+- **Apple Pencil** menunjuk langsung; tekan lalu geser untuk menggambar atau tanda tangan.
+- **Mouse dan keyboard fisik** yang tersambung ke iPad/iPhone ikut mengendalikan komputer.
+- Aplikasi iPhone bisa **dikunci dengan Face ID** (sakelar di layar sambung).
+
 ## Akses lewat internet
 Saat dibuka, tunggu sekitar satu menit sampai QR muncul. RemoLife membuat alamat `https://….trycloudflare.com` lewat Cloudflare Quick Tunnel, tanpa akun dan tanpa membuka port router.
 
@@ -94,4 +99,4 @@ Saat dibuka, tunggu sekitar satu menit sampai QR muncul. RemoLife membuat alamat
 - Ingin jalur pribadi dengan alamat tetap? Pakai [Tailscale](https://tailscale.com) di kedua perangkat: `tailscale serve --bg 8765`, lalu buka `https://<nama-perangkat>.<tailnet>.ts.net/#<token>`.
 
 ## Belum ada
-Suara komputer, mikrofon, Apple Watch, widget, dan Apple Pencil (fitur aplikasi asli yang butuh aplikasi native). Komputer harus menyala, tidak tidur, dan sudah login.
+Suara komputer, mikrofon, Apple Watch, widget, Siri/Shortcuts, dan papan klip otomatis. Komputer harus menyala, tidak tidur, dan sudah login.

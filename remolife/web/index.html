@@ -26,6 +26,9 @@ button.on{background:#2f6fed}
 .panel.show{display:flex}
 textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;padding:8px;font:16px system-ui}
 #type{position:absolute;left:-9999px;top:0}
+#exit{display:none;position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 8px);opacity:.45;z-index:2}
+body.focus header,body.focus .bar,body.focus .panel.show{display:none}
+body.focus #exit{display:block}
 #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:9px;display:none;max-width:90%}
 </style>
 </head>
@@ -33,6 +36,7 @@ textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;
 <header>
   <span id="status">Menyambung…</span>
   <button id="bMode">Trackpad</button>
+  <button id="bFocus" aria-label="Layar penuh">⛶</button>
   <button data-panel="pClip">Salin</button>
   <button data-panel="pSet">⚙︎</button>
 </header>
@@ -60,6 +64,7 @@ textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;
   <button data-key="media_volume_down">🔉</button><button data-key="media_volume_up">🔊</button><button data-key="media_play_pause">⏯</button>
 </div>
 <textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik"></textarea>
+<button id="exit" aria-label="Tampilkan tombol">⤢</button>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -138,8 +143,23 @@ function point(p) {
   send({t: "pos", x: (p.x - r.left) / r.width, y: (p.y - r.top) / r.height});
 }
 
+// Apple Pencil dan mouse fisik: menunjuk langsung; tekan lalu geser untuk menggambar/menyeret.
+let held = null;
+const precise = e => e.pointerType === "mouse" || e.pointerType === "pen";
+stage.addEventListener("contextmenu", e => e.preventDefault());
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const step = v => v ? Math.sign(v) * Math.max(1, Math.round(Math.abs(v) / 60)) : 0;
+  send({t: "scroll", dx: step(e.deltaX), dy: -step(e.deltaY)});
+}, {passive: false});
+
 stage.addEventListener("pointerdown", e => {
   stage.setPointerCapture(e.pointerId);
+  if (precise(e)) {
+    held = e.button === 2 ? "right" : e.button === 1 ? "middle" : "left";
+    point({x: e.clientX, y: e.clientY}); send({t: "down", b: held});
+    return;
+  }
   const p = {x: e.clientX, y: e.clientY};
   fingers.set(e.pointerId, p);
   if (fingers.size === 1) {
@@ -154,6 +174,7 @@ stage.addEventListener("pointerdown", e => {
   }
 });
 stage.addEventListener("pointermove", e => {
+  if (precise(e)) { point({x: e.clientX, y: e.clientY}); return; }
   const p = fingers.get(e.pointerId);
   if (!p || !g) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -187,6 +208,7 @@ stage.addEventListener("pointermove", e => {
   if (mx || my) { send({t: "move", dx: mx, dy: my}); g.rx -= mx; g.ry -= my; }
 });
 function lift(e) {
+  if (precise(e)) { if (held) send({t: "up", b: held}); held = null; return; }
   if (!fingers.delete(e.pointerId) || !g || fingers.size) return;
   clearTimeout(g.hold);
   const quick = Date.now() - g.at < 350;
@@ -235,6 +257,24 @@ box.addEventListener("input", e => { sync(); if (!e.isComposing && (box.value.le
 box.addEventListener("focus", () => { reset(); $("bType").classList.add("on"); });
 box.addEventListener("blur", () => $("bType").classList.remove("on"));
 $("bType").onclick = () => document.activeElement === box ? box.blur() : box.focus();
+
+// ---- keyboard fisik (tersambung ke iPad/iPhone atau komputer lain) ----
+const NAMES = {Enter: "enter", Escape: "esc", Backspace: "backspace", Tab: "tab", Delete: "delete", Home: "home", End: "end",
+  PageUp: "page_up", PageDown: "page_down", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right"};
+addEventListener("keydown", e => {
+  if (e.isComposing || /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const name = NAMES[e.key] || (/^F([1-9]|1[0-2])$/.test(e.key) ? e.key.toLowerCase() : null);
+  const held = [e.metaKey && "cmd", e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift"].filter(Boolean);
+  if (name) key(name, held);
+  else if ([...e.key].length !== 1) return;
+  else if (e.metaKey || e.ctrlKey) key(e.key.toLowerCase(), held);
+  else send({t: "text", s: e.key});
+  e.preventDefault();
+});
+
+// ---- layar penuh: seluruh layar menjadi trackpad ----
+$("bFocus").onclick = () => { document.body.classList.add("focus"); toast("Seluruh layar jadi trackpad"); };
+$("exit").onclick = () => document.body.classList.remove("focus");
 
 // ---- panel, papan klip, berkas ----
 document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => {
