@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """RemoLife: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
-import argparse, asyncio, atexit, hashlib, hmac, io, json, os, re, secrets, socket, sys, threading, time
+import argparse, asyncio, atexit, hashlib, hmac, io, ipaddress, json, os, re, secrets, socket, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -288,6 +288,19 @@ def lan_ip():
             return "127.0.0.1"
 
 
+def tailscale_ip():
+    """Alamat Tailscale komputer ini, atau None bila Tailscale tidak aktif."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("100.100.100.100", 53))  # tidak mengirim apa pun; hanya memilih antarmuka
+            ip = s.getsockname()[0]
+        except OSError:
+            return None
+    # Rentang Tailscale 100.64.0.0/10, dan bukan lewat jalur internet biasa.
+    inside = ipaddress.ip_address(ip) in ipaddress.ip_network("100.64.0.0/10")
+    return ip if inside and ip != lan_ip() else None
+
+
 def show(url):
     print(f"\n  {url}\n")
     try:
@@ -323,7 +336,11 @@ def main():
     url = f"http://{host}:{a.port}/#{token}"
     print("\nRemoLife siap. Alamat di jaringan yang sama:")
     show(url)
-    if a.internet:
+    tailnet = tailscale_ip()
+    if tailnet and a.host == "0.0.0.0":
+        print("Alamat Tailscale (dari mana saja):")
+        show(f"http://{tailnet}:{a.port}/#{token}")
+    elif a.internet:
         threading.Thread(target=announce, args=(Tunnel(a.port), token), daemon=True).start()
     print("Siapa pun yang punya alamat ini bisa mengendalikan komputer. Jangan dibagikan.\n", flush=True)
     web.run_app(App(token, Path.home() / "Downloads" / "RemoLife").web_app(),

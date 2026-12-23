@@ -83,7 +83,14 @@ Tombol **Trackpad/Sentuh** mengganti mode: pada mode Sentuh, kursor pindah ke ti
 - **Mouse dan keyboard fisik** yang tersambung ke iPad/iPhone ikut mengendalikan komputer.
 - Aplikasi iPhone bisa **dikunci dengan Face ID** (sakelar di layar sambung).
 
-## Akses lewat internet
+## Dari jauh dengan Tailscale (disarankan)
+1. Pasang [Tailscale](https://tailscale.com/download) di komputer dan di iPhone (App Store).
+2. Masuk dengan **akun yang sama** di keduanya, lalu aktifkan.
+3. Keluar dari RemoLife, buka lagi, dan pindai QR (menu **Tampilkan kode QR**). Alamatnya diawali `http://100.` dan **tidak berubah**, jadi cukup dipindai sekali.
+
+Sambungan terenkripsi antarperangkat oleh Tailscale, dan RemoLife tidak membuka alamat publik Cloudflare. Komputer harus menyala dan Tailscale aktif di kedua perangkat.
+
+## Tanpa Tailscale: Cloudflare (cadangan)
 Saat dibuka, tunggu sekitar satu menit sampai QR muncul. RemoLife membuat alamat `https://….trycloudflare.com` lewat Cloudflare Quick Tunnel, tanpa akun dan tanpa membuka port router.
 
 - Alamat **berubah setiap RemoLife dibuka ulang**. Biarkan RemoLife berjalan sebelum bepergian, dan pindai QR-nya dulu di ponsel.

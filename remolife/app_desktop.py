@@ -37,7 +37,8 @@ def window():
     token, errors = server.load_token(), []
     threading.Thread(target=run_server, args=(token, errors), daemon=True).start()
     lan = f"http://{server.lan_ip()}:{PORT}/#{token}"
-    tunnel = Tunnel(PORT)
+    # Dengan Tailscale tidak perlu membuka alamat publik.
+    tunnel = None if server.tailscale_ip() else Tunnel(PORT)
     if sys.platform == "win32":  # jangan tidur selama RemoLife berjalan
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
 
@@ -80,12 +81,19 @@ def window():
     label("Jangan bagikan alamat ini. Tutup jendela untuk berhenti;\nperkecil (minimize) agar tetap berjalan.")
 
     def check():
-        url = f"{tunnel.url}/#{token}" if tunnel.url else lan if tunnel.failed else None
+        tailnet = server.tailscale_ip()
+        if tailnet:
+            url, note = f"http://{tailnet}:{PORT}/#{token}", "Lewat Tailscale: bisa dari mana saja. Alamat ini tetap."
+        elif tunnel and tunnel.url:
+            url, note = f"{tunnel.url}/#{token}", "Siap. Bisa dari mana saja asal ada internet."
+        elif not tunnel or tunnel.failed:
+            url, note = lan, "Alamat internet tidak tersedia. Ponsel harus satu Wi-Fi."
+        else:
+            url = note = None
         if url and shown[-1:] != [url]:
             shown.append(url)
             draw(url)
-            status.configure(text="Siap. Bisa dari mana saja asal ada internet." if tunnel.url
-                             else "Alamat internet gagal. Untuk sementara harus satu Wi-Fi.")
+            status.configure(text=note)
         if errors:
             status.configure(text=f"Server gagal (port {PORT} dipakai?): {errors[0]}", fg="red", wraplength=360)
         else:
@@ -93,7 +101,8 @@ def window():
 
     check()
     root.mainloop()
-    tunnel.stop()
+    if tunnel:
+        tunnel.stop()
     os._exit(0)
 
 

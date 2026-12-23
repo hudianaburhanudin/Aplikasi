@@ -21,7 +21,11 @@ def serve():
 
 
 def address(tunnel):
-    base = tunnel.url or f"http://{server.lan_ip()}:{PORT}"
+    tailnet = server.tailscale_ip()
+    if tailnet:
+        base = f"http://{tailnet}:{PORT}"
+    else:
+        base = (tunnel and tunnel.url) or f"http://{server.lan_ip()}:{PORT}"
     return f"{base}/#{server.load_token()}"
 
 
@@ -30,8 +34,12 @@ def qr_page(tunnel):
     import qrcode.image.svg
 
     url = address(tunnel)
-    where = ("Bisa dari mana saja, asal ponsel dan Mac tersambung internet." if tunnel.url else
-             "Alamat internet belum tersedia. Untuk sementara, ponsel dan Mac harus satu Wi-Fi.")
+    if server.tailscale_ip():
+        where = "Lewat Tailscale: bisa dari mana saja. Nyalakan juga Tailscale di ponsel. Alamat ini tetap."
+    elif tunnel and tunnel.url:
+        where = "Bisa dari mana saja, asal ponsel dan Mac tersambung internet."
+    else:
+        where = "Alamat internet belum tersedia. Untuk sementara, ponsel dan Mac harus satu Wi-Fi."
     svg = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage).save(svg)
     svg = svg.getvalue().decode().split("?>", 1)[-1]
@@ -68,7 +76,8 @@ def menu_bar():
     command = [sys.executable, "--serve"] if getattr(sys, "frozen", False) else [sys.executable, __file__, "--serve"]
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
 
-    tunnel = Tunnel(PORT)
+    # Dengan Tailscale tidak perlu membuka alamat publik.
+    tunnel = None if server.tailscale_ip() else Tunnel(PORT)
     # Mac tidak boleh tidur selama RemoLife berjalan, supaya bisa diakses dari jauh.
     subprocess.Popen(["caffeinate", "-dis", "-w", str(os.getpid())])
 
@@ -79,7 +88,8 @@ def menu_bar():
         subprocess.run(["open", qr_page(tunnel)])
 
     def quit_app(_):
-        tunnel.stop()
+        if tunnel:
+            tunnel.stop()
         child.terminate()
         rumps.quit_application()
 
@@ -95,7 +105,7 @@ def menu_bar():
         waited.append(1)
         if len(waited) == 1:
             ask_permissions()
-        if tunnel.url or tunnel.failed or len(waited) >= 100:
+        if not tunnel or tunnel.url or tunnel.failed or len(waited) >= 100:
             timer.stop()
             show_qr()
 
