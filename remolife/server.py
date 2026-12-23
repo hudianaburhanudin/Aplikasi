@@ -295,7 +295,7 @@ def show(url):
         q = qrcode.QRCode(border=1)
         q.add_data(url)
         q.print_ascii(invert=True)
-    except ImportError:
+    except (ImportError, UnicodeError):  # konsol Windows lama tidak bisa menggambar QR
         pass
     sys.stdout.flush()
 

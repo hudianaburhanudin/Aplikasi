@@ -1,5 +1,5 @@
 """Alamat internet sementara lewat Cloudflare Quick Tunnel (tanpa akun)."""
-import os, re, shutil, subprocess, sys, threading
+import re, shutil, subprocess, sys, threading, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +40,9 @@ class Tunnel:
             if match:
                 found = match.group(0)
             if found and "Registered tunnel connection" in line:
+                # Nama domain baru perlu waktu tersebar. Bila dibuka terlalu cepat,
+                # jawaban "tidak ada" bisa tersimpan lama di DNS.
+                time.sleep(10)
                 self.url = found
         self.url, self.failed = None, True
 
