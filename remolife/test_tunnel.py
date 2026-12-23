@@ -1,7 +1,8 @@
 """Uji sungguhan lewat internet: server -> Cloudflare Tunnel -> klien (perlu layar)."""
-import asyncio, os, subprocess, sys, time
+import asyncio, socket, subprocess, sys
 
 import aiohttp
+import aiohttp.abc
 
 import server
 import tunnel
@@ -9,6 +10,25 @@ import tunnel
 token = server.load_token()
 app = subprocess.Popen([sys.executable, "server.py", "--host", "127.0.0.1"], stdout=subprocess.DEVNULL)
 link = tunnel.Tunnel(8765)
+
+
+class Doh(aiohttp.abc.AbstractResolver):
+    """Tanya DNS publik lewat HTTPS, agar tidak bergantung pada DNS mesin penguji."""
+
+    async def resolve(self, host, port=0, family=socket.AF_INET):
+        async with aiohttp.ClientSession() as s:
+            async with s.get("https://cloudflare-dns.com/dns-query", params={"name": host, "type": "A"},
+                             headers={"accept": "application/dns-json"}) as r:
+                data = await r.json(content_type=None)
+        ips = [a["data"] for a in data.get("Answer", []) if a["type"] == 1]
+        if not ips:
+            raise OSError(f"DNS publik belum mengenal nama ini (status {data.get('Status')})")
+        print("DNS publik:", ips[0], flush=True)
+        return [{"hostname": host, "host": ip, "port": port, "family": socket.AF_INET,
+                 "proto": 0, "flags": 0} for ip in ips]
+
+    async def close(self):
+        pass
 
 
 async def check():
@@ -22,7 +42,7 @@ async def check():
     last = None
     for _ in range(20):
         try:
-            async with aiohttp.ClientSession() as s:
+            async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(resolver=Doh())) as s:
                 async with s.ws_connect(link.url + "/ws", origin=link.url) as ws:
                     await ws.send_json({"token": token})
                     hello = await ws.receive_json(timeout=15)
