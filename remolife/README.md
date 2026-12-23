@@ -1,6 +1,6 @@
 # RemoLife
 
-Lihat dan kendalikan komputer (Mac, Windows, Linux) dari ponsel lewat peramban. Tanpa akun dan tanpa server cloud.
+Lihat dan kendalikan komputer (Mac, Windows, Linux) dari ponsel lewat peramban. Tanpa akun. Bisa dari mana saja asal komputer dan ponsel sama-sama tersambung internet.
 
 ## Unduhan siap pakai
 Di GitHub, buka tab **Actions**, pilih jalannya yang terbaru, lalu unduh dari bagian **Artifacts** (perlu login).
@@ -23,7 +23,7 @@ Khusus Mac Apple Silicon (M1 ke atas).
 2. Buka ZIP-nya, buka `RemoLife.dmg`, seret **RemoLife** ke **Applications**.
 3. Buka RemoLife. macOS akan menolak karena aplikasi ini tidak dinotarisasi Apple: buka *System Settings → Privacy & Security*, gulir ke bawah, pilih **Open Anyway**.
 4. Beri izin **Screen Recording** dan **Accessibility** untuk RemoLife, lalu keluar dari menu **⌨︎ RemoLife** di menu bar dan buka lagi.
-5. Pindai kode QR yang muncul.
+5. Pindai kode QR yang muncul (ponsel boleh di jaringan mana pun).
 
 Setelah memasang versi baru, hapus RemoLife dari kedua daftar izin lalu tambahkan lagi.
 
@@ -40,12 +40,14 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 ```bash
-.venv/bin/python server.py
+.venv/bin/python server.py --internet
 ```
+
+Opsi `--internet` perlu [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (di Mac: `brew install cloudflared`). Aplikasi jadi (DMG, .exe, Linux) sudah menyertakannya.
 
 Di Windows, ganti `.venv/bin/` dengan `.venv\Scripts\`.
 
-Terminal menampilkan alamat dan kode QR. Pindai dengan kamera ponsel (Wi-Fi yang sama). Di iPhone: **Bagikan → Tambahkan ke Layar Utama**. Tambahkan dari alamat lengkap (yang masih berisi `#token`).
+Terminal menampilkan alamat dan kode QR. Pindai dengan kamera ponsel. Di iPhone: **Bagikan → Tambahkan ke Layar Utama**. Tambahkan dari alamat lengkap (yang masih berisi `#token`).
 
 ### Izin
 - **macOS**: *System Settings → Privacy & Security* → beri Terminal izin **Screen Recording** dan **Accessibility**, lalu jalankan ulang.
@@ -76,10 +78,20 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 
 Tombol **Trackpad/Sentuh** mengganti mode: pada mode Sentuh, kursor pindah ke titik yang disentuh.
 
+## Akses lewat internet
+RemoLife membuat alamat `https://….trycloudflare.com` lewat Cloudflare Quick Tunnel, tanpa akun dan tanpa membuka port router.
+
+- Alamat **berubah setiap RemoLife dibuka ulang**. Biarkan RemoLife berjalan sebelum bepergian, dan pindai QR-nya dulu di ponsel.
+- Komputer harus menyala, sudah login, dan tersambung internet. RemoLife menahan komputer agar tidak tidur; untuk MacBook, biarkan tutupnya terbuka dan charger terpasang.
+- Quick Tunnel gratis tanpa jaminan layanan; berkas yang dikirim dibatasi sekitar 100 MB.
+- Tayangan layar memakai kuota data. Pilih mutu **Hemat** bila memakai data seluler.
+
 ## Keamanan
-- Akses dilindungi token acak di `~/.remolife-token`. Buat ulang dengan `python server.py --reset-token`.
-- Sambungan memakai HTTP **tanpa enkripsi**. Pakai hanya di jaringan rumah yang Anda percayai; jangan di Wi-Fi umum, dan jangan buka portnya ke internet.
-- Untuk akses dari luar atau yang terenkripsi, pakai [Tailscale](https://tailscale.com): jalankan `python server.py --host 127.0.0.1`, lalu `tailscale serve --bg 8765`, dan buka `https://<nama-perangkat>.<tailnet>.ts.net/#<token>`.
+- Siapa pun yang memegang alamat lengkap (dengan `#token`) bisa mengendalikan komputer dari mana saja. Jangan dibagikan atau difoto.
+- Bila bocor: keluar dari RemoLife, hapus `~/.remolife-token`, lalu buka lagi.
+- Sambungan ke Cloudflare terenkripsi, tetapi enkripsinya dibuka di server Cloudflare sebelum diteruskan, jadi secara teknis Cloudflare bisa melihat isinya.
+- Di jaringan lokal (cadangan bila internet gagal) sambungan memakai HTTP tanpa enkripsi.
+- Ingin jalur pribadi dengan alamat tetap? Pakai [Tailscale](https://tailscale.com) di kedua perangkat: `tailscale serve --bg 8765`, lalu buka `https://<nama-perangkat>.<tailnet>.ts.net/#<token>`.
 
 ## Belum ada
 Suara komputer, mikrofon, Apple Watch, widget, dan Apple Pencil (fitur aplikasi asli yang butuh aplikasi native). Komputer harus menyala, tidak tidur, dan sudah login.

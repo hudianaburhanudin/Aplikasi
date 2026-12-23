@@ -35,7 +35,7 @@ struct RootView: View {
                 if DataScannerViewController.isSupported {
                     Button("Pindai kode QR") { scanning = true }.buttonStyle(.borderedProminent)
                 }
-                TextField("atau tempel alamat http://…#token", text: $typed)
+                TextField("atau tempel alamat https://…#token", text: $typed)
                     .textFieldStyle(.roundedBorder)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -155,9 +155,19 @@ struct RemoteView: UIViewRepresentable {
             decisionHandler(target?.host == url.host && target?.port == url.port ? .allow : .cancel)
         }
 
+        func webView(_ web: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            if response.isForMainFrame, let http = response.response as? HTTPURLResponse, http.statusCode >= 400 {
+                decisionHandler(.cancel)
+                leave("Alamat sudah tidak berlaku. Pindai lagi kode QR di komputer.")
+            } else {
+                decisionHandler(.allow)
+            }
+        }
+
         func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
                      withError error: Error) {
-            leave("Tidak bisa tersambung. Cek Mac menyala dan satu Wi-Fi, lalu pindai lagi.")
+            leave("Tidak bisa tersambung. Cek komputer menyala dan internet tersambung, lalu pindai lagi.")
         }
     }
 }

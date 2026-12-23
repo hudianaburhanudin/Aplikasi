@@ -2,6 +2,7 @@
 import io, os, subprocess, sys, threading
 
 import server
+from tunnel import Tunnel
 
 SUPPORT = os.path.expanduser("~/Library/Application Support/RemoLife")
 LOG = os.path.expanduser("~/Library/Logs/RemoLife.log")
@@ -19,15 +20,18 @@ def serve():
     server.main()
 
 
-def address():
-    return f"http://{server.lan_ip()}:{PORT}/#{server.load_token()}"
+def address(tunnel):
+    base = tunnel.url or f"http://{server.lan_ip()}:{PORT}"
+    return f"{base}/#{server.load_token()}"
 
 
-def qr_page():
+def qr_page(tunnel):
     import qrcode
     import qrcode.image.svg
 
-    url = address()
+    url = address(tunnel)
+    where = ("Bisa dari mana saja, asal ponsel dan Mac tersambung internet." if tunnel.url else
+             "Alamat internet belum tersedia. Untuk sementara, ponsel dan Mac harus satu Wi-Fi.")
     svg = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage).save(svg)
     svg = svg.getvalue().decode().split("?>", 1)[-1]
@@ -37,7 +41,7 @@ def qr_page():
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(f"""<!doctype html><meta charset="utf-8"><title>RemoLife</title>
 <body style="font:16px system-ui;text-align:center;background:#fff;color:#111">
-<h1>Pindai dengan kamera ponsel</h1><p>Ponsel dan Mac harus di Wi-Fi yang sama.</p>
+<h1>Pindai dengan kamera ponsel</h1><p>{where}</p>
 <div style="width:320px;margin:auto">{svg.replace('<svg ', '<svg style="width:100%;height:auto" ', 1)}</div>
 <p><code>{url}</code></p><p>Siapa pun yang punya alamat ini bisa mengendalikan Mac Anda. Jangan dibagikan.</p>""")
     return path
@@ -64,13 +68,18 @@ def menu_bar():
     command = [sys.executable, "--serve"] if getattr(sys, "frozen", False) else [sys.executable, __file__, "--serve"]
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
 
+    tunnel = Tunnel(PORT)
+    # Mac tidak boleh tidur selama RemoLife berjalan, supaya bisa diakses dari jauh.
+    subprocess.Popen(["caffeinate", "-dis", "-w", str(os.getpid())])
+
     def show_qr(_=None):
         if child.poll() is not None:
             rumps.alert("RemoLife berhenti", f"Port {PORT} mungkin sedang dipakai. Lihat {LOG}")
             return
-        subprocess.run(["open", qr_page()])
+        subprocess.run(["open", qr_page(tunnel)])
 
     def quit_app(_):
+        tunnel.stop()
         child.terminate()
         rumps.quit_application()
 
@@ -80,12 +89,17 @@ def menu_bar():
                 None,
                 rumps.MenuItem("Keluar", callback=quit_app)]
 
-    def first_run(timer):
-        timer.stop()
-        ask_permissions()
-        show_qr()
+    waited = []
 
-    rumps.Timer(first_run, 1.5).start()
+    def first_run(timer):
+        waited.append(1)
+        if len(waited) == 1:
+            ask_permissions()
+        if tunnel.url or tunnel.failed or len(waited) >= 30:
+            timer.stop()
+            show_qr()
+
+    rumps.Timer(first_run, 1).start()
     app.run()
 
 

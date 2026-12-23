@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """RemoLife: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
-import argparse, asyncio, hashlib, hmac, io, json, os, re, secrets, socket, sys, time
+import argparse, asyncio, atexit, hashlib, hmac, io, json, os, re, secrets, socket, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,6 +11,8 @@ from aiohttp import WSMsgType, web
 from PIL import Image
 from pynput.keyboard import Controller as Keyboard, Key, KeyCode
 from pynput.mouse import Button, Controller as Mouse
+
+from tunnel import Tunnel
 
 HERE = Path(__file__).resolve().parent
 CONFIG = Path.home() / ".remolife-token"
@@ -183,6 +185,8 @@ class App:
     def check(self, request, candidate):
         """Cocokkan token; blokir 1 menit setelah 5 kali gagal."""
         ip, now = request.remote, time.monotonic()
+        if ip in ("127.0.0.1", "::1"):  # lewat terowongan: pakai alamat pengunjung aslinya
+            ip = request.headers.get("CF-Connecting-IP", ip)
         recent = [t for t in self.failures.get(ip, []) if now - t < 60]
         ok = len(recent) < 5 and hmac.compare_digest(str(candidate).encode(), self.token.encode())
         if not ok:
@@ -284,16 +288,8 @@ def lan_ip():
             return "127.0.0.1"
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--host", default="0.0.0.0")
-    p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--reset-token", action="store_true", help="buat token baru (ponsel lama diputus)")
-    a = p.parse_args()
-    token = load_token(a.reset_token)
-    host = lan_ip() if a.host == "0.0.0.0" else a.host
-    url = f"http://{host}:{a.port}/#{token}"
-    print(f"\nRemoLife siap. Buka di ponsel (jaringan yang sama):\n\n  {url}\n")
+def show(url):
+    print(f"\n  {url}\n")
     try:
         import qrcode
         q = qrcode.QRCode(border=1)
@@ -301,6 +297,34 @@ def main():
         q.print_ascii(invert=True)
     except ImportError:
         pass
+    sys.stdout.flush()
+
+
+def announce(tunnel, token):
+    atexit.register(tunnel.stop)
+    while not tunnel.url and not tunnel.failed:
+        time.sleep(0.5)
+    if tunnel.failed:
+        print("Alamat internet gagal dibuat. Pastikan cloudflared terpasang.", file=sys.stderr)
+    else:
+        print("Alamat untuk dari mana saja (lewat internet):")
+        show(f"{tunnel.url}/#{token}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--reset-token", action="store_true", help="buat token baru (ponsel lama diputus)")
+    p.add_argument("--internet", action="store_true", help="bisa diakses dari mana saja (perlu cloudflared)")
+    a = p.parse_args()
+    token = load_token(a.reset_token)
+    host = lan_ip() if a.host == "0.0.0.0" else a.host
+    url = f"http://{host}:{a.port}/#{token}"
+    print("\nRemoLife siap. Alamat di jaringan yang sama:")
+    show(url)
+    if a.internet:
+        threading.Thread(target=announce, args=(Tunnel(a.port), token), daemon=True).start()
     print("Siapa pun yang punya alamat ini bisa mengendalikan komputer. Jangan dibagikan.\n", flush=True)
     web.run_app(App(token, Path.home() / "Downloads" / "RemoLife").web_app(),
                 host=a.host, port=a.port, print=None, access_log=None)

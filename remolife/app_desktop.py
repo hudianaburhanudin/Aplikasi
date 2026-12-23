@@ -16,6 +16,7 @@ import qrcode
 from aiohttp import web
 
 import server
+from tunnel import Tunnel
 
 PORT = 8765
 
@@ -35,7 +36,10 @@ def window():
 
     token, errors = server.load_token(), []
     threading.Thread(target=run_server, args=(token, errors), daemon=True).start()
-    url = f"http://{server.lan_ip()}:{PORT}/#{token}"
+    lan = f"http://{server.lan_ip()}:{PORT}/#{token}"
+    tunnel = Tunnel(PORT)
+    if sys.platform == "win32":  # jangan tidur selama RemoLife berjalan
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
 
     root = tk.Tk()
     root.title("RemoLife")
@@ -50,24 +54,38 @@ def window():
         return w
 
     label("Pindai dengan kamera ponsel", font=("TkDefaultFont", 14, "bold"))
-    code = qrcode.QRCode(border=2)
-    code.add_data(url)
-    matrix = code.get_matrix()
-    cell = max(4, 320 // len(matrix))
-    canvas = tk.Canvas(root, width=cell * len(matrix), height=cell * len(matrix), bg="white", highlightthickness=0)
+    canvas = tk.Canvas(root, width=320, height=320, bg="white", highlightthickness=0)
     canvas.pack()
-    for y, row in enumerate(matrix):
-        for x, dark in enumerate(row):
-            if dark:
-                canvas.create_rectangle(x * cell, y * cell, (x + 1) * cell, (y + 1) * cell, fill="black", width=0)
-    field = tk.Entry(root, width=48, justify="center")
-    field.insert(0, url)
-    field.configure(state="readonly")
+    field = tk.Entry(root, width=64, justify="center")
     field.pack(padx=20)
-    status = label("Siap. Ponsel harus di Wi-Fi yang sama.")
+    status = label("Menyiapkan alamat internet…")
+    shown = []
+
+    def draw(url):
+        code = qrcode.QRCode(border=2)
+        code.add_data(url)
+        matrix = code.get_matrix()
+        cell = max(4, 320 // len(matrix))
+        canvas.delete("all")
+        canvas.configure(width=cell * len(matrix), height=cell * len(matrix))
+        for y, row in enumerate(matrix):
+            for x, dark in enumerate(row):
+                if dark:
+                    canvas.create_rectangle(x * cell, y * cell, (x + 1) * cell, (y + 1) * cell, fill="black", width=0)
+        field.configure(state="normal")
+        field.delete(0, "end")
+        field.insert(0, url)
+        field.configure(state="readonly")
+
     label("Jangan bagikan alamat ini. Tutup jendela untuk berhenti;\nperkecil (minimize) agar tetap berjalan.")
 
     def check():
+        url = f"{tunnel.url}/#{token}" if tunnel.url else lan if tunnel.failed else None
+        if url and shown[-1:] != [url]:
+            shown.append(url)
+            draw(url)
+            status.configure(text="Siap. Bisa dari mana saja asal ada internet." if tunnel.url
+                             else "Alamat internet gagal. Untuk sementara harus satu Wi-Fi.")
         if errors:
             status.configure(text=f"Server gagal (port {PORT} dipakai?): {errors[0]}", fg="red", wraplength=360)
         else:
@@ -75,6 +93,7 @@ def window():
 
     check()
     root.mainloop()
+    tunnel.stop()
     os._exit(0)
 
 
