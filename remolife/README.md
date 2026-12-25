@@ -71,20 +71,28 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 |---|---|---|
 | Mac | `RemoLife.dmg` | `./build_mac.sh` |
 | Windows | `RemoLife-Setup.exe` (pemasang) atau `RemoLife.exe` | dirakit di GitHub Actions |
-| Linux | `remolife_1.0.0_amd64.deb` | `./build_linux.sh` |
+| Linux | `remolife_1.1.0_amd64.deb` | `./build_linux.sh` |
 | iPhone, iPad | proyek `ios/` | pasang lewat Xcode; IPA dari GitHub belum ditandatangani |
 | Android 8+ | `RemoLife.apk` | proyek `android/`; APK uji, belum ditandatangani untuk Play Store |
 
 Semua hasil bisa dikumpulkan ke folder `hasil/` di Mac dengan `remolife/kumpulkan.sh`.
 
-## Tombol di ponsel
-Bilah bawah: **⚙︎ Pengaturan**, **Layar** (monitor, mutu, perbesar, seluruh layar), **Kontrol** (trackpad atau sentuh,
-kecepatan, bunyi, ketuk lalu geser), **Pintasan** (perintah tersemat dan buka aplikasi di Mac), **bahasa dikte**,
-**mikrofon**, dan **keyboard** (tulis lalu Kirim, atau tombol **A|** untuk ketik langsung). Gagang di atas bilah
-menyembunyikannya sehingga seluruh layar menjadi trackpad.
+## Susunan di ponsel
+Layar komputer di atas, area sentuh di bawahnya, lalu dek dan lima tab. Ketuk tab yang aktif untuk menutup dek.
+Di iPad atau ponsel miring, tab pindah ke kiri dan dek ke kanan.
+
+- **Gerak**: dek berbentuk tetikus (tombol Kiri/Kanan bisa ditahan untuk menyeret, roda untuk menggulir),
+  mode **Presentasi** (maju, mundur, layar hitam, penghitung waktu), dan **Media**.
+- **Ketik**: tulis dulu lalu kirim, atau langsung terketik; tombol khusus, dikte, dan **teks cepat** (tahan untuk menghapus).
+- **Pintas**: ubin pintasan, buka aplikasi, dan makro beberapa langkah, misalnya `cmd+space, "safari", enter`.
+- **Kirim**: foto, berkas, dan papan klip.
+- **Atur**: tema malam/siang, mutu (termasuk otomatis), kecepatan, sambungan, dan kunci komputer
+  (sekarang juga, atau satu menit setelah ponsel terputus).
 
 Di Mac, menu **⌨︎ RemoLife** mengatur kendali dari ponsel, papan klip, penerimaan berkas dan foldernya,
-Mac tetap terjaga, buka saat login, izin, dan reset pairing.
+Mac tetap terjaga, buka saat login, izin, dan reset pairing. Di Windows dan Linux pengaturan yang sama ada di jendelanya.
+
+Huruf: Plus Jakarta Sans, lisensi SIL Open Font (`web/font-LICENSE.txt`).
 
 ## Gestur
 | Gerakan | Hasil |

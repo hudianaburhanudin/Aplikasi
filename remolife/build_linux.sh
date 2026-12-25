@@ -2,7 +2,7 @@
 # Rakit paket .deb untuk Ubuntu/Debian (jalankan di Linux dari folder remolife).
 # Butuh: pip install -r requirements.txt pyinstaller ; sudo apt install python3-tk xvfb
 set -euo pipefail
-VERSION=1.0.0
+VERSION=1.1.0
 mkdir -p bin
 [ -x bin/cloudflared ] || { curl -fsSL -o bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64; chmod +x bin/cloudflared; }
 # xvfb-run: tanpa layar, PyInstaller tidak membawa bagian pynput untuk X11

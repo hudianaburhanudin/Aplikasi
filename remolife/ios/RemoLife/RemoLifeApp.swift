@@ -4,9 +4,24 @@ import SwiftUI
 import VisionKit
 import WebKit
 
+extension Color {
+    static let pinus = Color(red: 0.059, green: 0.165, blue: 0.141)
+    static let marigold = Color(red: 0.965, green: 0.725, blue: 0.231)
+    static let gading = Color(red: 0.953, green: 0.945, blue: 0.890)
+}
+
+/// Tombol utama RemoLife: marigold dengan tulisan gelap.
+struct TombolUtama: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).foregroundStyle(Color.pinus)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Color.marigold.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 @main
 struct RemoLifeApp: App {
-    var body: some Scene { WindowGroup { LockGate { RootView() }.preferredColorScheme(.dark) } }
+    var body: some Scene { WindowGroup { LockGate { RootView() }.tint(Color.marigold).preferredColorScheme(.dark) } }
 }
 
 /// Alamat yang sah: http(s)://host/#token, atau https://server (masuk dengan email)
@@ -30,8 +45,8 @@ struct LockGate<Content: View>: View {
         ZStack {
             content()
             if lock && !unlocked {
-                Color.black.ignoresSafeArea()
-                Button("Buka dengan Face ID", action: authenticate).buttonStyle(.borderedProminent)
+                Color.pinus.ignoresSafeArea()
+                Button("Buka dengan Face ID", action: authenticate).buttonStyle(TombolUtama()).frame(maxWidth: 280)
             }
         }
         .onAppear { if lock { authenticate() } else { unlocked = true } }
@@ -56,17 +71,24 @@ struct RootView: View {
     @State private var message = ""
 
     var body: some View {
+        ZStack {
+            Color.pinus.ignoresSafeArea()
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if let url = validAddress(address) {
             RemoteView(url: url) { error in
                 message = error
                 address = ""
             }
         } else {
-            VStack(spacing: 18) {
-                Text("RemoLife").font(.largeTitle.bold())
-                Text("Buka RemoLife di Mac, lalu pindai kode QR-nya.").multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 18) {
+                Text("RemoLife").font(.system(size: 40, weight: .heavy)).foregroundStyle(Color.gading)
+                Text("Buka RemoLife di komputer, lalu pindai kode QR yang tampil.").foregroundStyle(Color.gading.opacity(0.75))
                 if DataScannerViewController.isSupported {
-                    Button("Pindai kode QR") { scanning = true }.buttonStyle(.borderedProminent)
+                    Button("Pindai kode QR") { scanning = true }.buttonStyle(TombolUtama())
                 }
                 TextField("atau tempel alamat server/QR (https://…)", text: $typed)
                     .textFieldStyle(.roundedBorder)
@@ -75,8 +97,9 @@ struct RootView: View {
                     .autocorrectionDisabled()
                 Button("Sambungkan") { connect(typed) }
                 Toggle("Kunci dengan Face ID", isOn: $lock)
-                if !message.isEmpty { Text(message).foregroundStyle(.orange).multilineTextAlignment(.center) }
+                if !message.isEmpty { Text(message).foregroundStyle(Color.marigold) }
             }
+            .frame(maxWidth: 420)
             .padding(28)
             .sheet(isPresented: $scanning) {
                 Scanner { code in
@@ -147,7 +170,7 @@ struct RemoteView: UIViewRepresentable {
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
-        web.backgroundColor = .black
+        web.backgroundColor = UIColor(Color.pinus)
         web.scrollView.isScrollEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.load(URLRequest(url: url, timeoutInterval: 10))

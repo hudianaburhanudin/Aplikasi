@@ -63,11 +63,15 @@ def create_app(database=None):
     async def index(_):
         return web.FileResponse(WEB / "index.html", headers={"Referrer-Policy": "no-referrer"})
 
+    async def font(_):
+        return web.FileResponse(WEB / "font.woff2")
+
     async def icon(_):
         return web.FileResponse(WEB / "icon.png")
 
     app.router.add_get("/", index)
     app.router.add_get("/icon.png", icon)
+    app.router.add_get("/font.woff2", font)
     app.router.add_get("/r", connect)
     # Akun email aktif bila SMTP diatur (atau mode pengujian).
     enabled = bool(os.environ.get("SMTP_HOST") or os.environ.get("REMOLIFE_DEV_CODES"))

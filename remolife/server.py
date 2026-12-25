@@ -20,6 +20,7 @@ from tunnel import Tunnel
 HERE = Path(__file__).resolve().parent
 CONFIG = Path.home() / ".remolife-token"
 MAX_UPLOAD = 200 * 1024 * 1024
+LOCK_DELAY = 60  # detik setelah ponsel terputus
 
 mouse, keyboard = Mouse(), Keyboard()
 # mss tidak aman dipakai lintas thread, jadi semua tangkapan layar di satu thread.
@@ -257,6 +258,17 @@ def open_app(name):
     return f"Membuka {name}"
 
 
+def lock_screen():
+    """Kunci layar komputer (butuh kata sandi untuk membukanya lagi)."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.LockWorkStation()
+    elif sys.platform == "darwin":  # Ctrl+Cmd+Q: Kunci Layar
+        Session().tap("q", ["ctrl", "cmd"])
+    else:
+        subprocess.run(["loginctl", "lock-session"], check=True, capture_output=True, timeout=10)
+
+
 async def watch_clipboard(ws):
     """Kirim isi papan klip komputer setiap kali berubah (diminta ponsel)."""
     loop = asyncio.get_running_loop()
@@ -277,6 +289,7 @@ class App:
     def __init__(self, token, download_dir, relay=None):
         self.token, self.download_dir = token, download_dir
         self.failures = {}
+        self.active, self.lock_timer = 0, None
         self.relay = relay  # (alamat, kunci) server penghubung, bila dipakai
 
     def check(self, request, candidate):
@@ -309,6 +322,13 @@ class App:
         await self.session(ws, request.remote)
         return ws
 
+    def lock_now(self):
+        self.lock_timer = None
+        try:
+            lock_screen()
+        except Exception as e:
+            print("Gagal mengunci layar:", e, file=sys.stderr)
+
     def folder(self):
         chosen = settings.get("save_dir")
         return Path(chosen) if chosen else self.download_dir
@@ -321,7 +341,11 @@ class App:
                             "name": socket.gethostname()})
         print("Tersambung:", who)
         sender = asyncio.create_task(send_frames(ws, s))
-        clipboard = None
+        clipboard, lock_on_leave = None, False
+        self.active += 1
+        if self.lock_timer:
+            self.lock_timer.cancel()
+            self.lock_timer = None
         try:
             async for msg in ws:
                 if msg.type != WSMsgType.TEXT:
@@ -334,6 +358,11 @@ class App:
                     elif m.get("t") == "open" and settings.get("allow_input"):
                         note = await loop.run_in_executor(None, open_app, str(m.get("name", "")))
                         await ws.send_json({"t": "info", "s": note})
+                    elif m.get("t") == "lock" and settings.get("allow_input"):
+                        await loop.run_in_executor(None, lock_screen)
+                        await ws.send_json({"t": "info", "s": "Komputer dikunci"})
+                    elif m.get("t") == "lock_on_leave":
+                        lock_on_leave = bool(m.get("on"))
                     elif m.get("t") == "clip_watch":
                         if clipboard:
                             clipboard.cancel()
@@ -363,6 +392,9 @@ class App:
                     print("Perintah gagal:", e, file=sys.stderr)
                     await ws.send_json({"t": "info", "s": "Perintah gagal di komputer"})
         finally:
+            self.active -= 1
+            if lock_on_leave and not self.active and settings.get("allow_input"):
+                self.lock_timer = loop.call_later(LOCK_DELAY, self.lock_now)  # batal bila ponsel kembali
             sender.cancel()
             if clipboard:
                 clipboard.cancel()
@@ -397,8 +429,10 @@ class App:
         app = web.Application()
 
         async def index(_):
-            return web.FileResponse(HERE / "web" / "index.html")
+            return web.FileResponse(HERE / "web" / "index.html", headers={"Cache-Control": "no-cache"})
 
+        async def font(_):
+            return web.FileResponse(HERE / "web" / "font.woff2")
 
         async def icon(_):
             return web.FileResponse(HERE / "web" / "icon.png")
@@ -425,6 +459,7 @@ class App:
         app.router.add_get("/ws", self.websocket)
         app.router.add_post("/upload", self.upload)
         app.router.add_get("/icon.png", icon)
+        app.router.add_get("/font.woff2", font)
         return app
 
 

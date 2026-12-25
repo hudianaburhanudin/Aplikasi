@@ -2,7 +2,7 @@
 [Setup]
 AppId={{8E2B7C41-5D0A-4F6E-9C3B-1A7D4E90B2C5}
 AppName=RemoLife
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=RemoLife
 DefaultDirName={autopf}\RemoLife
 DefaultGroupName=RemoLife

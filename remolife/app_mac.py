@@ -56,9 +56,9 @@ def qr_page(tunnel):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(f"""<!doctype html><meta charset="utf-8"><title>RemoLife</title>
-<body style="font:16px system-ui;text-align:center;background:#fff;color:#111">
+<body style="font:16px system-ui;text-align:center;background:#0f2a24;color:#f3f1e3;padding:24px">
 <h1>Pindai dengan kamera ponsel</h1><p>{where}</p>
-<div style="width:320px;margin:auto">{svg.replace('<svg ', '<svg style="width:100%;height:auto" ', 1)}</div>
+<div style="width:320px;margin:24px auto;background:#fff;border-radius:24px;padding:12px">{svg.replace('<svg ', '<svg style="width:100%;height:auto" ', 1)}</div>
 <p><code>{url}</code></p><p>Siapa pun yang punya alamat ini bisa mengendalikan Mac Anda. Jangan dibagikan.</p>""")
     return path
 

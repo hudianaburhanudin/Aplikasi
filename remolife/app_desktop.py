@@ -22,6 +22,7 @@ import settings
 from tunnel import Tunnel
 
 PORT = 8765
+PINUS, TUTS, GADING, MARIGOLD = "#0f2a24", "#285248", "#f3f1e3", "#f6b93b"
 
 
 def autostart_file():
@@ -82,21 +83,22 @@ def window():
 
     root = tk.Tk()
     root.title("RemoLife")
-    root.configure(bg="white")
+    root.configure(bg=PINUS)
     root.resizable(False, False)
     icon = tk.PhotoImage(file=str(server.HERE / "web" / "icon.png"))
     root.iconphoto(True, icon)
 
     def label(text, **kw):
-        w = tk.Label(root, text=text, bg="white", fg="#111111", **kw)
+        w = tk.Label(root, text=text, bg=PINUS, fg=GADING, **kw)
         w.pack(padx=20, pady=4)
         return w
 
     label("Pindai dengan kamera ponsel", font=("TkDefaultFont", 14, "bold"))
     canvas = tk.Canvas(root, width=260, height=260, bg="white", highlightthickness=0)
-    canvas.pack()
-    field = tk.Entry(root, width=64, justify="center")
-    field.pack(padx=20)
+    canvas.pack(pady=(6, 0))
+    field = tk.Entry(root, width=58, justify="center", relief="flat", bg=TUTS, fg=GADING,
+                     readonlybackground=TUTS, highlightthickness=0)
+    field.pack(padx=20, pady=(12, 4), ipady=6)
     status = label("Menyiapkan alamat internet…")
     shown = []
 
@@ -148,8 +150,8 @@ def window():
 
     def option(text, value, save):
         var = tk.BooleanVar(value=value)
-        tk.Checkbutton(options, text=text, variable=var, bg="white", fg="#111111", selectcolor="white",
-                       activebackground="white", highlightthickness=0,
+        tk.Checkbutton(options, text=text, variable=var, bg=PINUS, fg=GADING, selectcolor=TUTS,
+                       activebackground=PINUS, activeforeground=GADING, highlightthickness=0,
                        command=lambda: save(var.get())).pack(anchor="w")
 
     def stored(name, after=None):
@@ -175,7 +177,7 @@ def window():
             tunnel.stop()
         restart()
 
-    options = tk.Frame(root, bg="white")
+    options = tk.Frame(root, bg=PINUS)
     options.pack(pady=6)
     option("Izinkan kendali dari ponsel", *stored("allow_input"))
     option("Bagikan papan klip", *stored("clipboard"))
@@ -183,12 +185,17 @@ def window():
     if sys.platform == "win32":
         option("Jaga komputer tetap terjaga", *stored("keep_awake", keep_awake))
     option("Buka saat login", autostart_file().exists(), set_autostart)
-    buttons = tk.Frame(root, bg="white")
-    buttons.pack(pady=(0, 12))
-    tk.Button(buttons, text="Folder simpan…", command=choose_folder).pack(side="left", padx=4)
-    tk.Button(buttons, text="Reset pairing…", command=reset_pairing).pack(side="left", padx=4)
+    buttons = tk.Frame(root, bg=PINUS)
+    buttons.pack(pady=(4, 16))
+
+    def button(text, command):
+        tk.Button(buttons, text=text, command=command, bg=TUTS, fg=GADING, activebackground=MARIGOLD,
+                  activeforeground=PINUS, relief="flat", bd=0, highlightthickness=0, padx=14, pady=7).pack(side="left", padx=4)
+
+    button(text="Folder simpan…", command=choose_folder)
+    button(text="Reset pairing…", command=reset_pairing)
     if relay:
-        tk.Button(buttons, text="Masuk dengan email", command=sign_in).pack(side="left", padx=4)
+        button(text="Masuk dengan email", command=sign_in)
     prompts()
 
     def check():
@@ -208,7 +215,7 @@ def window():
             draw(url)
             status.configure(text=note)
         if errors:
-            status.configure(text=f"Server gagal (port {PORT} dipakai?): {errors[0]}", fg="red", wraplength=360)
+            status.configure(text=f"Server gagal (port {PORT} dipakai?): {errors[0]}", fg="#ff8f6b", wraplength=360)
         else:
             root.after(1000, check)
 

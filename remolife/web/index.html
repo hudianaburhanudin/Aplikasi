@@ -1,178 +1,329 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="malam">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f2a24">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>RemoLife</title>
 <style>
+@font-face{font-family:Jakarta;src:url(font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+/* Bilah atas selalu hijau pinus di kedua tema, supaya jam dan baterai ponsel tetap terbaca. */
+:root{--pinus:#0f2a24;--gading:#f3f1e3;--marigold:#f6b93b;--tinta:#23200f;--koral:#ff8f6b;
+  --dasar:#0f2a24;--alas:#0a1f1b;--titik:#23463d;--dek:#1a3b33;--tuts:#285248;--tuts2:#326257;--garis:#2f594f;
+  --teks:#f3f1e3;--samar:#a9c0b4;--bayang:#061612}
+[data-theme=siang]{--dasar:#dfe8dc;--alas:#cfdccd;--titik:#a9bdab;--dek:#f7f8f0;--tuts:#e3eadd;--tuts2:#d3ded0;--garis:#d0dbcc;
+  --teks:#16332b;--samar:#4d695f;--koral:#c4492a;--bayang:#b7c7b7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#f2f3f7;font:16px system-ui,sans-serif;overflow:hidden}
-body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html,body{margin:0;height:100%;background:var(--dasar);color:var(--teks);font:500 15px/1.4 Jakarta,system-ui,sans-serif;overflow:hidden}
+html{background:var(--pinus)}
+body{display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);height:100dvh;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 button,select,input,textarea{font:inherit;color:inherit}
-button,select{background:#24262e;border:0;border-radius:12px;padding:10px 12px;min-width:42px}
-button.on{background:linear-gradient(135deg,#2bbfc0,#3b6cf0 60%,#7c3aed)}
-input,textarea{background:#24262e;border:0;border-radius:12px;padding:10px 12px;width:100%;font-size:16px}
-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
-#status{font-size:12px;color:#9aa0ad;text-align:center;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
-#stage{flex:1;position:relative;touch-action:none;overflow:hidden;min-height:0;user-select:none;-webkit-user-select:none}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--marigold);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.isi{fill:currentColor;stroke:none}
+
+/* ---- bilah atas ---- */
+#atas{background:var(--pinus);color:var(--gading);display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) 10px calc(env(safe-area-inset-left) + 16px)}
+#atas>div{flex:1;min-width:0}
+#status{font-weight:750;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#who{font-size:12px;color:#a9c0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sinyal{display:flex;align-items:flex-end;gap:3px;height:36px;padding:0 10px;border-radius:10px;font-size:12px;font-variant-numeric:tabular-nums;color:#a9c0b4}
+#sinyal i{width:4px;border-radius:2px;background:#3c675c;margin-bottom:11px}
+#sinyal i:nth-child(1){height:5px}#sinyal i:nth-child(2){height:9px}#sinyal i:nth-child(3){height:14px}
+#sinyal span{margin:0 0 9px 4px;line-height:1.4}
+[data-sinyal="1"] #sinyal i:nth-child(1){background:var(--koral)}
+[data-sinyal="2"] #sinyal i:nth-child(-n+2),[data-sinyal="3"] #sinyal i{background:var(--marigold)}
+#bFocus{width:40px;height:36px;display:grid;place-items:center;border-radius:10px;background:#1a3b33}
+body.tanpaatas #atas{padding-top:env(safe-area-inset-top);padding-bottom:0}
+body.tanpaatas #atas>*{display:none}
+
+/* ---- layar komputer dan area sentuh ---- */
+#stage{position:relative;margin:10px 10px 0;border-radius:18px;touch-action:none;overflow:hidden;min-height:0;
+  background:radial-gradient(var(--titik) 1.1px,transparent 1.6px) 0 0/18px 18px var(--alas)}
 #view{position:absolute;transform-origin:0 0}
-#screen{display:block;width:100%;height:100%}
-#cursor{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;background:#3b6cf0aa;pointer-events:none}
-#handle{align-self:center;width:110px;min-height:0;padding:9px;background:none;flex:none}
-#handle::before{content:"";display:block;height:5px;border-radius:3px;background:#4a4d57}
-body.nohandle #handle{visibility:hidden}
-#dock{display:flex;justify-content:space-between;gap:10px;padding:2px 12px 10px;flex:none;width:100%;max-width:640px;align-self:center}
-.pill{display:flex;gap:2px;background:#17181d;border:1px solid #2a2c34;border-radius:30px;padding:5px}
-.pill button{background:none;border-radius:24px;padding:10px 11px}
-.pill button.on{background:#2c2f3a}
-#exit{display:none;position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 8px);opacity:.45;z-index:2}
-body.focus #dock,body.focus #handle,body.focus #kbar,body.focus #status{display:none}
-body.focus #exit{display:block}
-.pop{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 90px);max-height:70vh;overflow:auto;background:#1c1d23f5;border:1px solid #33353f;border-radius:26px;padding:14px;z-index:3;display:none;max-width:520px;margin:auto}
-.pop.show{display:flex;flex-direction:column;gap:10px}
-.sheet{top:calc(env(safe-area-inset-top) + 10px);bottom:10px;max-height:none}
-.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.head b{font-size:18px}
-.group{display:flex;flex-direction:column;background:#26272f;border-radius:18px;overflow:hidden;flex:none}
-.group>*{background:none;border-radius:0;text-align:left;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.group>*+*{border-top:1px solid #383a44}
-.group small{color:#9aa0ad;display:block}
-.group input[type=checkbox],.group input[type=radio]{width:22px;height:22px;flex:none;accent-color:#3b6cf0}
-.group select{background:#33353f}
-input[type=range]{padding:0;background:none}
-#kbar{flex:none;width:100%;max-width:900px;align-self:center;background:#15161a;padding:6px 8px;display:none;flex-direction:column;gap:8px}
-#kbar.show{display:flex}
-#kbar.show~#handle,#kbar.show~#dock{display:none}
-.keys{display:flex;gap:4px;overflow-x:auto}
-.keys button{flex:1 0 34px;min-width:34px;background:none;font-size:18px;padding:8px 2px;white-space:nowrap}
-#keys2 button{flex:0 0 auto;padding:8px 10px}
-.compose{display:flex;gap:8px;align-items:center}
-.compose textarea{resize:none;height:44px;border-radius:22px;padding:11px 16px}
-.compose button{border-radius:22px;height:44px;flex:none}
-#login{position:fixed;inset:0;z-index:5;background:#000;display:none;flex-direction:column;gap:12px;align-items:stretch;justify-content:center;padding:28px;text-align:center;overflow:auto}
+#screen{display:block;width:100%;height:100%;background:var(--bayang)}
+#cursor{position:absolute;width:16px;height:16px;margin:-8px;border:3px solid var(--marigold);border-radius:50%;box-shadow:0 0 0 1.5px var(--tinta);pointer-events:none}
+#petunjuk{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:var(--samar);font-size:13px;pointer-events:none}
+#tirai{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;background:var(--alas)}
+#tirai b{font-size:19px}#tirai span{color:var(--samar);max-width:30ch}
+body:not([data-tersambung]) #tirai{display:flex}
+#exit{display:none;position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:2;width:48px;height:48px;border-radius:14px;background:var(--marigold);color:var(--tinta);place-items:center}
+body.focus{grid-template-rows:0 minmax(0,1fr) 0 0!important;grid-template-columns:0 minmax(0,1fr) 0!important}
+body.focus:not(.lebar){grid-template-columns:minmax(0,1fr)!important}
+body.focus #atas,body.focus #dek,body.focus #tab{display:none}
+body.focus #stage{margin:0;border-radius:0;padding:0}
+body.focus #exit{display:grid}
+
+/* ---- dek dan tab: tab aktif menyatu dengan dek di atasnya ---- */
+#dek{margin:10px 10px 0;background:var(--dek);border-radius:18px;padding:12px;max-height:min(44dvh,400px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+#dek::-webkit-scrollbar{display:none}
+body[data-buka=gerak] #dek{border-bottom-left-radius:0}
+body[data-buka=atur] #dek{border-bottom-right-radius:0}
+body.ketik #dek{border-radius:18px}
+#dek>section{display:none;flex-direction:column;gap:10px}
+#dek>section.show{display:flex}
+body.tutup #dek{display:none}
+#tab{display:grid;grid-template-columns:repeat(5,1fr);padding:0 10px calc(env(safe-area-inset-bottom) + 8px)}
+#tab button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 0 9px;font-size:12px;font-weight:600;color:var(--samar);border-radius:0 0 16px 16px;position:relative}
+#tab button.on{background:var(--dek);color:var(--teks)}
+#tab button.on svg{color:var(--marigold)}
+[data-theme=siang] #tab button.on svg{color:#a86a00}
+body.tutup #tab button.on{background:none}
+body.ketik #tab{display:none}
+body.ketik #dek{margin-bottom:10px}
+
+/* ---- unsur dek ---- */
+.tuts{background:var(--tuts);border-radius:12px;min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;text-align:center}
+.tuts:active,.tuts.on{background:var(--marigold);color:var(--tinta)}
+.utama{background:var(--marigold);color:var(--tinta)}
+.utama:active{filter:brightness(.92)}
+.bahaya{color:var(--koral)}
+.baris{display:flex;gap:8px;align-items:center}
+.baris>.tuts{flex:1}
+.samar{color:var(--samar);font-size:13px;margin:0}
+.seg{display:flex;background:var(--tuts);border-radius:12px;padding:3px}
+.seg>*{flex:1;position:relative;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-weight:600;font-size:14px;color:var(--samar)}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg>.on,.seg>:has(input:checked){background:var(--dek);color:var(--teks)}
+.seg>:has(input:focus-visible){outline:2px solid var(--marigold)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{resize:none;background:var(--tuts);border:0;border-radius:12px;padding:10px 14px;min-height:44px;width:100%;font-size:16px;font-weight:500;-webkit-user-select:text;user-select:text}
+select{appearance:none;-webkit-appearance:none;width:auto;font-size:15px;font-weight:600;padding-right:34px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--samar) 50%),linear-gradient(-45deg,transparent 50%,var(--samar) 50%);background-size:6px 6px;background-position:calc(100% - 19px) 55%,calc(100% - 13px) 55%;background-repeat:no-repeat}
+select option{color:#16332b;background:#fff}
+::placeholder{color:var(--samar);opacity:1}
+.atur{display:flex;flex-direction:column}
+.atur>label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:4px 2px}
+.atur>label+label{border-top:1px solid var(--garis)}
+.atur small{display:block;color:var(--samar);font-size:12.5px;font-weight:500}
+.atur input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;flex:none;border-radius:8px;background:var(--tuts2);display:grid;place-items:center;cursor:pointer}
+.atur input[type=checkbox]:checked{background:var(--marigold)}
+.atur input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid var(--tinta);border-width:0 2.6px 2.6px 0;transform:translateY(-2px) rotate(45deg)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:min(180px,46vw);height:28px;margin:0;background:linear-gradient(var(--tuts2),var(--tuts2)) center/100% 6px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;border-radius:7px;background:var(--marigold)}
+.geser{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+.geser::-webkit-scrollbar{display:none}
+.geser>.tuts{flex:none;min-height:38px;font-size:14px}
+
+/* dek berbentuk tetikus: tombol kiri, roda, tombol kanan */
+.tetikus{display:grid;grid-template-columns:1fr 58px 1fr;gap:6px;height:112px}
+.tetikus .tuts{align-items:flex-end;padding-bottom:12px;font-size:14px;border-radius:12px;touch-action:none}
+.tetikus .kiri{border-top-left-radius:44px}
+.tetikus .kanan{border-top-right-radius:44px}
+#roda{touch-action:none;border-radius:16px;background:var(--alas);display:grid;place-items:center}
+#roda::before{content:"";width:26px;height:88px;border-radius:13px;background:repeating-linear-gradient(var(--marigold) 0 3px,transparent 3px 11px) 0 var(--putar,0)/100% 11px;
+  -webkit-mask:linear-gradient(transparent,#000 35% 65%,transparent);mask:linear-gradient(transparent,#000 35% 65%,transparent)}
+.presen{display:grid;grid-template-columns:1fr 2fr;gap:8px;height:92px}
+.presen .tuts{font-size:17px}
+#waktu{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em;min-width:88px;text-align:left}
+.media{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.media .tuts{min-height:64px}
+
+.tulis{display:flex;gap:8px;align-items:flex-end}
+.tulis textarea{resize:none;height:48px;padding:12px 14px}
+.tulis .tuts{width:48px;min-height:48px;padding:0;flex:none}
+.papan{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.papan .tuts{padding:0;min-height:42px;font-size:14px;border-radius:10px}
+.papan .dua{grid-column:span 2}
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ubin{position:relative;background:var(--tuts);border-radius:14px;min-height:66px;width:100%;height:100%;padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-weight:650;line-height:1.2}
+.ubin:active{background:var(--marigold);color:var(--tinta)}
+.ubin small{font-size:11.5px;font-weight:500;color:var(--samar);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ubin:active small{color:inherit}
+.sarang:has(.hapus) small{max-width:calc(100% - 26px)}
+.hapus{position:absolute;right:0;bottom:0;width:32px;height:32px;border-radius:12px 0 14px 0;background:var(--koral);color:#2a0f06;font-weight:800}
+[data-theme=siang] .hapus{color:#fff}
+.sarang{position:relative}
+#report{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#report div{background:var(--tuts);border-radius:12px;padding:10px 12px;font-weight:650}
+.cara{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.cara dt{font-weight:700}.cara dd{margin:0;color:var(--samar)}
+
+#login{position:fixed;inset:0;z-index:5;background:var(--pinus);color:var(--gading);display:none;flex-direction:column;gap:12px;align-items:stretch;justify-content:center;padding:28px max(28px,calc(50vw - 190px));overflow:auto}
 #login.show{display:flex}
-#login input{font-size:18px;text-align:center}
-.big{font-size:40px;letter-spacing:8px;margin:0}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);background:#2c2f3aee;padding:8px 14px;border-radius:14px;display:none;max-width:90%;z-index:6}
+#login h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}
+#login p{margin:0 0 8px;color:#a9c0b4}
+#login input{background:#1a3b33;color:var(--gading)}
+#login button{background:#28524a;border-radius:12px;min-height:48px;font-weight:650;padding:0 14px;color:var(--gading)}
+#login #lNext{background:var(--marigold);color:var(--tinta)}
+#lDevices{display:grid;gap:8px}
+#login .big{font-size:44px;font-weight:800;letter-spacing:6px;color:var(--marigold);font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);transform:translateX(-50%);background:var(--gading);color:#16332b;font-weight:650;padding:9px 16px;border-radius:12px;display:none;width:max-content;max-width:88%;z-index:6;text-align:center;pointer-events:none}
+
+/* ---- layar lebar (iPad, ponsel miring): tab di kiri, dek di kanan ---- */
+@media (min-aspect-ratio:1/1) and (min-width:640px){
+  body{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr) auto}
+  #atas{grid-column:1/-1}
+  #tab{grid-area:2/1;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 0 calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);overflow:auto}
+  #tab button{width:68px;border-radius:14px;padding:9px 0}
+  #stage{grid-area:2/2;margin:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
+  body #dek{border-radius:18px!important;grid-area:2/3;width:min(340px,38vw);max-height:none;margin:10px calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) 0}
+  body.ketik #tab{display:flex}
+}
+@media (max-height:480px){#atas{padding-bottom:4px;padding-top:4px}#who{display:none}#tab button{padding:5px 0;gap:0}#dek{padding:10px}}
+@media (prefers-reduced-motion:no-preference){.tuts,.ubin{transition:background-color .12s}}
 </style>
 </head>
-<body>
-<div id="status">Menyambung…</div>
-<div id="stage"><div id="view"><canvas id="screen"></canvas><div id="cursor"></div></div></div>
-<div id="kbar">
-  <div class="keys">
-    <button id="bHideKb" aria-label="Tutup keyboard">⌄</button>
-    <button data-mod="ctrl">⌃</button><button data-mod="alt">⌥</button><button data-mod="cmd">⌘</button><button data-mod="shift">⇧</button>
-    <button data-key="enter">↵</button><button data-key="backspace">⌫</button><button data-key="space">␣</button>
-    <button id="bMore" aria-label="Tombol lain">⋯</button>
-  </div>
-  <div class="keys" id="keys2" hidden>
-    <button data-key="esc">esc</button><button data-key="tab">⇥</button>
-    <button data-key="left">←</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="right">→</button>
-    <button data-click="left">klik</button><button data-click="right">klik kanan</button>
-    <button data-key="media_volume_down">🔉</button><button data-key="media_volume_up">🔊</button><button data-key="media_play_pause">⏯</button>
-  </div>
-  <div class="compose">
-    <textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik" placeholder="Ketik di sini, lalu Kirim"></textarea>
-    <button id="bLive" aria-label="Ketik langsung">A|</button>
-    <button id="bSend" aria-label="Kirim">↑</button>
-  </div>
+<body data-buka="gerak">
+<svg hidden><defs>
+  <symbol id="i-gerak" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="6.5"/><path d="M12 6.5v4"/></symbol>
+  <symbol id="i-ketik" viewBox="0 0 24 24"><path d="M4 7V4.5h10V7M9 4.5v15M6.5 19.5h5M18.500 9v11M16.500 9h4M16.500 20h4"/></symbol>
+  <symbol id="i-pintas" viewBox="0 0 24 24"><rect x="3" y="3" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="2"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="2"/><path d="M17.250 13.500v7.500M13.500 17.250H21"/></symbol>
+  <symbol id="i-kirim" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M4 13v5.500a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V13"/></symbol>
+  <symbol id="i-atur" viewBox="0 0 24 24"><path d="M5.600 18.400a9 9 0 1 1 12.800 0"/><path d="m12 12 4-4.500"/><circle cx="12" cy="12" r="1.600"/></symbol>
+  <symbol id="i-luas" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
+  <symbol id="i-susut" viewBox="0 0 24 24"><path d="M9 4v3a2 2 0 0 1-2 2H4M15 4v3a2 2 0 0 0 2 2h3M20 15h-3a2 2 0 0 0-2 2v3M4 15h3a2 2 0 0 1 2 2v3"/></symbol>
+  <symbol id="i-naik" viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></symbol>
+  <symbol id="i-suara" viewBox="0 0 24 24"><path d="M5 10v4M9 6.500v11M13 3.500v17M17 8v8M21 10.500v3"/></symbol>
+  <symbol id="i-main" viewBox="0 0 24 24"><path class="isi" d="M3.500 5.500v13l9-6.500zM15 5.500h2.500v13H15zM19.500 5.500H22v13h-2.500z"/></symbol>
+  <symbol id="i-lanjut" viewBox="0 0 24 24"><path class="isi" d="M4 5.500v13l8-6.500zM12 5.500v13l8-6.500zM20 5.500h2v13h-2z"/></symbol>
+  <symbol id="i-mundur" viewBox="0 0 24 24"><path class="isi" d="M20 5.500v13l-8-6.500zM12 5.500v13l-8-6.500zM2 5.500h2v13H2z"/></symbol>
+  <symbol id="i-pelan" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 12h5"/></symbol>
+  <symbol id="i-keras" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 12h5M18.500 9.500v5"/></symbol>
+  <symbol id="i-bisu" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16.500 9.500l4.500 5M21 9.500l-4.500 5"/></symbol>
+</defs></svg>
+
+<header id="atas">
+  <div><div id="status">Menyambung…</div><div id="who">RemoLife</div></div>
+  <button id="sinyal" aria-label="Kualitas sambungan"><i></i><i></i><i></i><span id="jeda"></span></button>
+  <button id="bFocus" aria-label="Pakai seluruh layar"><svg><use href="#i-luas"/></svg></button>
+</header>
+
+<main id="stage">
+  <div id="petunjuk">Geser di mana saja untuk menggerakkan kursor</div>
+  <div id="view"><canvas id="screen"></canvas><div id="cursor"></div></div>
+  <div id="tirai"><b id="tJudul">Menyambung…</b><span id="tPesan">Menghubungi komputer Anda.</span></div>
+</main>
+
+<div id="dek">
+  <section id="d-gerak" class="show">
+    <div class="seg" id="jenis">
+      <button class="on" data-jenis="j-tetikus">Tetikus</button><button data-jenis="j-presen">Presentasi</button><button data-jenis="j-media">Media</button>
+    </div>
+    <div id="j-tetikus" class="atur" style="gap:10px">
+      <div class="tetikus">
+        <button class="tuts kiri" data-tahan="left">Kiri</button>
+        <button id="roda" aria-label="Roda gulir, ketuk untuk klik tengah"></button>
+        <button class="tuts kanan" data-tahan="right">Kanan</button>
+      </div>
+      <div class="seg">
+        <label><input type="radio" name="mode" id="mTrack" checked>Trackpad</label>
+        <label><input type="radio" name="mode" id="mTouch">Sentuh langsung</label>
+      </div>
+    </div>
+    <div id="j-presen" class="atur" style="gap:10px" hidden>
+      <div class="presen"><button class="tuts" id="pMundur">Mundur</button><button class="tuts utama" id="pMaju">Berikutnya</button></div>
+      <div class="baris"><button id="waktu" aria-label="Ulang penghitung waktu">00:00</button>
+        <button class="tuts" id="pHitam">Layar hitam</button><button class="tuts" id="pAkhir">Akhiri</button></div>
+      <div class="baris"><button class="tuts" id="pMulai">Mulai PowerPoint</button><button class="tuts" id="pKeynote">Mulai Keynote</button></div>
+    </div>
+    <div id="j-media" class="media" hidden>
+      <button class="tuts" data-key="media_previous" aria-label="Sebelumnya"><svg><use href="#i-mundur"/></svg></button>
+      <button class="tuts utama" data-key="media_play_pause" aria-label="Putar atau jeda"><svg><use href="#i-main"/></svg></button>
+      <button class="tuts" data-key="media_next" aria-label="Berikutnya"><svg><use href="#i-lanjut"/></svg></button>
+      <button class="tuts" data-key="media_volume_mute" aria-label="Bisukan"><svg><use href="#i-bisu"/></svg></button>
+      <button class="tuts" data-key="media_volume_down" aria-label="Kecilkan suara"><svg><use href="#i-pelan"/></svg></button>
+      <button class="tuts" data-key="media_volume_up" aria-label="Keraskan suara"><svg><use href="#i-keras"/></svg></button>
+    </div>
+  </section>
+
+  <section id="d-ketik">
+    <div class="tulis">
+      <textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik" placeholder="Tulis untuk komputer"></textarea>
+      <button class="tuts" id="bMic" aria-label="Dikte"><svg><use href="#i-suara"/></svg></button>
+      <button class="tuts utama" id="bSend" aria-label="Kirim"><svg><use href="#i-naik"/></svg></button>
+    </div>
+    <div class="papan">
+      <button class="tuts dua" data-mod="cmd" id="kCmd">Cmd</button><button class="tuts dua" data-mod="ctrl">Ctrl</button>
+      <button class="tuts dua" data-mod="alt" id="kAlt">Alt</button><button class="tuts dua" data-mod="shift">Shift</button>
+      <button class="tuts" data-key="esc">Esc</button><button class="tuts" data-key="tab">Tab</button>
+      <button class="tuts" data-key="left" aria-label="Kiri">←</button><button class="tuts" data-key="up" aria-label="Atas">↑</button>
+      <button class="tuts" data-key="down" aria-label="Bawah">↓</button><button class="tuts" data-key="right" aria-label="Kanan">→</button>
+      <button class="tuts" data-key="backspace" aria-label="Hapus">⌫</button><button class="tuts" data-key="enter" aria-label="Enter">↵</button>
+      <button class="tuts dua" data-key="space">Spasi</button><button class="tuts dua" data-key="delete">Del</button>
+      <button class="tuts dua" id="bLang" aria-label="Bahasa dikte">Dikte ID</button><button class="tuts dua" id="bHideKb">Tutup</button>
+    </div>
+    <div class="seg"><button class="on" id="bDraft">Tulis dulu, lalu kirim</button><button id="bLive">Langsung terketik</button></div>
+    <div class="geser" id="teksCepat"></div>
+  </section>
+
+  <section id="d-pintas">
+    <div class="baris"><input id="find" type="search" placeholder="Cari pintasan" aria-label="Cari pintasan"><button class="tuts" id="bUbah" style="flex:none">Ubah</button></div>
+    <div class="kisi" id="cmds"></div>
+    <div id="fTambah" class="atur" style="gap:8px" hidden>
+      <input id="newName" placeholder="Nama pintasan">
+      <input id="newKeys" placeholder='cmd+shift+t  atau  cmd+space, "safari", enter' autocapitalize="off" autocomplete="off">
+      <p class="samar">Pisahkan langkah dengan koma. Teks di dalam tanda kutip akan diketik.</p>
+      <button class="tuts utama" id="bAdd">Simpan pintasan</button>
+    </div>
+    <div class="baris"><input id="appName" placeholder="Buka aplikasi, mis. Safari" aria-label="Nama aplikasi"><button class="tuts" id="bOpen" style="flex:none">Buka</button></div>
+  </section>
+
+  <section id="d-kirim">
+    <button class="tuts utama" id="fileBtn">Kirim foto atau berkas</button>
+    <input id="file" type="file" multiple hidden>
+    <textarea id="clip" rows="3" placeholder="Papan klip komputer" aria-label="Papan klip"></textarea>
+    <div class="baris"><button class="tuts" id="clipGet">Ambil</button><button class="tuts" id="clipSet">Kirim teks</button><button class="tuts" id="clipCopy">Salin</button></div>
+    <div class="atur"><label><span>Ambil otomatis<small>Saat papan klip komputer berubah</small></span><input type="checkbox" id="oClip"></label></div>
+  </section>
+
+  <section id="d-atur">
+    <div class="geser" id="bagian">
+      <button class="tuts on" data-bagian="s-layar">Layar</button><button class="tuts" data-bagian="s-kendali">Kendali</button>
+      <button class="tuts" data-bagian="s-sambung">Sambungan</button><button class="tuts" data-bagian="s-aman">Keamanan</button>
+      <button class="tuts" data-bagian="s-cara">Cara pakai</button>
+    </div>
+    <div class="atur" id="s-layar">
+      <label>Tema <select id="theme"><option value="malam">Malam</option><option value="siang">Siang</option></select></label>
+      <label>Layar komputer <select id="monitor"></select></label>
+      <label><span>Mutu gambar<small id="mutuKini"></small></span> <select id="preset">
+        <option value="auto">Otomatis</option><option value="960,45">Hemat</option><option value="1280,60" selected>Sedang</option><option value="1920,75">Tajam</option></select></label>
+      <label>Perbesar <input id="zoom" type="range" min="1" max="5" step="0.1" value="1"></label>
+      <label><span>Penuhi area layar<small>Gambar mengikuti kursor</small></span><input id="fill" type="checkbox"></label>
+      <label><span>Sembunyikan bilah atas</span><input type="checkbox" id="oHandle"></label>
+      <button class="tuts" id="full">Layar penuh peramban</button>
+    </div>
+    <div class="atur" id="s-kendali" hidden>
+      <label>Kecepatan kursor <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
+      <label><span>Ketuk lalu geser untuk menyeret</span><input type="checkbox" id="oHalf" checked></label>
+      <label><span>Bunyi klik dan ketik</span><input type="checkbox" id="oSound"></label>
+      <label><span>Getar<small>Hanya di Android</small></span><input type="checkbox" id="oBuzz" checked></label>
+    </div>
+    <div class="atur" id="s-sambung" style="gap:8px" hidden>
+      <button class="tuts" id="bCheck">Cek sambungan</button>
+      <div id="report" hidden></div>
+      <button class="tuts" id="bAccount" hidden>Akun dan ganti komputer</button>
+      <button class="tuts" id="bLeave" hidden>Ganti alamat komputer</button>
+    </div>
+    <div class="atur" id="s-aman" style="gap:8px" hidden>
+      <button class="tuts utama" id="bLock">Kunci komputer sekarang</button>
+      <label><span>Kunci saat ponsel terputus<small>Satu menit setelah sambungan berakhir</small></span><input type="checkbox" id="oLeave"></label>
+      <p class="samar">Alamat dan kode QR adalah kunci komputer Anda; perlakukan seperti kata sandi. Untuk memutus semua ponsel, pilih Reset pairing di RemoLife pada komputer.</p>
+      <button class="tuts bahaya" id="bForget">Lupakan komputer ini</button>
+    </div>
+    <dl class="cara" id="s-cara" hidden>
+      <dt>Geser 1 jari</dt><dd>menggerakkan kursor</dd><dt>Ketuk</dt><dd>klik</dd><dt>Ketuk 2 jari</dt><dd>klik kanan</dd>
+      <dt>Geser 2 jari</dt><dd>menggulir</dd><dt>Cubit</dt><dd>memperbesar</dd><dt>Tahan, geser</dt><dd>menyeret</dd>
+      <dt>Tahan Kiri</dt><dd>menyeret dengan jari lain</dd><dt>Tab aktif</dt><dd>ketuk lagi untuk menutup dek</dd>
+    </dl>
+  </section>
 </div>
-<button id="handle" aria-label="Sembunyikan bilah"></button>
-<nav id="dock">
-  <div class="pill"><button id="bSettings" aria-label="Pengaturan" data-open="pSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><button id="bDisplay" aria-label="Layar" data-open="pDisplay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="1.5"/><rect x="12" y="10" width="9.5" height="9" rx="1.5"/><path d="M6 18h4"/></svg></button><button id="bControls" aria-label="Kontrol" data-open="pControls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="3.5"/><circle cx="7" cy="7.5" r="1.5"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="17" cy="16.5" r="1.5"/></svg></button><button id="bApps" aria-label="Pintasan" data-open="pApps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button></div>
-  <div class="pill"><button id="bLang" aria-label="Bahasa dikte" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button><button id="bMic" aria-label="Dikte" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button id="bType" aria-label="Keyboard" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg></button></div>
+
+<nav id="tab">
+  <button data-tab="gerak" class="on"><svg><use href="#i-gerak"/></svg>Gerak</button>
+  <button data-tab="ketik"><svg><use href="#i-ketik"/></svg>Ketik</button>
+  <button data-tab="pintas"><svg><use href="#i-pintas"/></svg>Pintas</button>
+  <button data-tab="kirim"><svg><use href="#i-kirim"/></svg>Kirim</button>
+  <button data-tab="atur"><svg><use href="#i-atur"/></svg>Atur</button>
 </nav>
-<button id="exit" aria-label="Tampilkan bilah">⤢</button>
-
-<section class="pop" id="pDisplay">
-  <div class="group">
-    <label>Layar komputer <select id="monitor"></select></label>
-    <label>Mutu <select id="preset">
-      <option value="960,45">Hemat</option><option value="1280,60" selected>Sedang</option><option value="1920,75">Tajam</option></select></label>
-    <label>Perbesar <input id="zoom" type="range" min="1" max="5" step="0.1" value="1"></label>
-    <label>Gunakan seluruh layar <input id="fill" type="checkbox"></label>
-    <button id="full">Layar penuh peramban</button>
-  </div>
-</section>
-
-<section class="pop" id="pControls">
-  <div class="group">
-    <label>Layar sebagai trackpad <input type="radio" name="mode" id="mTrack" checked></label>
-    <label>Mode sentuh <input type="radio" name="mode" id="mTouch"></label>
-  </div>
-  <div class="group">
-    <label>Kecepatan kursor <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
-    <label>Ketuk lalu geser untuk menyeret <input type="checkbox" id="oHalf" checked></label>
-    <label>Bunyi klik dan ketik <input type="checkbox" id="oSound"></label>
-    <label><span>Getar<small>tidak didukung iPhone lewat peramban</small></span> <input type="checkbox" id="oBuzz" checked></label>
-    <label>Sembunyikan gagang bilah <input type="checkbox" id="oHandle"></label>
-  </div>
-</section>
-
-<section class="pop" id="pApps">
-  <input id="find" type="search" placeholder="Cari perintah">
-  <div class="group" id="cmds"></div>
-  <div class="group">
-    <label>Buka cepat <input id="appName" placeholder="nama aplikasi, mis. Safari"></label>
-    <button id="bOpen">Buka di komputer</button>
-  </div>
-  <div class="group">
-    <input id="newName" placeholder="Nama pintasan baru">
-    <input id="newKeys" placeholder="mis. cmd+shift+t" autocapitalize="off">
-    <button id="bAdd">Sematkan pintasan</button>
-  </div>
-</section>
-
-<section class="pop sheet" id="pSet">
-  <div class="head"><b>Pengaturan</b><button data-close>Selesai</button></div>
-  <div class="group">
-    <div><span>Komputer Anda<small id="who">belum tersambung</small></span></div>
-    <button id="bCheck">Cek koneksi <span>›</span></button>
-    <button data-open="pHelp">Cara pakai RemoLife <span>›</span></button>
-  </div>
-  <div class="group">
-    <button data-open="pDisplay">Layar <span>›</span></button>
-    <button data-open="pControls">Kontrol <span>›</span></button>
-    <button data-open="pClip">Papan klip <span>›</span></button>
-    <button id="fileBtn">Kirim ke komputer <span>›</span></button>
-    <button data-open="pSecure">Keamanan <span>›</span></button>
-    <button id="bAccount" hidden>Akun / ganti komputer <span>›</span></button>
-    <button id="bLeave" hidden>Ganti alamat komputer <span>›</span></button>
-  </div>
-  <div class="group"><div id="report" hidden></div></div>
-  <input id="file" type="file" multiple hidden>
-</section>
-
-<section class="pop" id="pClip">
-  <div class="head"><b>Papan klip</b><button data-close>Selesai</button></div>
-  <textarea id="clip" rows="4" placeholder="Teks papan klip"></textarea>
-  <div class="group">
-    <button id="clipSet">Kirim ke komputer</button>
-    <button id="clipGet">Ambil dari komputer</button>
-    <button id="clipCopy">Salin ke ponsel ini</button>
-    <label><span>Ambil otomatis<small>saat papan klip komputer berubah</small></span><input type="checkbox" id="oClip"></label>
-  </div>
-</section>
-
-<section class="pop" id="pSecure">
-  <div class="head"><b>Keamanan</b><button data-close>Selesai</button></div>
-  <p>Alamat atau QR adalah kuncinya; perlakukan seperti kata sandi. Untuk memutus semua ponsel, pilih <b>Reset pairing</b> di menu RemoLife pada komputer.</p>
-  <div class="group"><button id="bForget">Lupakan komputer ini</button></div>
-</section>
-
-<section class="pop" id="pHelp">
-  <div class="head"><b>Cara pakai</b><button data-close>Selesai</button></div>
-  <div class="group">
-    <div>Geser 1 jari: gerakkan kursor</div><div>Ketuk: klik · Ketuk 2 jari: klik kanan</div>
-    <div>Geser 2 jari: gulir · Cubit: perbesar</div><div>Tahan lalu geser: seret</div>
-  </div>
-</section>
+<button id="exit" aria-label="Tampilkan kendali"><svg><use href="#i-susut"/></svg></button>
 
 <div id="login">
   <h1>RemoLife</h1>
@@ -255,14 +406,41 @@ const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 let toastTimer;
 function toast(s) { $("toast").textContent = s; $("toast").style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500); }
 
+// Mutu "Otomatis" naik-turun mengikuti jeda sambungan.
+const TINGKAT = [[640, 35], [960, 45], [1280, 60], [1600, 68], [1920, 75]];
+let tingkat = 2, lancar = 0, laporan = false;
 function video() {
-  const [width, quality] = $("preset").value.split(",").map(Number);
+  const auto = $("preset").value === "auto";
+  const [width, quality] = auto ? TINGKAT[tingkat] : $("preset").value.split(",").map(Number);
+  $("mutuKini").textContent = auto ? "Sekarang lebar " + width : "";
   send({t: "video", monitor: +$("monitor").value || 0, width, quality});
+}
+function ukur(ms) {
+  kabar = performance.now(); $("who").textContent = "Tersambung " + route();
+  $("jeda").textContent = ms + " ms";
+  document.body.dataset.sinyal = ms < 120 ? 3 : ms < 350 ? 2 : 1;
+  if ($("preset").value !== "auto") return;
+  if (ms > 400 && tingkat > 0) { tingkat--; lancar = -8; video(); }
+  else if (ms < 130) { if (++lancar >= 4 && tingkat < TINGKAT.length - 1) { tingkat++; lancar = 0; video(); } }
+  else lancar = Math.min(lancar, 0);
+}
+let kabar = 0;   // waktu jawaban terakhir dari komputer
+setInterval(() => {
+  if (document.hidden || !document.body.hasAttribute("data-tersambung")) { kabar = performance.now(); return; }
+  if (performance.now() - kabar > 10000) { $("who").textContent = "Sambungan tersendat…"; $("jeda").textContent = ""; delete document.body.dataset.sinyal; }
+  send({t: "ping", at: performance.now()});
+}, 4000);
+
+function keadaan(nama, pesan) {   // tanpa pesan = tersambung
+  $("status").textContent = $("tJudul").textContent = nama;
+  $("tPesan").textContent = pesan || "";
+  document.body.toggleAttribute("data-tersambung", !pesan);
+  if (pesan) { $("who").textContent = "RemoLife"; $("jeda").textContent = ""; delete document.body.dataset.sinyal; }
 }
 
 function connect() {
   clearTimeout(retry);
-  if (!token()) { $("status").textContent = "Buka alamat lengkap (dengan #token) dari komputer"; return; }
+  if (!token()) { keadaan("Belum ada komputer", "Buka RemoLife di komputer, lalu pindai kode QR yang tampil."); return; }
   if (relayKey()) ws = new SecureSocket(relayKey());
   else {
     ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
@@ -280,7 +458,11 @@ function connect() {
     }
     const m = JSON.parse(e.data);
     if (m.t === "hello") {
-      os = m.os; $("status").textContent = "● " + m.name; $("who").textContent = m.name + " · " + route();
+      os = m.os; keadaan(m.name); $("who").textContent = "Tersambung " + route();
+      const mac = os === "darwin";
+      $("kCmd").textContent = mac ? "Cmd" : "Win"; $("kAlt").textContent = mac ? "Option" : "Alt"; $("pKeynote").hidden = !mac;
+      drawCmds();
+      send({t: "lock_on_leave", on: $("oLeave").checked}); send({t: "ping", at: performance.now()});
       if ($("oClip").checked) send({t: "clip_watch", on: true});
       $("monitor").replaceChildren(...Array.from({length: m.monitors}, (_, i) => new Option(i + 1, i)));
       video();
@@ -288,13 +470,14 @@ function connect() {
       $("cursor").style.left = m.x * 100 + "%"; $("cursor").style.top = m.y * 100 + "%";
       follow(m.x, m.y);
     } else if (m.t === "clip") { $("clip").value = m.s; toast(m.auto ? "Papan klip komputer berubah" : "Papan klip diambil"); }
-    else if (m.t === "pong") showReport(m);
+    else if (m.t === "pong") { ukur(Math.round(performance.now() - m.at)); if (laporan) { laporan = false; showReport(m); } }
     else toast(m.s);
   };
   ws.onclose = e => {
     mods.clear(); paintMods();
-    if (e.code === 4001) { $("status").textContent = "Token salah. Buka lagi alamat dari komputer"; return; }
-    $("status").textContent = e.code === 4004 ? "Menunggu komputer…" : "Terputus, mencoba lagi…";
+    if (e.code === 4001) { keadaan("Kunci tidak cocok", "Pindai lagi kode QR di komputer."); return; }
+    if (e.code === 4004) keadaan("Menunggu komputer…", "Pastikan RemoLife berjalan di komputer.");
+    else keadaan("Terputus", "Mencoba menyambung lagi…");
     retry = setTimeout(connect, 2000);
   };
 }
@@ -395,21 +578,28 @@ $("lDelete").onclick = async () => {
 $("bAccount").onclick = () => { localStorage.removeItem("remolife"); if (ws) { ws.onclose = null; ws.ws?.close(); } showLogin().catch(e => toast(e.message)); };
 
 // ---- tampilan: pas layar, cubit/penggeser untuk memperbesar ----
-let zoom = 1, panX = 0, panY = 0;
+let zoom = 1, panX = 0, panY = 0, kursor = {x: .5, y: .5};
 function fit() {
   const k = Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height) || 1;
   const w = canvas.width * k, h = canvas.height * k;
   view.style.width = w + "px"; view.style.height = h + "px";
-  view.style.left = (stage.clientWidth - w) / 2 + "px"; view.style.top = (stage.clientHeight - h) / 2 + "px";
+  view.style.left = (stage.clientWidth - w) / 2 + "px"; const sisa = stage.clientHeight - h;
+  view.style.top = (innerHeight > innerWidth || sisa > 90 ? 0 : sisa / 2) + "px";
+  $("petunjuk").hidden = sisa < 90 || !!localStorage.getItem("rl-paham");
   // "Seluruh layar": perbesar sampai memenuhi tinggi dan lebar, lalu ikuti kursor.
   if ($("fill").checked) { zoom = Math.min(5, Math.max(stage.clientWidth / w, stage.clientHeight / h)); $("zoom").value = zoom; }
-  apply();
+  $("fill").checked ? follow(kursor.x, kursor.y) : apply();
 }
 function apply() {
   if (zoom <= 1) { zoom = 1; panX = panY = 0; }
+  // gambar tidak boleh terlempar keluar dari bingkai
+  const batas = (pan, ukuran, ruang, tepi) => Math.min(Math.max(0, ruang - ukuran) - tepi, Math.max(Math.min(0, ruang - ukuran) - tepi, pan));
+  panX = batas(panX, view.offsetWidth * zoom, stage.clientWidth, view.offsetLeft);
+  panY = batas(panY, view.offsetHeight * zoom, stage.clientHeight, view.offsetTop);
   view.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
 }
 function follow(x, y) {
+  kursor = {x, y};
   if (!$("fill").checked) return;
   const place = (at, size, room, offset) => size <= room ? (room - size) / 2 - offset : Math.min(0, Math.max(room - size, room / 2 - at * size)) - offset;
   panX = place(x, view.offsetWidth * zoom, stage.clientWidth, view.offsetLeft);
@@ -499,6 +689,7 @@ stage.addEventListener("pointermove", e => {
   }
   if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 8) return;
   g.moved = true;
+  if (!$("petunjuk").hidden) { localStorage.setItem("rl-paham", 1); $("petunjuk").hidden = true; }
   if (g.half && !g.drag) { clearTimeout(g.hold); g.drag = true; if (direct) point(g.start); send({t: "down"}); feedback(); }
   if (direct) { point(p); return; }
   g.rx += dx * +$("speed").value; g.ry += dy * +$("speed").value;
@@ -522,6 +713,31 @@ function lift(e) {
 }
 stage.addEventListener("pointerup", lift);
 stage.addEventListener("pointercancel", lift);
+
+// ---- dek tetikus: tombol bisa ditahan sambil jari lain menggeser, roda untuk menggulir ----
+document.querySelectorAll("[data-tahan]").forEach(b => {
+  const t = b.dataset.tahan;
+  let turun = false;
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  b.addEventListener("pointerdown", e => { b.setPointerCapture(e.pointerId); turun = true; b.classList.add("on"); send({t: "down", b: t}); feedback(); });
+  const lepas = () => { if (turun) { turun = false; b.classList.remove("on"); send({t: "up", b: t}); } };
+  b.addEventListener("pointerup", lepas); b.addEventListener("pointercancel", lepas);
+  b.addEventListener("click", e => { if (!e.detail) send({t: "click", b: t}); });   // keyboard dan pembaca layar
+});
+{
+  const roda = $("roda");
+  let y = null, sisa = 0, jauh = 0, putar = 0;
+  roda.addEventListener("pointerdown", e => { roda.setPointerCapture(e.pointerId); y = e.clientY; sisa = jauh = 0; });
+  roda.addEventListener("pointermove", e => {
+    if (y === null) return;
+    const d = e.clientY - y; y = e.clientY; sisa += d; jauh += Math.abs(d); putar += d;
+    roda.style.setProperty("--putar", putar + "px");
+    const n = Math.trunc(sisa / 11);
+    if (n) { send({t: "scroll", dx: 0, dy: n}); sisa -= n * 11; navigator.vibrate && $("oBuzz").checked && navigator.vibrate(4); }
+  });
+  roda.addEventListener("pointerup", () => { if (y !== null && jauh < 6) { send({t: "click", b: "middle"}); feedback(); } y = null; });
+  roda.addEventListener("pointercancel", () => { y = null; });
+}
 $("mTrack").onchange = $("mTouch").onchange = () => { direct = $("mTouch").checked; save(); };
 
 // ---- tombol ----
@@ -530,10 +746,23 @@ function key(k, extra) {
   send({t: "key", k, mods: extra || [...mods]});
   mods.clear(); paintMods(); feedback();
 }
-document.querySelectorAll("#kbar button").forEach(b => b.addEventListener("pointerdown", e => e.preventDefault())); // keyboard ponsel tetap terbuka
+document.querySelectorAll("#d-ketik button").forEach(b => b.addEventListener("pointerdown", e => e.preventDefault())); // keyboard ponsel tetap terbuka
 document.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { const m = b.dataset.mod; mods.has(m) ? mods.delete(m) : mods.add(m); paintMods(); });
 document.querySelectorAll("[data-key]").forEach(b => b.onclick = () => key(b.dataset.key));
-document.querySelectorAll("[data-click]").forEach(b => b.onclick = () => send({t: "click", b: b.dataset.click}));
+
+// ---- presentasi ----
+let mulai = 0;
+const jam = () => { const d = mulai ? Math.floor((Date.now() - mulai) / 1000) : 0; $("waktu").textContent = String(Math.floor(d / 60)).padStart(2, "0") + ":" + String(d % 60).padStart(2, "0"); };
+setInterval(jam, 500);
+const slide = (k, m = []) => { mulai ||= Date.now(); key(k, m); };
+$("pMaju").onclick = () => slide("right"); $("pMundur").onclick = () => slide("left");
+$("pMulai").onclick = () => { mulai = 0; os === "darwin" ? slide("enter", ["cmd", "shift"]) : slide("f5"); };
+$("pKeynote").onclick = () => { mulai = 0; slide("p", ["cmd", "alt"]); };
+$("pHitam").onclick = () => key("b", []); $("pAkhir").onclick = () => { key("esc", []); mulai = 0; };
+$("waktu").onclick = () => { mulai = mulai ? 0 : Date.now(); jam(); };
+document.querySelectorAll("[data-jenis]").forEach(b => b.onclick = () => document.querySelectorAll("[data-jenis]").forEach(x => {
+  x.classList.toggle("on", x === b); $(x.dataset.jenis).hidden = x !== b;
+}));
 
 // ---- mengetik: "tulis lalu Kirim", atau langsung (termasuk koreksi otomatis dan dikte keyboard) ----
 const box = $("type"), PAD = "    ";
@@ -552,33 +781,54 @@ function sync() {
   typeText(added);
 }
 box.addEventListener("input", e => { sync(); if (live && !e.isComposing && (box.value.length > 500 || box.value.length < 2 || box.value.endsWith("\n"))) reset(); });
-$("bLive").onclick = () => {
-  live = !live; $("bLive").classList.toggle("on", live);
-  box.placeholder = live ? "Ketikan langsung terkirim" : "Ketik di sini, lalu Kirim";
+function langsung(on) {
+  live = on; $("bLive").classList.toggle("on", on); $("bDraft").classList.toggle("on", !on);
+  box.placeholder = on ? "Ketikan langsung terkirim" : "Tulis untuk komputer";
   reset(); box.focus();
-};
-$("bSend").onclick = () => { if (live || !box.value) key("enter", []); else { typeText(box.value); feedback(); reset(); } };
-function keyboard(open) {
-  $("kbar").classList.toggle("show", open);
-  if (open) { reset(); box.focus(); } else box.blur();
 }
-$("bType").onclick = () => keyboard(true);
-$("bHideKb").onclick = () => keyboard(false);
-$("bMore").onclick = () => { $("keys2").hidden = !$("keys2").hidden; };
+$("bLive").onclick = () => langsung(true);
+$("bDraft").onclick = () => langsung(false);
+$("bSend").onclick = () => { if (live || !box.value) key("enter", []); else { typeText(box.value); feedback(); reset(); } };
+$("bHideKb").onclick = () => box.blur();
+
+// ---- teks cepat: kalimat yang sering dipakai, sekali ketuk ----
+const teks = () => { try { return JSON.parse(localStorage.getItem("rl-teks")) || []; } catch { return []; } };
+function tuts(label, aksi) { const b = document.createElement("button"); b.className = "tuts"; b.textContent = label; b.onclick = aksi; b.addEventListener("pointerdown", e => e.preventDefault()); return b; }
+function gambarTeks() {
+  $("teksCepat").replaceChildren(
+    tuts("+ Simpan teks", () => {
+      const isi = live ? "" : box.value.trim();
+      if (!isi) { toast("Tulis teksnya dulu, lalu ketuk Simpan"); return; }
+      localStorage.setItem("rl-teks", JSON.stringify([...teks().filter(t => t !== isi), isi])); reset(); gambarTeks(); toast("Tersimpan di Teks cepat");
+    }),
+    ...teks().map(t => {
+      const b = tuts(t.length > 22 ? t.slice(0, 21) + "…" : t, () => { if (!b.lama) { typeText(t); feedback(); } });
+      const batal = () => clearTimeout(b.jeda);
+      b.addEventListener("pointerdown", () => { b.lama = false; b.jeda = setTimeout(() => {
+        b.lama = true;
+        if (confirm("Hapus teks cepat ini?\n\n" + t)) { localStorage.setItem("rl-teks", JSON.stringify(teks().filter(x => x !== t))); gambarTeks(); }
+      }, 600); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(n => b.addEventListener(n, batal));
+      return b;
+    }));
+}
+gambarTeks();
 
 // ---- dikte ----
 let speechLang = localStorage.getItem("rl-lang") || "id-ID", listening = null;
+const labelDikte = () => { $("bLang").textContent = speechLang === "id-ID" ? "Dikte ID" : "Dikte EN"; };
+labelDikte();
 $("bLang").onclick = () => {
   speechLang = speechLang === "id-ID" ? "en-US" : "id-ID";
-  localStorage.setItem("rl-lang", speechLang);
+  localStorage.setItem("rl-lang", speechLang); labelDikte();
   toast("Bahasa dikte: " + (speechLang === "id-ID" ? "Indonesia" : "Inggris"));
 };
 $("bMic").onclick = () => {
   if (listening) { listening.stop(); return; }
-  keyboard(true);
+  box.focus();
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Speech || !isSecureContext) { toast("Ketuk ikon mikrofon di keyboard ponsel"); return; }
-  if (live) $("bLive").onclick();
+  if (live) langsung(false);
   listening = new Speech(); listening.lang = speechLang; listening.interimResults = true;
   listening.onresult = e => { box.value = prev = [...e.results].map(r => r[0].transcript).join(""); };
   listening.onerror = () => toast("Dikte gagal. Pakai mikrofon di keyboard");
@@ -586,39 +836,82 @@ $("bMic").onclick = () => {
   $("bMic").classList.add("on"); listening.start();
 };
 
-// ---- panel ----
-function show(id) {
-  const open = id && !$(id).classList.contains("show");
-  document.querySelectorAll(".pop").forEach(p => p.classList.toggle("show", open && p.id === id));
+// ---- tab: ketuk tab yang aktif untuk menutup dek ----
+let aktif = "gerak";
+function buka(nama) {
+  const sama = nama === aktif && !document.body.classList.contains("tutup");
+  document.body.classList.toggle("tutup", sama);
+  aktif = document.body.dataset.buka = nama;
+  document.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === nama); b.setAttribute("aria-expanded", b.dataset.tab === nama && !sama); });
+  document.querySelectorAll("#dek>section").forEach(d => d.classList.toggle("show", d.id === "d-" + nama));
+  $("dek").scrollTop = 0;
+  if (nama === "ketik" && !sama) { reset(); box.focus(); } else box.blur();
 }
-document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => show(b.dataset.open));
-document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => show(null));
-stage.addEventListener("pointerdown", () => show(null), true);
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => buka(b.dataset.tab));
+document.querySelectorAll("[data-bagian]").forEach(b => b.onclick = () => document.querySelectorAll("[data-bagian]").forEach(x => {
+  x.classList.toggle("on", x === b); $(x.dataset.bagian).hidden = x !== b;
+}));
+$("sinyal").onclick = () => { if (aktif !== "atur" || document.body.classList.contains("tutup")) buka("atur"); document.querySelector("[data-bagian=s-sambung]").click(); $("bCheck").click(); };
+
+// Keyboard ponsel: susutkan halaman ke bagian yang terlihat (iOS tidak melakukannya sendiri).
+const vv = window.visualViewport, tinggi = {};
+function muat() {
+  const h = Math.round(vv.height), w = Math.round(vv.width);
+  tinggi[w] = Math.max(tinggi[w] || 0, h);
+  document.body.style.height = h + "px"; scrollTo(0, 0);
+  document.body.classList.toggle("ketik", document.activeElement === box && h < tinggi[w] - 120);
+}
+if (vv) { vv.addEventListener("resize", muat); vv.addEventListener("scroll", () => scrollTo(0, 0)); muat(); }
 
 // ---- pintasan yang disematkan ----
-const DEFAULT_CMDS = [["Salin", "main+c"], ["Tempel", "main+v"], ["Urungkan", "main+z"], ["Pilih semua", "main+a"], ["Simpan", "main+s"],
-  ["Ganti aplikasi", "main+tab"], ["Pencarian (Spotlight)", "cmd+space"], ["Tutup jendela", "main+w"], ["Mission Control", "ctrl+up"]];
-const stored = () => { try { return JSON.parse(localStorage.getItem("rl-keys")) || DEFAULT_CMDS; } catch { return DEFAULT_CMDS; } };
+const bawaan = () => {
+  const mac = os === "darwin";
+  return [["Salin", "main+c"], ["Tempel", "main+v"], ["Urungkan", "main+z"], ["Pilih semua", "main+a"], ["Simpan", "main+s"],
+    ["Tutup jendela", "main+w"], ["Ganti aplikasi", mac ? "cmd+tab" : "alt+tab"], ["Pencarian", mac ? "cmd+space" : "cmd+s"],
+    ["Semua jendela", mac ? "ctrl+up" : "cmd+tab"]];
+};
+const stored = () => { try { return JSON.parse(localStorage.getItem("rl-keys")) || bawaan(); } catch { return bawaan(); } };
 function parseCombo(text) {
   const parts = text.toLowerCase().replace(/\s/g, "").split("+"), k = parts.pop();
-  const mods = parts.map(p => p === "main" ? (os === "darwin" ? "cmd" : "ctrl") : p);
+  const mods = parts.map(p => p === "main" ? (os === "darwin" ? "cmd" : "ctrl") : p === "win" ? "cmd" : p === "option" ? "alt" : p);
   return k && mods.every(m => ["cmd", "ctrl", "alt", "shift"].includes(m)) ? {k, mods} : null;
 }
+// Satu pintasan boleh berisi beberapa langkah: cmd+space, "safari", enter
+function parseSteps(text) {
+  const steps = (text.match(/"[^"]*"|[^,"]+/g) || []).map(p => p.trim()).filter(Boolean)
+    .map(p => p[0] === '"' ? {text: p.slice(1, -1)} : parseCombo(p));
+  return steps.length && steps.length <= 20 && steps.every(Boolean) ? steps : null;
+}
+async function jalankan(combo) {
+  const steps = parseSteps(combo) || [];
+  for (const [i, s] of steps.entries()) {
+    if (i) await sleep(400);   // beri waktu jendela tujuan terbuka
+    s.text === undefined ? key(s.k, s.mods) : typeText(s.text);
+  }
+}
+let mengubah = false;
+const tampil = c => (os === "darwin" ? c.replace(/main/g, "cmd") : c.replace(/main/g, "ctrl").replace(/\bcmd\b/g, "win")).replace(/\+/g, " + ");
 function drawCmds() {
   const q = $("find").value.toLowerCase();
-  $("cmds").replaceChildren(...stored().map(([name, combo], i) => [name, combo, i]).filter(c => c[0].toLowerCase().includes(q)).map(([name, combo, i]) => {
-    const row = document.createElement("div"), run = document.createElement("button"), del = document.createElement("button");
-    run.textContent = name; run.onclick = () => { const c = parseCombo(combo); if (c) key(c.k, c.mods); };
-    del.textContent = "✕"; del.setAttribute("aria-label", "Hapus " + name);
-    del.onclick = () => { const all = stored().slice(); all.splice(i, 1); localStorage.setItem("rl-keys", JSON.stringify(all)); drawCmds(); };
-    row.append(run, del);
+  $("cmds").replaceChildren(...stored().map((c, i) => [...c, i]).filter(c => c[0].toLowerCase().includes(q)).map(([name, combo, i]) => {
+    const row = document.createElement("div"), run = document.createElement("button"), hint = document.createElement("small");
+    row.className = "sarang"; run.className = "ubin"; hint.textContent = tampil(combo);
+    run.append(name, hint); run.onclick = () => jalankan(combo);
+    row.append(run);
+    if (mengubah) {
+      const del = document.createElement("button");
+      del.className = "hapus"; del.textContent = "×"; del.setAttribute("aria-label", "Hapus " + name);
+      del.onclick = () => { const all = stored().slice(); all.splice(i, 1); localStorage.setItem("rl-keys", JSON.stringify(all)); drawCmds(); };
+      row.append(del);
+    }
     return row;
   }));
 }
+$("bUbah").onclick = () => { mengubah = !mengubah; $("bUbah").textContent = mengubah ? "Selesai" : "Ubah"; $("bUbah").classList.toggle("on", mengubah); $("fTambah").hidden = !mengubah; drawCmds(); };
 $("find").oninput = drawCmds;
 $("bAdd").onclick = () => {
   const name = $("newName").value.trim(), combo = $("newKeys").value.trim();
-  if (!name || !parseCombo(combo)) { toast("Isi nama dan tombol, mis. cmd+shift+t"); return; }
+  if (!name || !parseSteps(combo)) { toast("Isi nama dan tombol, mis. cmd+shift+t"); return; }
   localStorage.setItem("rl-keys", JSON.stringify([...stored(), [name, combo]]));
   $("newName").value = $("newKeys").value = ""; drawCmds();
 };
@@ -626,28 +919,33 @@ $("bOpen").onclick = () => { const name = $("appName").value.trim(); if (name) s
 drawCmds();
 
 // ---- pilihan tersimpan ----
-const OPTIONS = ["mTouch", "speed", "preset", "oHalf", "oSound", "oBuzz", "oHandle", "oClip", "fill"];
+const OPTIONS = ["mTouch", "speed", "preset", "oHalf", "oSound", "oBuzz", "oHandle", "oClip", "fill", "theme", "oLeave"];
+function terapkan() {
+  document.body.classList.toggle("tanpaatas", $("oHandle").checked);
+  document.documentElement.dataset.theme = $("theme").value;
+}
 function save() {
   localStorage.setItem("rl-options", JSON.stringify(Object.fromEntries(OPTIONS.map(id => [id, $(id).type === "checkbox" || $(id).type === "radio" ? $(id).checked : $(id).value]))));
-  document.body.classList.toggle("nohandle", $("oHandle").checked);
+  terapkan();
 }
 try {
   for (const [id, v] of Object.entries(JSON.parse(localStorage.getItem("rl-options")) || {}))
     if (OPTIONS.includes(id)) { if (typeof v === "boolean") $(id).checked = v; else $(id).value = v; }
 } catch {}
-direct = $("mTouch").checked; document.body.classList.toggle("nohandle", $("oHandle").checked);
-["speed", "oHalf", "oSound", "oBuzz", "oHandle"].forEach(id => $(id).addEventListener("change", save));
+direct = $("mTouch").checked; terapkan();
+["speed", "oHalf", "oSound", "oBuzz", "oHandle", "theme"].forEach(id => $(id).addEventListener("change", save));
 $("fill").addEventListener("change", save);
+$("oLeave").onchange = () => { send({t: "lock_on_leave", on: $("oLeave").checked}); save(); };
+$("bLock").onclick = () => { if (confirm("Kunci komputer sekarang? Setelah terkunci, mungkin harus dibuka langsung di komputernya.")) send({t: "lock"}); };
 
 // Di dalam aplikasi iPhone/Android: kembali ke pemindai QR.
 const leaveApp = window.webkit?.messageHandlers?.leave ? () => webkit.messageHandlers.leave.postMessage("")
   : window.RemoLifeApp ? () => RemoLifeApp.leave() : null;
 if (leaveApp) { $("bLeave").hidden = false; $("bLeave").onclick = leaveApp; }
-// Tombol Kembali Android: tutup panel atau keyboard dulu.
+// Tombol Kembali Android: mundur selangkah dulu sebelum keluar.
 window.remolifeBack = () => {
-  if (document.querySelector(".pop.show")) show(null);
-  else if ($("kbar").classList.contains("show")) keyboard(false);
-  else if (document.body.classList.contains("focus")) document.body.classList.remove("focus");
+  if (document.body.classList.contains("focus")) document.body.classList.remove("focus");
+  else if (aktif !== "gerak") buka("gerak");
   else return false;
   return true;
 };
@@ -664,7 +962,7 @@ function showReport(m) {
 }
 $("bCheck").onclick = () => {
   if (ws?.readyState !== 1) { toast("Belum tersambung"); return; }
-  send({t: "ping", at: performance.now()});
+  laporan = true; send({t: "ping", at: performance.now()});
 };
 $("bForget").onclick = () => { if (confirm("Lupakan komputer ini?")) { localStorage.removeItem("remolife"); location.href = location.pathname; } };
 
@@ -682,8 +980,8 @@ addEventListener("keydown", e => {
   e.preventDefault();
 });
 
-// ---- sembunyikan bilah: seluruh layar menjadi trackpad ----
-$("handle").onclick = () => { document.body.classList.add("focus"); show(null); toast("Seluruh layar jadi trackpad"); };
+// ---- seluruh layar menjadi area sentuh ----
+$("bFocus").onclick = () => { document.body.classList.add("focus"); toast("Seluruh layar jadi area sentuh"); };
 $("exit").onclick = () => document.body.classList.remove("focus");
 
 // ---- papan klip dan berkas ----
@@ -717,7 +1015,7 @@ $("file").onchange = async () => {
   $("file").value = "";
 };
 $("monitor").onchange = video;
-$("preset").onchange = () => { video(); save(); };
+$("preset").onchange = () => { tingkat = 2; lancar = 0; video(); save(); };
 $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ws?.readyState === 3) connect(); });
 addEventListener("hashchange", () => location.reload());

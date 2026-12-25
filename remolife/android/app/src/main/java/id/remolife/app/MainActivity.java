@@ -4,7 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
@@ -38,6 +39,7 @@ import com.google.zxing.integration.android.IntentResult;
 /** Memindai kode QR dari komputer, lalu menampilkan antarmuka yang dikirim komputer itu. */
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
+    private static final int PINUS = 0xff0f2a24, TUTS = 0xff285248, MARIGOLD = 0xfff6b93b, GADING = 0xfff3f1e3, SAMAR = 0xffa9c0b4;
     private SharedPreferences prefs;
     private FrameLayout root;
     private WebView web;
@@ -49,7 +51,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("remolife", MODE_PRIVATE);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(PINUS);
         // Android 15 menggambar di bawah bilah sistem dan keyboard; beri jarak sendiri.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -122,24 +124,25 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("RemoLife");
-        title.setTextSize(34);
-        title.setGravity(Gravity.CENTER);
+        title.setTextSize(40);
+        title.setTextColor(GADING);
+        title.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         box.addView(title);
         TextView note = new TextView(this);
         note.setText(problem != null ? problem
                 : "Buka RemoLife di komputer, lalu pindai kode QR yang tampil.");
         note.setTextSize(16);
-        note.setGravity(Gravity.CENTER);
+        note.setTextColor(problem != null ? MARIGOLD : SAMAR);
         note.setPadding(0, dp(12), 0, dp(24));
         box.addView(note);
 
-        box.addView(button("Pindai kode QR", () -> new IntentIntegrator(this)
+        box.addView(button("Pindai kode QR", true, () -> new IntentIntegrator(this)
                 .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setBeepEnabled(false)
                 .setPrompt("Arahkan ke kode QR di layar komputer").setOrientationLocked(false).initiateScan()));
-        box.addView(button("Ketik alamat", this::typeAddress));
+        box.addView(button("Ketik alamat", false, this::typeAddress));
         if (valid(prefs.getString("address", "")))
-            box.addView(button("Sambung ke komputer terakhir", () -> showRemote(prefs.getString("address", ""))));
-        box.addView(button(prefs.getBoolean("lock", false) ? "Kunci aplikasi: aktif" : "Kunci aplikasi: mati", () -> {
+            box.addView(button("Sambung ke komputer terakhir", false, () -> showRemote(prefs.getString("address", ""))));
+        box.addView(button(prefs.getBoolean("lock", false) ? "Kunci aplikasi: aktif" : "Kunci aplikasi: mati", false, () -> {
             boolean on = !prefs.getBoolean("lock", false);
             if (on && !canLock()) {
                 Toast.makeText(this, "Atur dulu kunci layar di Android", Toast.LENGTH_LONG).show();
@@ -153,10 +156,20 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
     }
 
-    private Button button(String text, Runnable action) {
+    private Button button(String text, boolean main, Runnable action) {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTextColor(main ? PINUS : GADING);
+        b.setStateListAnimator(null);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(main ? MARIGOLD : TUTS);
+        shape.setCornerRadius(dp(14));
+        b.setBackground(shape);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        size.topMargin = dp(10);
+        b.setLayoutParams(size);
         b.setOnClickListener(v -> action.run());
         return b;
     }
@@ -174,7 +187,7 @@ public class MainActivity extends Activity {
         clear();
         Uri home = Uri.parse(address);
         web = new WebView(this);
-        web.setBackgroundColor(Color.BLACK);
+        web.setBackgroundColor(PINUS);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
