@@ -26,7 +26,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #handle{align-self:center;width:110px;min-height:0;padding:9px;background:none;flex:none}
 #handle::before{content:"";display:block;height:5px;border-radius:3px;background:#4a4d57}
 body.nohandle #handle{visibility:hidden}
-#dock{display:flex;justify-content:space-between;gap:10px;padding:2px 12px 10px;flex:none}
+#dock{display:flex;justify-content:space-between;gap:10px;padding:2px 12px 10px;flex:none;width:100%;max-width:640px;align-self:center}
 .pill{display:flex;gap:2px;background:#17181d;border:1px solid #2a2c34;border-radius:30px;padding:5px}
 .pill button{background:none;border-radius:24px;padding:10px 11px}
 .pill button.on{background:#2c2f3a}
@@ -45,7 +45,7 @@ body.focus #exit{display:block}
 .group input[type=checkbox],.group input[type=radio]{width:22px;height:22px;flex:none;accent-color:#3b6cf0}
 .group select{background:#33353f}
 input[type=range]{padding:0;background:none}
-#kbar{flex:none;background:#15161a;padding:6px 8px;display:none;flex-direction:column;gap:8px}
+#kbar{flex:none;width:100%;max-width:900px;align-self:center;background:#15161a;padding:6px 8px;display:none;flex-direction:column;gap:8px}
 #kbar.show{display:flex}
 #kbar.show~#handle,#kbar.show~#dock{display:none}
 .keys{display:flex;gap:4px;overflow-x:auto}
@@ -120,7 +120,7 @@ input[type=range]{padding:0;background:none}
   <div class="group" id="cmds"></div>
   <div class="group">
     <label>Buka cepat <input id="appName" placeholder="nama aplikasi, mis. Safari"></label>
-    <button id="bOpen">Buka di Mac</button>
+    <button id="bOpen">Buka di komputer</button>
   </div>
   <div class="group">
     <input id="newName" placeholder="Nama pintasan baru">
@@ -639,11 +639,18 @@ direct = $("mTouch").checked; document.body.classList.toggle("nohandle", $("oHan
 ["speed", "oHalf", "oSound", "oBuzz", "oHandle"].forEach(id => $(id).addEventListener("change", save));
 $("fill").addEventListener("change", save);
 
-// Di dalam aplikasi iPhone: kembali ke pemindai QR.
-if (window.webkit?.messageHandlers?.leave) {
-  $("bLeave").hidden = false;
-  $("bLeave").onclick = () => webkit.messageHandlers.leave.postMessage("");
-}
+// Di dalam aplikasi iPhone/Android: kembali ke pemindai QR.
+const leaveApp = window.webkit?.messageHandlers?.leave ? () => webkit.messageHandlers.leave.postMessage("")
+  : window.RemoLifeApp ? () => RemoLifeApp.leave() : null;
+if (leaveApp) { $("bLeave").hidden = false; $("bLeave").onclick = leaveApp; }
+// Tombol Kembali Android: tutup panel atau keyboard dulu.
+window.remolifeBack = () => {
+  if (document.querySelector(".pop.show")) show(null);
+  else if ($("kbar").classList.contains("show")) keyboard(false);
+  else if (document.body.classList.contains("focus")) document.body.classList.remove("focus");
+  else return false;
+  return true;
+};
 
 // ---- cek koneksi ----
 const route = () => relayKey() ? "lewat server RemoLife" : /^100\./.test(location.hostname) || /\.ts\.net$/.test(location.hostname) ? "lewat Tailscale"

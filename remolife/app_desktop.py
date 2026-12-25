@@ -18,9 +18,44 @@ from aiohttp import web
 import account
 import secure
 import server
+import settings
 from tunnel import Tunnel
 
 PORT = 8765
+
+
+def autostart_file():
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/RemoLife.cmd"
+    return Path.home() / ".config/autostart/remolife.desktop"
+
+
+def set_autostart(on):
+    path = autostart_file()
+    if not on:
+        path.unlink(missing_ok=True)
+        return
+    program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+    quoted = " ".join(f'"{part}"' for part in program)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        path.write_text(f'@start "" {quoted}\n', encoding="utf-8")
+    else:
+        path.write_text(f"[Desktop Entry]\nType=Application\nName=RemoLife\nExec={quoted}\n", encoding="utf-8")
+
+
+def keep_awake(on):
+    """Windows: cegah tidur selama RemoLife berjalan."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000003 if on else 0x80000000)
+
+
+def restart():
+    """Mulai ulang proses agar kunci baru dipakai dan semua ponsel terputus."""
+    args = sys.argv[1:] if getattr(sys, "frozen", False) else [os.path.abspath(__file__), *sys.argv[1:]]
+    os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    os.execv(sys.executable, [sys.executable, *args])
 
 
 def run_server(token, errors):
@@ -35,7 +70,7 @@ def run_server(token, errors):
 
 def window():
     import tkinter as tk
-    from tkinter import messagebox, simpledialog
+    from tkinter import filedialog, messagebox, simpledialog
 
     token, errors = server.load_token(), []
     threading.Thread(target=run_server, args=(token, errors), daemon=True).start()
@@ -43,8 +78,7 @@ def window():
     # Dengan Tailscale tidak perlu membuka alamat publik.
     relay = server.relay_setting()
     tunnel = None if relay or server.tailscale_ip() else Tunnel(PORT)
-    if sys.platform == "win32":  # jangan tidur selama RemoLife berjalan
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
+    keep_awake(settings.get("keep_awake"))
 
     root = tk.Tk()
     root.title("RemoLife")
@@ -59,7 +93,7 @@ def window():
         return w
 
     label("Pindai dengan kamera ponsel", font=("TkDefaultFont", 14, "bold"))
-    canvas = tk.Canvas(root, width=320, height=320, bg="white", highlightthickness=0)
+    canvas = tk.Canvas(root, width=260, height=260, bg="white", highlightthickness=0)
     canvas.pack()
     field = tk.Entry(root, width=64, justify="center")
     field.pack(padx=20)
@@ -70,7 +104,7 @@ def window():
         code = qrcode.QRCode(border=2)
         code.add_data(url)
         matrix = code.get_matrix()
-        cell = max(4, 320 // len(matrix))
+        cell = max(3, 260 // len(matrix))
         canvas.delete("all")
         canvas.configure(width=cell * len(matrix), height=cell * len(matrix))
         for y, row in enumerate(matrix):
@@ -112,8 +146,49 @@ def window():
         except OSError as e:
             messagebox.showerror("RemoLife", f"Server tidak terjangkau: {e}", parent=root)
 
+    def option(text, value, save):
+        var = tk.BooleanVar(value=value)
+        tk.Checkbutton(options, text=text, variable=var, bg="white", fg="#111111", selectcolor="white",
+                       activebackground="white", highlightthickness=0,
+                       command=lambda: save(var.get())).pack(anchor="w")
+
+    def stored(name, after=None):
+        def save(on):
+            settings.put(name, on)
+            if after:
+                after(on)
+
+        return settings.get(name), save
+
+    def choose_folder():
+        chosen = filedialog.askdirectory(title="Simpan berkas dari ponsel di:", parent=root)
+        if chosen:
+            settings.put("save_dir", chosen)
+
+    def reset_pairing():
+        if not messagebox.askyesno("RemoLife", "Semua ponsel diputus dan harus memindai lagi. Lanjutkan?",
+                                   default="no", parent=root):
+            return
+        server.load_token(reset=True)
+        secure.load_key(reset=True)
+        if tunnel:
+            tunnel.stop()
+        restart()
+
+    options = tk.Frame(root, bg="white")
+    options.pack(pady=6)
+    option("Izinkan kendali dari ponsel", *stored("allow_input"))
+    option("Bagikan papan klip", *stored("clipboard"))
+    option("Terima foto dan berkas", *stored("receive_files"))
+    if sys.platform == "win32":
+        option("Jaga komputer tetap terjaga", *stored("keep_awake", keep_awake))
+    option("Buka saat login", autostart_file().exists(), set_autostart)
+    buttons = tk.Frame(root, bg="white")
+    buttons.pack(pady=(0, 12))
+    tk.Button(buttons, text="Folder simpan…", command=choose_folder).pack(side="left", padx=4)
+    tk.Button(buttons, text="Reset pairing…", command=reset_pairing).pack(side="left", padx=4)
     if relay:
-        tk.Button(root, text="Masuk dengan email", command=sign_in).pack(pady=(0, 12))
+        tk.Button(buttons, text="Masuk dengan email", command=sign_in).pack(side="left", padx=4)
     prompts()
 
     def check():

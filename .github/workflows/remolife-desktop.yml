@@ -2,7 +2,7 @@ name: Buat RemoLife Windows dan Linux
 on:
   push:
     branches: [main, claude/upbeat-bohr-24saj9]
-    paths: ["remolife/*.py", "remolife/web/**", "remolife/requirements.txt", ".github/workflows/remolife-desktop.yml"]
+    paths: ["remolife/*.py", "remolife/web/**", "remolife/*.sh", "remolife/*.iss", "remolife/requirements.txt", ".github/workflows/remolife-desktop.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,8 +23,13 @@ jobs:
           ./dist/RemoLife.exe --serve &
           curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/ | grep -q "<title>RemoLife</title>"
           taskkill //F //IM RemoLife.exe
+      - name: Buat pemasang
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer-windows.iss
       - uses: actions/upload-artifact@v4
-        with: { name: RemoLife-windows, path: remolife/dist/RemoLife.exe, if-no-files-found: error }
+        with: { name: RemoLife-windows, path: "remolife/dist/RemoLife*.exe", if-no-files-found: error }
   linux:
     runs-on: ubuntu-22.04
     defaults:
@@ -35,14 +40,18 @@ jobs:
         with: { python-version: "3.13" }
       - run: sudo apt-get update && sudo apt-get install -y xvfb
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: mkdir -p bin && curl -fsSL -o bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x bin/cloudflared
-      - run: xvfb-run -a pyinstaller --noconfirm --onefile --add-binary "bin/cloudflared:bin" --name RemoLife --add-data "web:web" --collect-submodules pynput --collect-submodules mss app_desktop.py
+      - run: ./build_linux.sh
       - name: Uji jendela dan server
         run: |
           xvfb-run -a ./dist/RemoLife &
           curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/ | grep -q "<title>RemoLife</title>"
       - run: tar -czf RemoLife-linux-x86_64.tar.gz -C dist RemoLife
       - uses: actions/upload-artifact@v4
-        with: { name: RemoLife-linux, path: remolife/RemoLife-linux-x86_64.tar.gz, if-no-files-found: error }
+        with:
+          name: RemoLife-linux
+          path: |
+            remolife/RemoLife-linux-x86_64.tar.gz
+            remolife/dist/*.deb
+          if-no-files-found: error
       - name: Uji sambungan lewat internet
         run: xvfb-run -a python test_tunnel.py

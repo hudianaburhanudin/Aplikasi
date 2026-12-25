@@ -222,14 +222,39 @@ def permissions():
         return {"screen": True, "access": True}
 
 
+def shortcut_folders():
+    if sys.platform == "win32":
+        return [Path(os.environ.get(v, "")) / "Microsoft/Windows/Start Menu/Programs" for v in ("APPDATA", "PROGRAMDATA")]
+    return [Path.home() / ".local/share/applications", Path("/usr/share/applications"),
+            Path("/var/lib/snapd/desktop/applications"), Path("/var/lib/flatpak/exports/share/applications")]
+
+
+def find_shortcut(name):
+    """Pintasan menu Start (Windows) atau berkas .desktop (Linux) yang namanya cocok."""
+    want, suffix = name.casefold(), ".lnk" if sys.platform == "win32" else ".desktop"
+    found = [p for d in shortcut_folders() if d.is_dir() for p in d.rglob("*" + suffix)]
+    stem = lambda p: p.stem.casefold().rsplit(".", 1)[-1] if suffix == ".desktop" else p.stem.casefold()
+    return next((p for p in found if stem(p) == want or p.stem.casefold() == want), None) \
+        or next((p for p in sorted(found) if want in p.stem.casefold()), None)
+
+
 def open_app(name):
     """Buka cepat: hanya nama aplikasi (bukan jalur, alamat, atau perintah)."""
-    if sys.platform != "darwin":
-        return "Buka cepat baru tersedia di Mac"
     if not re.fullmatch(r"[\w][\w .+&()-]{0,60}", name):
         return "Nama aplikasi tidak sah"
-    done = subprocess.run(["open", "-a", name], capture_output=True, timeout=10)
-    return f"Membuka {name}" if done.returncode == 0 else f"Aplikasi {name} tidak ditemukan"
+    missing = f"Aplikasi {name} tidak ditemukan"
+    if sys.platform == "darwin":
+        done = subprocess.run(["open", "-a", name], capture_output=True, timeout=10)
+        return f"Membuka {name}" if done.returncode == 0 else missing
+    shortcut = find_shortcut(name)
+    if not shortcut:
+        return missing
+    if sys.platform == "win32":
+        os.startfile(shortcut)
+    else:
+        subprocess.Popen(["gio", "launch", str(shortcut)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return f"Membuka {name}"
 
 
 async def watch_clipboard(ws):

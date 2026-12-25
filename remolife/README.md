@@ -66,6 +66,17 @@ Perlu Mac dengan Xcode 16 atau lebih baru (gratis di App Store), iPhone iOS 16+,
 
 Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan ▶ lagi untuk memperbarui.
 
+## Aplikasi per perangkat
+| Perangkat | Berkas | Catatan |
+|---|---|---|
+| Mac | `RemoLife.dmg` | `./build_mac.sh` |
+| Windows | `RemoLife-Setup.exe` (pemasang) atau `RemoLife.exe` | dirakit di GitHub Actions |
+| Linux | `remolife_1.0.0_amd64.deb` | `./build_linux.sh` |
+| iPhone, iPad | proyek `ios/` | pasang lewat Xcode; IPA dari GitHub belum ditandatangani |
+| Android 8+ | `RemoLife.apk` | proyek `android/`; APK uji, belum ditandatangani untuk Play Store |
+
+Semua hasil bisa dikumpulkan ke folder `hasil/` di Mac dengan `remolife/kumpulkan.sh`.
+
 ## Tombol di ponsel
 Bilah bawah: **⚙︎ Pengaturan**, **Layar** (monitor, mutu, perbesar, seluruh layar), **Kontrol** (trackpad atau sentuh,
 kecepatan, bunyi, ketuk lalu geser), **Pintasan** (perintah tersemat dan buka aplikasi di Mac), **bahasa dikte**,
