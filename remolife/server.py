@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """RemoLife: lihat dan kendalikan komputer ini dari ponsel lewat peramban."""
-import argparse, asyncio, atexit, base64, hashlib, hmac, io, ipaddress, json, os, re, secrets, socket, sys, threading, time
+import argparse, asyncio, atexit, base64, hashlib, hmac, io, ipaddress, json, os, re, secrets, socket, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,6 +14,7 @@ from pynput.mouse import Button, Controller as Mouse
 
 import account
 import secure
+import settings
 from tunnel import Tunnel
 
 HERE = Path(__file__).resolve().parent
@@ -100,6 +101,8 @@ class Session:
 
     def handle(self, m):
         t = m.get("t")
+        if t in ("move", "pos", "click", "down", "up", "scroll", "text", "key") and not settings.get("allow_input"):
+            return  # "hanya menonton": masukan dari ponsel diabaikan
         if t == "ack":
             self.ack.set()
         elif t == "move":                      # trackpad: gerak relatif
@@ -207,6 +210,44 @@ class Upload:
         self.path.unlink(missing_ok=True)
 
 
+def permissions():
+    """Izin macOS yang dibutuhkan; di sistem lain dianggap ada."""
+    if sys.platform != "darwin":
+        return {"screen": True, "access": True}
+    try:
+        from ApplicationServices import AXIsProcessTrusted
+        from Quartz import CGPreflightScreenCaptureAccess
+        return {"screen": bool(CGPreflightScreenCaptureAccess()), "access": bool(AXIsProcessTrusted())}
+    except Exception:
+        return {"screen": True, "access": True}
+
+
+def open_app(name):
+    """Buka cepat: hanya nama aplikasi (bukan jalur, alamat, atau perintah)."""
+    if sys.platform != "darwin":
+        return "Buka cepat baru tersedia di Mac"
+    if not re.fullmatch(r"[\w][\w .+&()-]{0,60}", name):
+        return "Nama aplikasi tidak sah"
+    done = subprocess.run(["open", "-a", name], capture_output=True, timeout=10)
+    return f"Membuka {name}" if done.returncode == 0 else f"Aplikasi {name} tidak ditemukan"
+
+
+async def watch_clipboard(ws):
+    """Kirim isi papan klip komputer setiap kali berubah (diminta ponsel)."""
+    loop = asyncio.get_running_loop()
+    last = None
+    try:
+        while not ws.closed:
+            if settings.get("clipboard"):
+                now = await loop.run_in_executor(None, pyperclip.paste)
+                if last is not None and now != last:
+                    await ws.send_json({"t": "clip", "s": now[:20000], "auto": True})
+                last = now
+            await asyncio.sleep(1.5)
+    except (ConnectionError, pyperclip.PyperclipException, asyncio.CancelledError):
+        pass
+
+
 class App:
     def __init__(self, token, download_dir, relay=None):
         self.token, self.download_dir = token, download_dir
@@ -243,6 +284,10 @@ class App:
         await self.session(ws, request.remote)
         return ws
 
+    def folder(self):
+        chosen = settings.get("save_dir")
+        return Path(chosen) if chosen else self.download_dir
+
     async def session(self, ws, who):
         """Layani satu ponsel yang sudah terbukti sah, lewat jalur apa pun."""
         s, loop = Session(), asyncio.get_running_loop()
@@ -251,21 +296,36 @@ class App:
                             "name": socket.gethostname()})
         print("Tersambung:", who)
         sender = asyncio.create_task(send_frames(ws, s))
+        clipboard = None
         try:
             async for msg in ws:
                 if msg.type != WSMsgType.TEXT:
                     continue
                 try:
                     m = json.loads(msg.data)
-                    if m.get("t") == "file_begin":
+                    if m.get("t") == "ping":
+                        await ws.send_json({"t": "pong", "at": m.get("at"), "input": settings.get("allow_input"),
+                                            **permissions()})
+                    elif m.get("t") == "open" and settings.get("allow_input"):
+                        note = await loop.run_in_executor(None, open_app, str(m.get("name", "")))
+                        await ws.send_json({"t": "info", "s": note})
+                    elif m.get("t") == "clip_watch":
+                        if clipboard:
+                            clipboard.cancel()
+                        clipboard = asyncio.create_task(watch_clipboard(ws)) if m.get("on") else None
+                    elif m.get("t") in ("clip_get", "clip_set") and not settings.get("clipboard"):
+                        await ws.send_json({"t": "info", "s": "Papan klip dimatikan di komputer"})
+                    elif m.get("t") == "file_begin" and not settings.get("receive_files"):
+                        await ws.send_json({"t": "info", "s": "Komputer tidak menerima berkas"})
+                    elif m.get("t") == "file_begin":
                         if s.upload:
                             s.upload.abort()
-                        s.upload = Upload(self.download_dir, str(m["name"]))
+                        s.upload = Upload(self.folder(), str(m["name"]))
                     elif m.get("t") == "file_data" and s.upload:
                         s.upload.write(base64.b64decode(m["b"]))
                     elif m.get("t") == "file_end" and s.upload:
                         s.upload.file.close()
-                        await ws.send_json({"t": "info", "s": "Tersimpan di Downloads/RemoLife: " + s.upload.path.name})
+                        await ws.send_json({"t": "info", "s": "Tersimpan di komputer: " + s.upload.path.name})
                         s.upload = None
                     elif m.get("t") == "clip_get":
                         await ws.send_json({"t": "clip", "s": pyperclip.paste()[:20000]})
@@ -279,6 +339,8 @@ class App:
                     await ws.send_json({"t": "info", "s": "Perintah gagal di komputer"})
         finally:
             sender.cancel()
+            if clipboard:
+                clipboard.cancel()
             s.release()
             if s.upload:
                 s.upload.abort()
@@ -287,10 +349,12 @@ class App:
     async def upload(self, request):
         if not self.check(request, request.headers.get("X-Token", "")):
             raise web.HTTPUnauthorized()
+        if not settings.get("receive_files"):
+            raise web.HTTPForbidden()
         field = await (await request.multipart()).next()
         if field is None or not field.filename:
             raise web.HTTPBadRequest()
-        target = new_file(self.download_dir, field.filename)
+        target = new_file(self.folder(), field.filename)
         size = 0
         try:
             with open(target, "xb") as f:

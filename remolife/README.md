@@ -66,6 +66,15 @@ Perlu Mac dengan Xcode 16 atau lebih baru (gratis di App Store), iPhone iOS 16+,
 
 Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan ▶ lagi untuk memperbarui.
 
+## Tombol di ponsel
+Bilah bawah: **⚙︎ Pengaturan**, **Layar** (monitor, mutu, perbesar, seluruh layar), **Kontrol** (trackpad atau sentuh,
+kecepatan, bunyi, ketuk lalu geser), **Pintasan** (perintah tersemat dan buka aplikasi di Mac), **bahasa dikte**,
+**mikrofon**, dan **keyboard** (tulis lalu Kirim, atau tombol **A|** untuk ketik langsung). Gagang di atas bilah
+menyembunyikannya sehingga seluruh layar menjadi trackpad.
+
+Di Mac, menu **⌨︎ RemoLife** mengatur kendali dari ponsel, papan klip, penerimaan berkas dan foldernya,
+Mac tetap terjaga, buka saat login, izin, dan reset pairing.
+
 ## Gestur
 | Gerakan | Hasil |
 |---|---|
@@ -76,9 +85,8 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 | Tahan lalu geser | Seret |
 | Cubit | Perbesar tampilan |
 
-Tombol **Trackpad/Sentuh** mengganti mode: pada mode Sentuh, kursor pindah ke titik yang disentuh.
+Di **Kontrol** bisa dipilih mode: pada mode Sentuh, kursor pindah ke titik yang disentuh.
 
-- **⛶** menyembunyikan semua tombol sehingga seluruh layar menjadi trackpad.
 - **Apple Pencil** menunjuk langsung; tekan lalu geser untuk menggambar atau tanda tangan.
 - **Mouse dan keyboard fisik** yang tersambung ke iPad/iPhone ikut mengendalikan komputer.
 - Aplikasi iPhone bisa **dikunci dengan Face ID** (sakelar di layar sambung).

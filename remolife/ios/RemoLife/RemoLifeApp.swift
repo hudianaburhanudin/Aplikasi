@@ -134,7 +134,7 @@ struct Scanner: UIViewControllerRepresentable {
     }
 }
 
-/// Menampilkan antarmuka yang dikirim Mac, ditambah tombol ✕ untuk ganti alamat.
+/// Menampilkan antarmuka yang dikirim Mac, dengan tombol ganti alamat di Pengaturan.
 struct RemoteView: UIViewRepresentable {
     let url: URL
     let leave: (String) -> Void
@@ -143,14 +143,6 @@ struct RemoteView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        let button = """
-        const b = document.createElement("button");
-        b.textContent = "✕";
-        b.onclick = () => webkit.messageHandlers.leave.postMessage("");
-        document.querySelector("header")?.append(b);
-        """
-        config.userContentController.addUserScript(
-            WKUserScript(source: button, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.add(context.coordinator, name: "leave")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator

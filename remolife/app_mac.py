@@ -1,9 +1,10 @@
 """RemoLife.app: ikon menu bar yang menjalankan server dan menampilkan kode QR."""
-import asyncio, io, os, subprocess, sys, threading
+import asyncio, io, os, plistlib, subprocess, sys, threading
 
 import account
 import secure
 import server
+import settings
 from tunnel import Tunnel
 
 SUPPORT = os.path.expanduser("~/Library/Application Support/RemoLife")
@@ -81,6 +82,20 @@ def ask_text(question):
     return out.stdout.strip() or None
 
 
+LOGIN_ITEM = os.path.expanduser("~/Library/LaunchAgents/id.remolife.mac.plist")
+
+
+def set_open_at_login(on):
+    if not on:
+        if os.path.exists(LOGIN_ITEM):
+            os.remove(LOGIN_ITEM)
+        return
+    program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+    os.makedirs(os.path.dirname(LOGIN_ITEM), exist_ok=True)
+    with open(LOGIN_ITEM, "wb") as f:
+        plistlib.dump({"Label": "id.remolife.mac", "ProgramArguments": program, "RunAtLoad": True}, f)
+
+
 def menu_bar():
     import rumps
 
@@ -88,12 +103,23 @@ def menu_bar():
     log = open(os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a")
     server.load_token()
     command = [sys.executable, "--serve"] if getattr(sys, "frozen", False) else [sys.executable, __file__, "--serve"]
-    child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
+    def start():
+        return subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
+
+    child = start()
 
     # Dengan Tailscale tidak perlu membuka alamat publik.
     tunnel = None if server.relay_setting() or server.tailscale_ip() else Tunnel(PORT)
     # Mac tidak boleh tidur selama RemoLife berjalan, supaya bisa diakses dari jauh.
-    subprocess.Popen(["caffeinate", "-dis", "-w", str(os.getpid())])
+    awake = []
+
+    def keep_awake(on):
+        while awake:
+            awake.pop().terminate()
+        if on:
+            awake.append(subprocess.Popen(["caffeinate", "-dis", "-w", str(os.getpid())]))
+
+    keep_awake(settings.get("keep_awake"))
 
     def show_qr(_=None):
         if child.poll() is not None:
@@ -117,11 +143,62 @@ def menu_bar():
         except OSError as e:
             rumps.alert("RemoLife", f"Server tidak terjangkau: {e}")
 
+    def toggle(title, name, after=None):
+        def flip(item):
+            settings.put(name, not item.state)
+            item.state = settings.get(name)
+            if after:
+                after(item.state)
+
+        item = rumps.MenuItem(title, callback=flip)
+        item.state = settings.get(name)
+        return item
+
+    def login_item(item):
+        set_open_at_login(not item.state)
+        item.state = os.path.exists(LOGIN_ITEM)
+
+    def choose_folder(_):
+        out = subprocess.run(["osascript", "-e", 'POSIX path of (choose folder with prompt "Simpan berkas dari ponsel di:")'],
+                             capture_output=True, text=True)
+        if out.stdout.strip():
+            settings.put("save_dir", out.stdout.strip())
+
+    def reset_pairing(_):
+        nonlocal child
+        if rumps.alert("Reset pairing", "Semua ponsel diputus dan harus memindai lagi.", ok="Reset", cancel="Batal") != 1:
+            return
+        server.load_token(reset=True)
+        secure.load_key(reset=True)
+        child.terminate()
+        child.wait(timeout=5)
+        child = start()
+        rumps.Timer(lambda t: (t.stop(), show_qr()), 1.5).start()
+
+    def check_permissions(_):
+        have = server.permissions()
+        mark = lambda ok: "✓ diizinkan" if ok else "✗ belum"
+        if rumps.alert("Izin RemoLife", f"Rekam layar: {mark(have['screen'])}\nAksesibilitas: {mark(have['access'])}",
+                       ok="Tutup", cancel="Minta izin") == 0:
+            ask_permissions()
+
+    startup = rumps.MenuItem("Buka saat login", callback=login_item)
+    startup.state = os.path.exists(LOGIN_ITEM)
+
     app = rumps.App("RemoLife", title="⌨︎ RemoLife", quit_button=None)
     app.menu = [rumps.MenuItem("Tampilkan kode QR", callback=show_qr),
                 rumps.MenuItem("Masuk dengan email", callback=sign_in),
-                rumps.MenuItem("Minta izin lagi", callback=lambda _: ask_permissions()),
                 None,
+                toggle("Izinkan kendali dari ponsel", "allow_input"),
+                toggle("Bagikan papan klip", "clipboard"),
+                toggle("Terima foto dan berkas", "receive_files"),
+                rumps.MenuItem("Pilih folder simpan…", callback=choose_folder),
+                None,
+                toggle("Jaga Mac tetap terjaga", "keep_awake", keep_awake),
+                startup,
+                None,
+                rumps.MenuItem("Cek izin…", callback=check_permissions),
+                rumps.MenuItem("Reset pairing…", callback=reset_pairing),
                 rumps.MenuItem("Keluar", callback=quit_app)]
 
     waited = []

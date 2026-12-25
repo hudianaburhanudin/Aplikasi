@@ -10,67 +10,170 @@
 <title>RemoLife</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0f1115;color:#e8eaed;font:15px system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#000;color:#f2f3f7;font:16px system-ui,sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{display:flex;gap:8px;align-items:center;padding:6px 10px}
-#status{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button,select{background:#222631;color:inherit;border:0;border-radius:9px;padding:9px 12px;font:inherit;min-width:42px}
-button.on{background:#2f6fed}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{background:#24262e;border:0;border-radius:12px;padding:10px 12px;min-width:42px}
+button.on{background:linear-gradient(135deg,#2bbfc0,#3b6cf0 60%,#7c3aed)}
+input,textarea{background:#24262e;border:0;border-radius:12px;padding:10px 12px;width:100%;font-size:16px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+#status{font-size:12px;color:#9aa0ad;text-align:center;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 #stage{flex:1;position:relative;touch-action:none;overflow:hidden;min-height:0;user-select:none;-webkit-user-select:none}
-#view{position:absolute;inset:0;margin:auto;transform-origin:0 0}
+#view{position:absolute;transform-origin:0 0}
 #screen{display:block;width:100%;height:100%}
-#cursor{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;background:#2f6fedaa;pointer-events:none}
-.bar{display:flex;gap:6px;overflow-x:auto;padding:4px 8px;flex:none}
-.bar button{flex:none}
-.panel{display:none;padding:8px 10px;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
-.panel.show{display:flex}
-textarea{width:100%;background:#222631;color:inherit;border:0;border-radius:9px;padding:8px;font:16px system-ui}
-#type{position:absolute;left:-9999px;top:0}
+#cursor{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;background:#3b6cf0aa;pointer-events:none}
+#handle{align-self:center;width:110px;min-height:0;padding:9px;background:none;flex:none}
+#handle::before{content:"";display:block;height:5px;border-radius:3px;background:#4a4d57}
+body.nohandle #handle{visibility:hidden}
+#dock{display:flex;justify-content:space-between;gap:10px;padding:2px 12px 10px;flex:none}
+.pill{display:flex;gap:2px;background:#17181d;border:1px solid #2a2c34;border-radius:30px;padding:5px}
+.pill button{background:none;border-radius:24px;padding:10px 11px}
+.pill button.on{background:#2c2f3a}
 #exit{display:none;position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 8px);opacity:.45;z-index:2}
-body.focus header,body.focus .bar,body.focus .panel.show{display:none}
+body.focus #dock,body.focus #handle,body.focus #kbar,body.focus #status{display:none}
 body.focus #exit{display:block}
-#login{position:fixed;inset:0;z-index:5;background:#0f1115;display:none;flex-direction:column;gap:12px;align-items:stretch;justify-content:center;padding:28px;text-align:center;overflow:auto}
+.pop{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 90px);max-height:70vh;overflow:auto;background:#1c1d23f5;border:1px solid #33353f;border-radius:26px;padding:14px;z-index:3;display:none;max-width:520px;margin:auto}
+.pop.show{display:flex;flex-direction:column;gap:10px}
+.sheet{top:calc(env(safe-area-inset-top) + 10px);bottom:10px;max-height:none}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.head b{font-size:18px}
+.group{display:flex;flex-direction:column;background:#26272f;border-radius:18px;overflow:hidden;flex:none}
+.group>*{background:none;border-radius:0;text-align:left;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.group>*+*{border-top:1px solid #383a44}
+.group small{color:#9aa0ad;display:block}
+.group input[type=checkbox],.group input[type=radio]{width:22px;height:22px;flex:none;accent-color:#3b6cf0}
+.group select{background:#33353f}
+input[type=range]{padding:0;background:none}
+#kbar{flex:none;background:#15161a;padding:6px 8px;display:none;flex-direction:column;gap:8px}
+#kbar.show{display:flex}
+#kbar.show~#handle,#kbar.show~#dock{display:none}
+.keys{display:flex;gap:4px;overflow-x:auto}
+.keys button{flex:1 0 34px;min-width:34px;background:none;font-size:18px;padding:8px 2px;white-space:nowrap}
+#keys2 button{flex:0 0 auto;padding:8px 10px}
+.compose{display:flex;gap:8px;align-items:center}
+.compose textarea{resize:none;height:44px;border-radius:22px;padding:11px 16px}
+.compose button{border-radius:22px;height:44px;flex:none}
+#login{position:fixed;inset:0;z-index:5;background:#000;display:none;flex-direction:column;gap:12px;align-items:stretch;justify-content:center;padding:28px;text-align:center;overflow:auto}
 #login.show{display:flex}
-#login input{background:#222631;color:inherit;border:0;border-radius:9px;padding:12px;font:18px system-ui;text-align:center}
-#login [hidden]{display:none}
+#login input{font-size:18px;text-align:center}
 .big{font-size:40px;letter-spacing:8px;margin:0}
-#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:9px;display:none;max-width:90%}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);background:#2c2f3aee;padding:8px 14px;border-radius:14px;display:none;max-width:90%;z-index:6}
 </style>
 </head>
 <body>
-<header>
-  <span id="status">Menyambung…</span>
-  <button id="bMode">Trackpad</button>
-  <button id="bFocus" aria-label="Layar penuh">⛶</button>
-  <button data-panel="pClip">Salin</button>
-  <button data-panel="pSet">⚙︎</button>
-</header>
+<div id="status">Menyambung…</div>
 <div id="stage"><div id="view"><canvas id="screen"></canvas><div id="cursor"></div></div></div>
-<div class="panel" id="pClip">
-  <textarea id="clip" rows="3" placeholder="Teks papan klip"></textarea>
-  <button id="clipSet">Kirim ke komputer</button><button id="clipGet">Ambil dari komputer</button>
-  <button id="fileBtn">Kirim berkas</button><input id="file" type="file" multiple hidden>
+<div id="kbar">
+  <div class="keys">
+    <button id="bHideKb" aria-label="Tutup keyboard">⌄</button>
+    <button data-mod="ctrl">⌃</button><button data-mod="alt">⌥</button><button data-mod="cmd">⌘</button><button data-mod="shift">⇧</button>
+    <button data-key="enter">↵</button><button data-key="backspace">⌫</button><button data-key="space">␣</button>
+    <button id="bMore" aria-label="Tombol lain">⋯</button>
+  </div>
+  <div class="keys" id="keys2" hidden>
+    <button data-key="esc">esc</button><button data-key="tab">⇥</button>
+    <button data-key="left">←</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="right">→</button>
+    <button data-click="left">klik</button><button data-click="right">klik kanan</button>
+    <button data-key="media_volume_down">🔉</button><button data-key="media_volume_up">🔊</button><button data-key="media_play_pause">⏯</button>
+  </div>
+  <div class="compose">
+    <textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik" placeholder="Ketik di sini, lalu Kirim"></textarea>
+    <button id="bLive" aria-label="Ketik langsung">A|</button>
+    <button id="bSend" aria-label="Kirim">↑</button>
+  </div>
 </div>
-<div class="panel" id="pSet">
-  <label>Layar <select id="monitor"></select></label>
-  <label>Mutu <select id="preset">
-    <option value="960,45">Hemat</option><option value="1280,60" selected>Sedang</option><option value="1920,75">Tajam</option>
-  </select></label>
-  <label>Kecepatan <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
-  <button id="full">Layar penuh</button>
-  <button id="bAccount" hidden>Akun / ganti komputer</button>
-</div>
-<div class="bar" id="keys">
-  <button id="bType">⌨︎ Ketik</button>
-  <button data-click="left">Klik</button><button data-click="right">Klik kanan</button>
-  <button data-mod="cmd">⌘/Win</button><button data-mod="ctrl">Ctrl</button><button data-mod="alt">Alt</button><button data-mod="shift">Shift</button>
-  <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="enter">↵</button><button data-key="backspace">⌫</button>
-  <button data-key="left">←</button><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="right">→</button>
-  <button data-key="c" data-main="1">Salin</button><button data-key="v" data-main="1">Tempel</button><button data-key="z" data-main="1">Urungkan</button>
-  <button data-key="media_volume_down">🔉</button><button data-key="media_volume_up">🔊</button><button data-key="media_play_pause">⏯</button>
-</div>
-<textarea id="type" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Ketik"></textarea>
-<button id="exit" aria-label="Tampilkan tombol">⤢</button>
+<button id="handle" aria-label="Sembunyikan bilah"></button>
+<nav id="dock">
+  <div class="pill"><button id="bSettings" aria-label="Pengaturan" data-open="pSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button><button id="bDisplay" aria-label="Layar" data-open="pDisplay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="1.5"/><rect x="12" y="10" width="9.5" height="9" rx="1.5"/><path d="M6 18h4"/></svg></button><button id="bControls" aria-label="Kontrol" data-open="pControls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="3.5"/><circle cx="7" cy="7.5" r="1.5"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="17" cy="16.5" r="1.5"/></svg></button><button id="bApps" aria-label="Pintasan" data-open="pApps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button></div>
+  <div class="pill"><button id="bLang" aria-label="Bahasa dikte" ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button><button id="bMic" aria-label="Dikte" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button id="bType" aria-label="Keyboard" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg></button></div>
+</nav>
+<button id="exit" aria-label="Tampilkan bilah">⤢</button>
+
+<section class="pop" id="pDisplay">
+  <div class="group">
+    <label>Layar komputer <select id="monitor"></select></label>
+    <label>Mutu <select id="preset">
+      <option value="960,45">Hemat</option><option value="1280,60" selected>Sedang</option><option value="1920,75">Tajam</option></select></label>
+    <label>Perbesar <input id="zoom" type="range" min="1" max="5" step="0.1" value="1"></label>
+    <label>Gunakan seluruh layar <input id="fill" type="checkbox"></label>
+    <button id="full">Layar penuh peramban</button>
+  </div>
+</section>
+
+<section class="pop" id="pControls">
+  <div class="group">
+    <label>Layar sebagai trackpad <input type="radio" name="mode" id="mTrack" checked></label>
+    <label>Mode sentuh <input type="radio" name="mode" id="mTouch"></label>
+  </div>
+  <div class="group">
+    <label>Kecepatan kursor <select id="speed"><option value="1">Pelan</option><option value="1.8" selected>Sedang</option><option value="3">Cepat</option></select></label>
+    <label>Ketuk lalu geser untuk menyeret <input type="checkbox" id="oHalf" checked></label>
+    <label>Bunyi klik dan ketik <input type="checkbox" id="oSound"></label>
+    <label><span>Getar<small>tidak didukung iPhone lewat peramban</small></span> <input type="checkbox" id="oBuzz" checked></label>
+    <label>Sembunyikan gagang bilah <input type="checkbox" id="oHandle"></label>
+  </div>
+</section>
+
+<section class="pop" id="pApps">
+  <input id="find" type="search" placeholder="Cari perintah">
+  <div class="group" id="cmds"></div>
+  <div class="group">
+    <label>Buka cepat <input id="appName" placeholder="nama aplikasi, mis. Safari"></label>
+    <button id="bOpen">Buka di Mac</button>
+  </div>
+  <div class="group">
+    <input id="newName" placeholder="Nama pintasan baru">
+    <input id="newKeys" placeholder="mis. cmd+shift+t" autocapitalize="off">
+    <button id="bAdd">Sematkan pintasan</button>
+  </div>
+</section>
+
+<section class="pop sheet" id="pSet">
+  <div class="head"><b>Pengaturan</b><button data-close>Selesai</button></div>
+  <div class="group">
+    <div><span>Komputer Anda<small id="who">belum tersambung</small></span></div>
+    <button id="bCheck">Cek koneksi <span>›</span></button>
+    <button data-open="pHelp">Cara pakai RemoLife <span>›</span></button>
+  </div>
+  <div class="group">
+    <button data-open="pDisplay">Layar <span>›</span></button>
+    <button data-open="pControls">Kontrol <span>›</span></button>
+    <button data-open="pClip">Papan klip <span>›</span></button>
+    <button id="fileBtn">Kirim ke komputer <span>›</span></button>
+    <button data-open="pSecure">Keamanan <span>›</span></button>
+    <button id="bAccount" hidden>Akun / ganti komputer <span>›</span></button>
+    <button id="bLeave" hidden>Ganti alamat komputer <span>›</span></button>
+  </div>
+  <div class="group"><div id="report" hidden></div></div>
+  <input id="file" type="file" multiple hidden>
+</section>
+
+<section class="pop" id="pClip">
+  <div class="head"><b>Papan klip</b><button data-close>Selesai</button></div>
+  <textarea id="clip" rows="4" placeholder="Teks papan klip"></textarea>
+  <div class="group">
+    <button id="clipSet">Kirim ke komputer</button>
+    <button id="clipGet">Ambil dari komputer</button>
+    <button id="clipCopy">Salin ke ponsel ini</button>
+    <label><span>Ambil otomatis<small>saat papan klip komputer berubah</small></span><input type="checkbox" id="oClip"></label>
+  </div>
+</section>
+
+<section class="pop" id="pSecure">
+  <div class="head"><b>Keamanan</b><button data-close>Selesai</button></div>
+  <p>Alamat atau QR adalah kuncinya; perlakukan seperti kata sandi. Untuk memutus semua ponsel, pilih <b>Reset pairing</b> di menu RemoLife pada komputer.</p>
+  <div class="group"><button id="bForget">Lupakan komputer ini</button></div>
+</section>
+
+<section class="pop" id="pHelp">
+  <div class="head"><b>Cara pakai</b><button data-close>Selesai</button></div>
+  <div class="group">
+    <div>Geser 1 jari: gerakkan kursor</div><div>Ketuk: klik · Ketuk 2 jari: klik kanan</div>
+    <div>Geser 2 jari: gulir · Cubit: perbesar</div><div>Tahan lalu geser: seret</div>
+  </div>
+</section>
+
 <div id="login">
   <h1>RemoLife</h1>
   <p id="lNote">Masuk dengan email yang sama dengan di komputer.</p>
@@ -177,12 +280,15 @@ function connect() {
     }
     const m = JSON.parse(e.data);
     if (m.t === "hello") {
-      os = m.os; $("status").textContent = "● " + m.name;
+      os = m.os; $("status").textContent = "● " + m.name; $("who").textContent = m.name + " · " + route();
+      if ($("oClip").checked) send({t: "clip_watch", on: true});
       $("monitor").replaceChildren(...Array.from({length: m.monitors}, (_, i) => new Option(i + 1, i)));
       video();
     } else if (m.t === "cursor") {
       $("cursor").style.left = m.x * 100 + "%"; $("cursor").style.top = m.y * 100 + "%";
-    } else if (m.t === "clip") { $("clip").value = m.s; toast("Papan klip diambil"); }
+      follow(m.x, m.y);
+    } else if (m.t === "clip") { $("clip").value = m.s; toast(m.auto ? "Papan klip komputer berubah" : "Papan klip diambil"); }
+    else if (m.t === "pong") showReport(m);
     else toast(m.s);
   };
   ws.onclose = e => {
@@ -288,24 +394,45 @@ $("lDelete").onclick = async () => {
 };
 $("bAccount").onclick = () => { localStorage.removeItem("remolife"); if (ws) { ws.onclose = null; ws.ws?.close(); } showLogin().catch(e => toast(e.message)); };
 
-// ---- tampilan: pas layar, cubit untuk memperbesar ----
+// ---- tampilan: pas layar, cubit/penggeser untuk memperbesar ----
 let zoom = 1, panX = 0, panY = 0;
 function fit() {
   const k = Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height) || 1;
-  view.style.width = canvas.width * k + "px"; view.style.height = canvas.height * k + "px";
+  const w = canvas.width * k, h = canvas.height * k;
+  view.style.width = w + "px"; view.style.height = h + "px";
+  view.style.left = (stage.clientWidth - w) / 2 + "px"; view.style.top = (stage.clientHeight - h) / 2 + "px";
+  // "Seluruh layar": perbesar sampai memenuhi tinggi dan lebar, lalu ikuti kursor.
+  if ($("fill").checked) { zoom = Math.min(5, Math.max(stage.clientWidth / w, stage.clientHeight / h)); $("zoom").value = zoom; }
   apply();
 }
 function apply() {
   if (zoom <= 1) { zoom = 1; panX = panY = 0; }
   view.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
 }
+function follow(x, y) {
+  if (!$("fill").checked) return;
+  const place = (at, size, room, offset) => size <= room ? (room - size) / 2 - offset : Math.min(0, Math.max(room - size, room / 2 - at * size)) - offset;
+  panX = place(x, view.offsetWidth * zoom, stage.clientWidth, view.offsetLeft);
+  panY = place(y, view.offsetHeight * zoom, stage.clientHeight, view.offsetTop);
+  apply();
+}
+$("zoom").oninput = () => { $("fill").checked = false; zoom = +$("zoom").value; panX = -(zoom - 1) * view.offsetWidth / 2; panY = -(zoom - 1) * view.offsetHeight / 2; apply(); };
+$("fill").onchange = () => { zoom = 1; fit(); };
 new ResizeObserver(fit).observe(stage);
 
 // ---- gestur ----
 // Trackpad: geser=gerak, ketuk=klik, 2 jari ketuk=klik kanan, 2 jari geser=gulir,
 // tahan lalu geser=seret, cubit=perbesar. Sentuh: kursor pindah ke titik yang disentuh.
 const fingers = new Map();
-let g = null;
+let g = null, lastTap = 0, audio = null;
+function feedback() {
+  if ($("oBuzz").checked) navigator.vibrate?.(8);
+  if (!$("oSound").checked) return;
+  audio ||= new AudioContext();
+  const o = audio.createOscillator(), v = audio.createGain();
+  o.frequency.value = 1800; v.gain.value = .04; o.connect(v).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + .02);
+}
 const centre = () => { const p = [...fingers.values()]; return {x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)}; };
 function point(p) {
   const r = canvas.getBoundingClientRect();
@@ -332,11 +459,12 @@ stage.addEventListener("pointerdown", e => {
   const p = {x: e.clientX, y: e.clientY};
   fingers.set(e.pointerId, p);
   if (fingers.size === 1) {
-    g = {start: {...p}, at: Date.now(), moved: false, two: false, drag: false, rx: 0, ry: 0, sx: 0, sy: 0};
+    g = {start: {...p}, at: Date.now(), moved: false, two: false, drag: false, rx: 0, ry: 0, sx: 0, sy: 0,
+         half: $("oHalf").checked && Date.now() - lastTap < 300};
     g.hold = setTimeout(() => {
       if (!g || g.moved || g.two) return;
       if (direct) point(g.start);
-      g.drag = true; send({t: "down"}); navigator.vibrate?.(30); toast("Seret…");
+      g.drag = true; send({t: "down"}); feedback(); toast("Seret…");
     }, 450);
   } else if (fingers.size === 2 && g) {
     clearTimeout(g.hold); g.two = true; g.c = centre(); g.c0 = g.c; g.kind = "";
@@ -371,6 +499,7 @@ stage.addEventListener("pointermove", e => {
   }
   if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 8) return;
   g.moved = true;
+  if (g.half && !g.drag) { clearTimeout(g.hold); g.drag = true; if (direct) point(g.start); send({t: "down"}); feedback(); }
   if (direct) { point(p); return; }
   g.rx += dx * +$("speed").value; g.ry += dy * +$("speed").value;
   const mx = Math.trunc(g.rx), my = Math.trunc(g.ry);
@@ -383,49 +512,154 @@ function lift(e) {
   const quick = Date.now() - g.at < 350;
   if (g.drag) send({t: "up"});
   else if (e.type === "pointerup" && quick) {
-    if (g.two && !g.kind) send({t: "click", b: "right"});
+    if (g.two && !g.kind) { send({t: "click", b: "right"}); feedback(); }
     else if (!g.two && !g.moved) {
       if (direct) point(g.start);
-      send({t: "click"});
+      send({t: "click"}); feedback(); lastTap = Date.now();
     }
   }
   g = null;
 }
 stage.addEventListener("pointerup", lift);
 stage.addEventListener("pointercancel", lift);
-$("bMode").onclick = () => { direct = !direct; $("bMode").textContent = direct ? "Sentuh" : "Trackpad"; };
+$("mTrack").onchange = $("mTouch").onchange = () => { direct = $("mTouch").checked; save(); };
 
 // ---- tombol ----
 function paintMods() { document.querySelectorAll("[data-mod]").forEach(b => b.classList.toggle("on", mods.has(b.dataset.mod))); }
 function key(k, extra) {
   send({t: "key", k, mods: extra || [...mods]});
-  mods.clear(); paintMods();
+  mods.clear(); paintMods(); feedback();
 }
-document.querySelectorAll(".bar button").forEach(b => {
-  b.addEventListener("pointerdown", e => e.preventDefault()); // keyboard ponsel tetap terbuka
-});
+document.querySelectorAll("#kbar button").forEach(b => b.addEventListener("pointerdown", e => e.preventDefault())); // keyboard ponsel tetap terbuka
 document.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { const m = b.dataset.mod; mods.has(m) ? mods.delete(m) : mods.add(m); paintMods(); });
-document.querySelectorAll("[data-key]").forEach(b => b.onclick = () => key(b.dataset.key, b.dataset.main ? [os === "darwin" ? "cmd" : "ctrl"] : null));
+document.querySelectorAll("[data-key]").forEach(b => b.onclick = () => key(b.dataset.key));
 document.querySelectorAll("[data-click]").forEach(b => b.onclick = () => send({t: "click", b: b.dataset.click}));
 
-// ---- mengetik (termasuk koreksi otomatis dan dikte keyboard ponsel) ----
+// ---- mengetik: "tulis lalu Kirim", atau langsung (termasuk koreksi otomatis dan dikte keyboard) ----
 const box = $("type"), PAD = "    ";
-let prev = PAD;
-const reset = () => { box.value = prev = PAD; box.setSelectionRange(PAD.length, PAD.length); };
+let prev = PAD, live = false;
+const reset = () => { box.value = prev = live ? PAD : ""; box.setSelectionRange(box.value.length, box.value.length); };
+function typeText(s) { s.split("\n").forEach((part, n) => { if (n) key("enter", []); if (part) send({t: "text", s: part}); }); }
 function sync() {
   const now = box.value;
   let i = 0;
   while (i < prev.length && i < now.length && prev[i] === now[i]) i++;
   const removed = [...prev.slice(i)].length, added = now.slice(i);
+  if (mods.size && [...added].length === 1) { key(added.toLowerCase()); if (!live) box.value = prev; else prev = now; return; }
   prev = now;
+  if (!live) return;
   for (let n = 0; n < removed; n++) send({t: "key", k: "backspace", mods: []});
-  if (mods.size && [...added].length === 1) { key(added.toLowerCase()); return; }
-  added.split("\n").forEach((part, n) => { if (n) key("enter", []); if (part) send({t: "text", s: part}); });
+  typeText(added);
 }
-box.addEventListener("input", e => { sync(); if (!e.isComposing && (box.value.length > 500 || box.value.length < 2 || box.value.endsWith("\n"))) reset(); });
-box.addEventListener("focus", () => { reset(); $("bType").classList.add("on"); });
-box.addEventListener("blur", () => $("bType").classList.remove("on"));
-$("bType").onclick = () => document.activeElement === box ? box.blur() : box.focus();
+box.addEventListener("input", e => { sync(); if (live && !e.isComposing && (box.value.length > 500 || box.value.length < 2 || box.value.endsWith("\n"))) reset(); });
+$("bLive").onclick = () => {
+  live = !live; $("bLive").classList.toggle("on", live);
+  box.placeholder = live ? "Ketikan langsung terkirim" : "Ketik di sini, lalu Kirim";
+  reset(); box.focus();
+};
+$("bSend").onclick = () => { if (live || !box.value) key("enter", []); else { typeText(box.value); feedback(); reset(); } };
+function keyboard(open) {
+  $("kbar").classList.toggle("show", open);
+  if (open) { reset(); box.focus(); } else box.blur();
+}
+$("bType").onclick = () => keyboard(true);
+$("bHideKb").onclick = () => keyboard(false);
+$("bMore").onclick = () => { $("keys2").hidden = !$("keys2").hidden; };
+
+// ---- dikte ----
+let speechLang = localStorage.getItem("rl-lang") || "id-ID", listening = null;
+$("bLang").onclick = () => {
+  speechLang = speechLang === "id-ID" ? "en-US" : "id-ID";
+  localStorage.setItem("rl-lang", speechLang);
+  toast("Bahasa dikte: " + (speechLang === "id-ID" ? "Indonesia" : "Inggris"));
+};
+$("bMic").onclick = () => {
+  if (listening) { listening.stop(); return; }
+  keyboard(true);
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech || !isSecureContext) { toast("Ketuk ikon mikrofon di keyboard ponsel"); return; }
+  if (live) $("bLive").onclick();
+  listening = new Speech(); listening.lang = speechLang; listening.interimResults = true;
+  listening.onresult = e => { box.value = prev = [...e.results].map(r => r[0].transcript).join(""); };
+  listening.onerror = () => toast("Dikte gagal. Pakai mikrofon di keyboard");
+  listening.onend = () => { listening = null; $("bMic").classList.remove("on"); };
+  $("bMic").classList.add("on"); listening.start();
+};
+
+// ---- panel ----
+function show(id) {
+  const open = id && !$(id).classList.contains("show");
+  document.querySelectorAll(".pop").forEach(p => p.classList.toggle("show", open && p.id === id));
+}
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => show(b.dataset.open));
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => show(null));
+stage.addEventListener("pointerdown", () => show(null), true);
+
+// ---- pintasan yang disematkan ----
+const DEFAULT_CMDS = [["Salin", "main+c"], ["Tempel", "main+v"], ["Urungkan", "main+z"], ["Pilih semua", "main+a"], ["Simpan", "main+s"],
+  ["Ganti aplikasi", "main+tab"], ["Pencarian (Spotlight)", "cmd+space"], ["Tutup jendela", "main+w"], ["Mission Control", "ctrl+up"]];
+const stored = () => { try { return JSON.parse(localStorage.getItem("rl-keys")) || DEFAULT_CMDS; } catch { return DEFAULT_CMDS; } };
+function parseCombo(text) {
+  const parts = text.toLowerCase().replace(/\s/g, "").split("+"), k = parts.pop();
+  const mods = parts.map(p => p === "main" ? (os === "darwin" ? "cmd" : "ctrl") : p);
+  return k && mods.every(m => ["cmd", "ctrl", "alt", "shift"].includes(m)) ? {k, mods} : null;
+}
+function drawCmds() {
+  const q = $("find").value.toLowerCase();
+  $("cmds").replaceChildren(...stored().map(([name, combo], i) => [name, combo, i]).filter(c => c[0].toLowerCase().includes(q)).map(([name, combo, i]) => {
+    const row = document.createElement("div"), run = document.createElement("button"), del = document.createElement("button");
+    run.textContent = name; run.onclick = () => { const c = parseCombo(combo); if (c) key(c.k, c.mods); };
+    del.textContent = "✕"; del.setAttribute("aria-label", "Hapus " + name);
+    del.onclick = () => { const all = stored().slice(); all.splice(i, 1); localStorage.setItem("rl-keys", JSON.stringify(all)); drawCmds(); };
+    row.append(run, del);
+    return row;
+  }));
+}
+$("find").oninput = drawCmds;
+$("bAdd").onclick = () => {
+  const name = $("newName").value.trim(), combo = $("newKeys").value.trim();
+  if (!name || !parseCombo(combo)) { toast("Isi nama dan tombol, mis. cmd+shift+t"); return; }
+  localStorage.setItem("rl-keys", JSON.stringify([...stored(), [name, combo]]));
+  $("newName").value = $("newKeys").value = ""; drawCmds();
+};
+$("bOpen").onclick = () => { const name = $("appName").value.trim(); if (name) send({t: "open", name}); };
+drawCmds();
+
+// ---- pilihan tersimpan ----
+const OPTIONS = ["mTouch", "speed", "preset", "oHalf", "oSound", "oBuzz", "oHandle", "oClip", "fill"];
+function save() {
+  localStorage.setItem("rl-options", JSON.stringify(Object.fromEntries(OPTIONS.map(id => [id, $(id).type === "checkbox" || $(id).type === "radio" ? $(id).checked : $(id).value]))));
+  document.body.classList.toggle("nohandle", $("oHandle").checked);
+}
+try {
+  for (const [id, v] of Object.entries(JSON.parse(localStorage.getItem("rl-options")) || {}))
+    if (OPTIONS.includes(id)) { if (typeof v === "boolean") $(id).checked = v; else $(id).value = v; }
+} catch {}
+direct = $("mTouch").checked; document.body.classList.toggle("nohandle", $("oHandle").checked);
+["speed", "oHalf", "oSound", "oBuzz", "oHandle"].forEach(id => $(id).addEventListener("change", save));
+$("fill").addEventListener("change", save);
+
+// Di dalam aplikasi iPhone: kembali ke pemindai QR.
+if (window.webkit?.messageHandlers?.leave) {
+  $("bLeave").hidden = false;
+  $("bLeave").onclick = () => webkit.messageHandlers.leave.postMessage("");
+}
+
+// ---- cek koneksi ----
+const route = () => relayKey() ? "lewat server RemoLife" : /^100\./.test(location.hostname) || /\.ts\.net$/.test(location.hostname) ? "lewat Tailscale"
+  : /trycloudflare/.test(location.hostname) ? "lewat Cloudflare" : "jaringan lokal";
+function showReport(m) {
+  const lines = ["Jeda: " + Math.round(performance.now() - m.at) + " ms", "Jalur: " + route(),
+    "Izin rekam layar: " + (m.screen ? "ada" : "BELUM"), "Izin aksesibilitas: " + (m.access ? "ada" : "BELUM"),
+    "Kendali dari ponsel: " + (m.input ? "diizinkan" : "dimatikan di komputer")];
+  $("report").replaceChildren(...lines.map(t => { const d = document.createElement("div"); d.textContent = t; return d; }));
+  $("report").hidden = false;
+}
+$("bCheck").onclick = () => {
+  if (ws?.readyState !== 1) { toast("Belum tersambung"); return; }
+  send({t: "ping", at: performance.now()});
+};
+$("bForget").onclick = () => { if (confirm("Lupakan komputer ini?")) { localStorage.removeItem("remolife"); location.href = location.pathname; } };
 
 // ---- keyboard fisik (tersambung ke iPad/iPhone atau komputer lain) ----
 const NAMES = {Enter: "enter", Escape: "esc", Backspace: "backspace", Tab: "tab", Delete: "delete", Home: "home", End: "end",
@@ -441,16 +675,15 @@ addEventListener("keydown", e => {
   e.preventDefault();
 });
 
-// ---- layar penuh: seluruh layar menjadi trackpad ----
-$("bFocus").onclick = () => { document.body.classList.add("focus"); toast("Seluruh layar jadi trackpad"); };
+// ---- sembunyikan bilah: seluruh layar menjadi trackpad ----
+$("handle").onclick = () => { document.body.classList.add("focus"); show(null); toast("Seluruh layar jadi trackpad"); };
 $("exit").onclick = () => document.body.classList.remove("focus");
 
-// ---- panel, papan klip, berkas ----
-document.querySelectorAll("[data-panel]").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("show", p.id === b.dataset.panel && !p.classList.contains("show")));
-});
+// ---- papan klip dan berkas ----
 $("clipSet").onclick = () => send({t: "clip_set", s: $("clip").value});
 $("clipGet").onclick = () => send({t: "clip_get"});
+$("clipCopy").onclick = () => { $("clip").select(); toast(document.execCommand("copy") ? "Disalin ke ponsel" : "Salin manual dari kotak teks"); };
+$("oClip").onchange = () => { send({t: "clip_watch", on: $("oClip").checked}); save(); };
 async function sendFile(f) {
   send({t: "file_begin", name: f.name});
   for (let i = 0; i < f.size; i += 48000) {
@@ -471,12 +704,13 @@ $("file").onchange = async () => {
     try {
       const r = await fetch("upload", {method: "POST", headers: {"X-Token": token()}, body});
       if (!r.ok) throw new Error(r.status);
-      toast("Tersimpan di Downloads/RemoLife: " + (await r.json()).name);
+      toast("Tersimpan di komputer: " + (await r.json()).name);
     } catch (err) { toast("Gagal mengirim " + f.name); }
   }
   $("file").value = "";
 };
-$("monitor").onchange = $("preset").onchange = video;
+$("monitor").onchange = video;
+$("preset").onchange = () => { video(); save(); };
 $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ws?.readyState === 3) connect(); });
 addEventListener("hashchange", () => location.reload());
