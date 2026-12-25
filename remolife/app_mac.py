@@ -82,7 +82,7 @@ def ask_text(question):
     return out.stdout.strip() or None
 
 
-LOGIN_ITEM = os.path.expanduser("~/Library/LaunchAgents/id.remolife.mac.plist")
+LOGIN_ITEM = os.path.expanduser("~/Library/LaunchAgents/id.remolife.app.plist")
 
 
 def set_open_at_login(on):
@@ -93,7 +93,7 @@ def set_open_at_login(on):
     program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
     os.makedirs(os.path.dirname(LOGIN_ITEM), exist_ok=True)
     with open(LOGIN_ITEM, "wb") as f:
-        plistlib.dump({"Label": "id.remolife.mac", "ProgramArguments": program, "RunAtLoad": True}, f)
+        plistlib.dump({"Label": "id.remolife.app", "ProgramArguments": program, "RunAtLoad": True}, f)
 
 
 def menu_bar():
