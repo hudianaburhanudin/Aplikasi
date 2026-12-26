@@ -25,7 +25,7 @@ LOCK_DELAY = 60  # detik setelah ponsel terputus
 mouse, keyboard = Mouse(), Keyboard()
 # mss tidak aman dipakai lintas thread, jadi semua tangkapan layar di satu thread.
 capture_thread = ThreadPoolExecutor(max_workers=1)
-_sct = None
+_sct, _sct_at = None, 0
 
 KEYS = {n: getattr(Key, n) for n in (
     "enter esc tab backspace delete space up down left right home end page_up page_down "
@@ -55,10 +55,17 @@ class NoScreen(Exception):
 
 
 def sct():
-    global _sct
-    if _sct is None:
+    """mss mengingat daftar layar; di Mac daftar itu berubah saat tutup laptop dibuka atau ditutup."""
+    global _sct, _sct_at
+    if _sct is None or sys.platform == "darwin" and time.monotonic() - _sct_at > 2:
+        _sct_at = time.monotonic()
         _sct = getattr(mss, "MSS", None) and mss.MSS() or mss.mss()
     return _sct
+
+
+def forget_screens():
+    global _sct
+    _sct = None
 
 
 def monitors():
@@ -67,10 +74,8 @@ def monitors():
 
 def grab(index, max_width, quality, last_hash):
     """Kembalikan (monitor, jpeg atau None bila layar tidak berubah, hash)."""
-    global _sct
     mons = sct().monitors[1:]
-    if not mons:  # mss mengingat daftar kosong; buang supaya pulih saat layar menyala
-        _sct = None
+    if not mons:
         raise NoScreen("Layar komputer mati. Buka tutup laptop atau nyalakan monitornya.")
     mon = dict(mons[index if 0 <= index < len(mons) else 0])
     shot = sct().grab(mon)
@@ -162,7 +167,7 @@ class Session:
 
 async def send_frames(ws, s):
     loop = asyncio.get_running_loop()
-    last_hash, last_cursor = None, None
+    last_hash, last_cursor, failed = None, None, None
     try:
         while not ws.closed:
             started = time.monotonic()
@@ -171,8 +176,19 @@ async def send_frames(ws, s):
                 await asyncio.wait_for(s.ack.wait(), 3)
             except asyncio.TimeoutError:
                 pass
-            mon, jpeg, last_hash = await loop.run_in_executor(
-                capture_thread, grab, s.monitor, s.width, s.quality, last_hash)
+            try:
+                mon, jpeg, last_hash = await loop.run_in_executor(
+                    capture_thread, grab, s.monitor, s.width, s.quality, last_hash)
+            except Exception as e:  # layar mati atau izin belum ada: tetap tersambung, coba lagi
+                if failed != str(e):
+                    failed = str(e)
+                    print("Gagal menangkap layar:", e, file=sys.stderr)
+                    await ws.send_json({"t": "error", "s": failed if isinstance(e, NoScreen)
+                                        else "Layar tidak bisa ditangkap. Cek izin di komputer."})
+                await loop.run_in_executor(capture_thread, forget_screens)
+                await asyncio.sleep(1)
+                continue
+            failed = None
             s.mon = mon
             x, y = mouse.position
             cursor = ((x - mon["left"]) / mon["width"], (y - mon["top"]) / mon["height"])
@@ -185,11 +201,9 @@ async def send_frames(ws, s):
             await asyncio.sleep(max(0.01, 1 / 20 - (time.monotonic() - started)))
     except (ConnectionError, asyncio.CancelledError):
         pass
-    except Exception as e:  # mis. izin Screen Recording belum diberikan
-        print("Gagal menangkap layar:", e, file=sys.stderr)
+    except Exception as e:
+        print("Pengiriman layar berhenti:", e, file=sys.stderr)
         if not ws.closed:
-            text = str(e) if isinstance(e, NoScreen) else "Layar tidak bisa ditangkap. Cek izin di komputer."
-            await ws.send_json({"t": "error", "s": text})
             await ws.close()
 
 

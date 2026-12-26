@@ -343,7 +343,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 "use strict";
 const $ = id => document.getElementById(id);
 const stage = $("stage"), view = $("view"), canvas = $("screen"), ctx = canvas.getContext("2d");
-let ws, os = "", direct = false, retry = 0;
+let ws, os = "", direct = false, retry = 0, terima = 0;   // terima: pesan terakhir dari komputer
 const mods = new Set();
 
 // Token datang dari bagian # alamat (tidak pernah dikirim sebagai URL ke server).
@@ -428,7 +428,8 @@ function ukur(ms) {
 }
 let kabar = 0;   // waktu jawaban terakhir dari komputer
 setInterval(() => {
-  if (document.hidden || !document.body.hasAttribute("data-tersambung")) { kabar = performance.now(); return; }
+  if (document.hidden || !document.body.hasAttribute("data-tersambung")) { kabar = terima = performance.now(); return; }
+  if (performance.now() - terima > 16000) { ulang(); return; }
   if (performance.now() - kabar > 10000) { $("who").textContent = "Sambungan tersendat…"; $("jeda").textContent = ""; delete document.body.dataset.sinyal; }
   send({t: "ping", at: performance.now()});
 }, 4000);
@@ -440,6 +441,14 @@ function keadaan(nama, pesan) {   // tanpa pesan = tersambung
   if (pesan) { $("who").textContent = "RemoLife"; $("jeda").textContent = ""; delete document.body.dataset.sinyal; }
 }
 
+function ulang() {   // tinggalkan sambungan yang macet tanpa menunggu ia tertutup sendiri
+  if (!ws || !token()) return;
+  ws.onclose = ws.onmessage = ws.onopen = null;
+  (ws.ws || ws).close?.();
+  keadaan("Menyambung…", "Sambungan macet, menyambung ulang.");
+  connect();
+}
+
 function connect() {
   clearTimeout(retry);
   if (!token()) { keadaan("Belum ada komputer", "Buka RemoLife di komputer, lalu pindai kode QR yang tampil."); return; }
@@ -449,7 +458,9 @@ function connect() {
     ws.binaryType = "blob";
     ws.onopen = () => send({token: token()});
   }
+  retry = setTimeout(ulang, 10000);   // jaringan bisa menggantung tanpa memberi galat
   ws.onmessage = async e => {
+    terima = performance.now();
     if (typeof e.data !== "string") {
       try {
         const bmp = await createImageBitmap(e.data);
@@ -460,6 +471,7 @@ function connect() {
     }
     const m = JSON.parse(e.data);
     if (m.t === "hello") {
+      clearTimeout(retry);
       os = m.os; keadaan(m.name); $("who").textContent = "Tersambung " + route();
       const mac = os === "darwin";
       $("kCmd").textContent = mac ? "Cmd" : "Win"; $("kAlt").textContent = mac ? "Option" : "Alt"; $("pKeynote").hidden = !mac;
@@ -476,6 +488,7 @@ function connect() {
     else toast(m.s);
   };
   ws.onclose = e => {
+    clearTimeout(retry);
     mods.clear(); paintMods();
     if (e.code === 4001) { keadaan("Kunci tidak cocok", "Pindai lagi kode QR di komputer."); return; }
     if (e.code === 4004) keadaan("Menunggu komputer…", "Pastikan RemoLife berjalan di komputer.");
@@ -1025,7 +1038,14 @@ $("file").onchange = async () => {
 $("monitor").onchange = video;
 $("preset").onchange = () => { tingkat = 2; lancar = 0; video(); save(); };
 $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ws?.readyState === 3) connect(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !ws) return;
+  if (ws.readyState === 3) { connect(); return; }
+  const lalu = ws, mulai = performance.now();   // setelah ponsel tidur, sambungan sering mati diam-diam
+  send({t: "ping", at: mulai});
+  setTimeout(() => { if (ws === lalu && terima < mulai && !document.hidden) ulang(); }, 4000);
+});
+addEventListener("online", () => { if (ws?.readyState === 3) connect(); });
 addEventListener("hashchange", () => location.reload());
 (async () => {
   const accounts = await fetch("config").then(r => r.ok ? r.json() : {}).then(c => c.accounts, () => false);

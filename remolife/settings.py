@@ -3,7 +3,7 @@ import json, os
 from pathlib import Path
 
 FILE = Path.home() / ".remolife-settings.json"
-DEFAULTS = {"allow_input": True, "clipboard": True, "receive_files": True, "keep_awake": True, "save_dir": ""}
+DEFAULTS = {"allow_input": True, "clipboard": True, "receive_files": True, "keep_awake": True, "lid_screen": False, "save_dir": ""}
 
 
 def load():

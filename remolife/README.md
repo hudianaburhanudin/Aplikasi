@@ -111,6 +111,10 @@ Di **Kontrol** bisa dipilih mode: pada mode Sentuh, kursor pindah ke titik yang 
 - **Mouse dan keyboard fisik** yang tersambung ke iPad/iPhone ikut mengendalikan komputer.
 - Aplikasi iPhone bisa **dikunci dengan Face ID** (sakelar di layar sambung).
 
+## Saat tutup MacBook ditutup
+Nyalakan **Tetap tampil saat MacBook ditutup** di menu bar. RemoLife membuat layar virtual, jadi tayangan tidak mati bersama layar bawaan.
+Sambungkan charger, karena dengan baterai macOS biasanya tetap tidur saat ditutup. Mac juga bisa tetap **tidak terkunci** selama ditutup.
+
 ## Dari jauh dengan Tailscale (disarankan)
 1. Pasang [Tailscale](https://tailscale.com/download) di komputer dan di iPhone (App Store).
 2. Masuk dengan **akun yang sama** di keduanya, lalu aktifkan.

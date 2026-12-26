@@ -121,6 +121,17 @@ def menu_bar():
 
     keep_awake(settings.get("keep_awake"))
 
+    lid = []
+
+    def lid_screen(on):
+        while lid:
+            lid.pop().terminate()
+        if on:
+            part = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+            lid.append(subprocess.Popen(part + ["--layar"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log))
+
+    lid_screen(settings.get("lid_screen"))
+
     def show_qr(_=None):
         if child.poll() is not None:
             rumps.alert("RemoLife berhenti", f"Port {PORT} mungkin sedang dipakai. Lihat {LOG}")
@@ -131,6 +142,7 @@ def menu_bar():
         if tunnel:
             tunnel.stop()
         child.terminate()
+        lid_screen(False)
         rumps.quit_application()
 
     def sign_in(_):
@@ -195,6 +207,7 @@ def menu_bar():
                 rumps.MenuItem("Pilih folder simpan…", callback=choose_folder),
                 None,
                 toggle("Jaga Mac tetap terjaga", "keep_awake", keep_awake),
+                toggle("Tetap tampil saat MacBook ditutup", "lid_screen", lid_screen),
                 startup,
                 None,
                 rumps.MenuItem("Cek izin…", callback=check_permissions),
@@ -218,4 +231,10 @@ def menu_bar():
 if __name__ == "__main__":
     # Tanpa ini pbcopy/pbpaste merusak huruf non-Latin di dalam .app.
     os.environ.setdefault("LANG", "en_US.UTF-8")
-    serve() if "--serve" in sys.argv else menu_bar()
+    if "--layar" in sys.argv:
+        import layar_virtual
+        layar_virtual.main()
+    elif "--serve" in sys.argv:
+        serve()
+    else:
+        menu_bar()
