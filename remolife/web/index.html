@@ -481,8 +481,7 @@ function connect() {
       $("monitor").replaceChildren(...Array.from({length: m.monitors}, (_, i) => new Option(i + 1, i)));
       video();
     } else if (m.t === "cursor") {
-      $("cursor").style.left = m.x * 100 + "%"; $("cursor").style.top = m.y * 100 + "%";
-      follow(m.x, m.y);
+      kur.asli = m; if (!kur.tunggu) tepatkan();
     } else if (m.t === "clip") { $("clip").value = m.s; toast(m.auto ? "Papan klip komputer berubah" : "Papan klip diambil"); }
     else if (m.t === "pong") { ukur(Math.round(performance.now() - m.at)); if (laporan) { laporan = false; showReport(m); } }
     else toast(m.s);
@@ -495,6 +494,36 @@ function connect() {
     else keadaan("Terputus", "Mencoba menyambung lagi…");
     retry = setTimeout(connect, 2000);
   };
+}
+
+// ---- kursor: digambar langsung di ponsel, lalu dicocokkan dengan posisi asli di komputer ----
+const kur = {x: .5, y: .5, asli: null, tunggu: 0, dx: 0, awal: null, lebar: 1470};
+function gambarKursor(x, y) {
+  kur.x = x; kur.y = y;
+  $("cursor").style.left = x * 100 + "%"; $("cursor").style.top = y * 100 + "%";
+  follow(x, y);
+}
+function tepatkan() {
+  kur.tunggu = 0;
+  const a = kur.asli, w = kur.awal;
+  if (!a) return;
+  if (w && Math.abs(kur.dx) > 150 && a.x > .02 && a.x < .98 && Math.abs(a.x - w.x) > .05) {
+    const lebar = kur.dx / (a.x - w.x);   // lebar layar komputer, dalam satuan geseran
+    if (lebar > 600 && lebar < 8000) kur.lebar = lebar;
+  }
+  kur.awal = null; kur.dx = 0;
+  gambarKursor(a.x, a.y);
+}
+function geser(dx, dy) {
+  send({t: "move", dx, dy});
+  if (!canvas.width) return;
+  if (!kur.awal) kur.awal = {x: kur.x, y: kur.y};
+  kur.dx += dx;
+  const batas = v => Math.min(1, Math.max(0, v));
+  gambarKursor(batas(kur.x + dx / kur.lebar), batas(kur.y + dy / (kur.lebar * canvas.height / canvas.width)));
+  clearTimeout(kur.tunggu);
+  kur.asli = null;
+  kur.tunggu = setTimeout(tepatkan, 800);
 }
 
 // ---- masuk dengan email, lalu tautkan ke komputer ----
@@ -709,7 +738,7 @@ stage.addEventListener("pointermove", e => {
   if (direct) { point(p); return; }
   g.rx += dx * +$("speed").value; g.ry += dy * +$("speed").value;
   const mx = Math.trunc(g.rx), my = Math.trunc(g.ry);
-  if (mx || my) { send({t: "move", dx: mx, dy: my}); g.rx -= mx; g.ry -= my; }
+  if (mx || my) { geser(mx, my); g.rx -= mx; g.ry -= my; }
 });
 function lift(e) {
   if (precise(e)) { if (held) send({t: "up", b: held}); held = null; return; }
