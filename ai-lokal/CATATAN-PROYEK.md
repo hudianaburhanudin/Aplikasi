@@ -91,3 +91,11 @@
 - Satu folder induk (mis. Maktabah) dipindai rekursif (kedalaman 10, 20000 berkas). Indeks yang belum selesai dilanjutkan otomatis 3 detik setelah aplikasi dibuka (banner info); estimasi sisa waktu tampil di halaman Perpustakaan.
 - Server melaporkan berkas format belum didukung (.doc .epub .rtf .odt .djvu .chm .mobi .bok .shamela) per folder; ditampilkan sebagai catatan di kartu folder.
 - Batas praktis: pencarian ~126 ms per 6000 potongan (linear); ratusan ribu potongan masih terasa wajar (beberapa detik), jutaan lambat. Waktu indeks didominasi embedding bge-m3.
+
+## v3.5 — OCR PDF hasil scan
+- `public/ocr.js` + `public/vendor/tess/` (Tesseract.js 7, core SIMD-LSTM, data `best_int` ara & ind, Apache-2.0). Semua lokal. Perlu browser dengan WASM SIMD (Safari ≥16.4).
+- Halaman dirender selebar 1500 px; PSM 3, bila keyakinan <60 dicoba PSM 6; keyakinan <35 dibuang. 2 pekerja CPU, dilepas 20 detik setelah selesai.
+- Pilihan data diuji (teks render Amiri, bukan scan asli): `best_int` CER 1–3% tanpa harakat dan 10–25% berharakat (harakat diabaikan). `tessdata_fast` tidak stabil di sebagian resolusi; `tessdata_best` (float) membuat core LSTM abort.
+- Perpustakaan: PDF tanpa teks berstatus `scan`; OCR hanya bila sakelar aktif, dikerjakan setelah semua berkas berteks. Hasil per halaman disimpan di store `ocr` (DB v6), dapat dilanjutkan. Rujukan ditandai "(OCR)" dan model diminta tidak mengutip persis.
+- Perbaikan: penanda `[Halaman N]` dulu dihitung sebagai teks sehingga PDF scan gagal dengan galat; `sw.js` dulu meng-cache isi `/fs/` (menyalin seluruh kitab), kini dikecualikan dan cache lama dihapus.
+- Belum: PDF campuran (sebagian halaman scan) hanya dibaca halaman yang berteks.

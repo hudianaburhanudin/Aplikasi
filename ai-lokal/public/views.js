@@ -232,7 +232,7 @@ $('#dataExport').onclick = exportAll; $('#dataImport').onclick = () => $('#impor
 $('#importAll').onchange = e => { if (e.target.files[0]) importAll(e.target.files[0]); e.target.value = ''; };
 $('#dataWipe').onclick = async () => {
   if (!confirm('Hapus SEMUA obrolan, proyek, skill, dan tugas terjadwal dari browser ini? Tidak bisa dibatalkan (ekspor dulu bila perlu).')) return;
-  for (const s of ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks']) await DB.clear(s); libDocs = []; LIBC = null; chats = []; projects = []; skills = []; schedules = []; works = []; tw = null;
+  for (const s of ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks', 'ocr']) await DB.clear(s); libDocs = []; LIBC = null; chats = []; projects = []; skills = []; schedules = []; works = []; tw = null;
   $('#settings').close(); current = mkChat(); go('chat');
 };
 

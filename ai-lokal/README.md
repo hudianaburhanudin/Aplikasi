@@ -41,11 +41,12 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |
 | Dipasang sebagai aplikasi (PWA) | ✅ menu browser → Install |
 | Input suara (id-ID), tema gelap | ✅ |
+| OCR PDF hasil scan (Arab, Indonesia), sepenuhnya lokal | ✅ sakelar di menu Perpustakaan; juga untuk lampiran (40 hal.) dan sumber Terjemah Kitab (100 hal.) |
 | Perpustakaan: indeks kitab/buku (pdf berteks, docx, txt, md, html) dari folder komputer sebagai rujukan di obrolan & Terjemah Kitab (bukan melatih ulang model; pakai `ollama pull bge-m3`) | ✅ menu Perpustakaan |
 
 ## Batasan jujur
 
-Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: OCR untuk PDF hasil scan, eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
+Kualitas jawaban bergantung pada model lokal dan RAM/GPU Anda; model 7–14B belum menyamai Claude. Belum ada: eksekusi kode/analisis data, dan sinkronisasi antar perangkat.
 
 **Privasi pencarian web:** saat tombol 🌐 Web aktif, teks pertanyaan Anda dikirim ke DuckDuckGo dan beberapa halaman hasil diunduh oleh server lokal. Matikan tombol itu untuk pemakaian sepenuhnya offline.
 

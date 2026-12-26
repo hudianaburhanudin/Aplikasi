@@ -53,6 +53,7 @@ function parseSource(text) {
   return items;
 }
 async function readSourceFile(f) {
+  readSourceFile.ocr = null;
   if (/\.docx$/i.test(f.name)) {
     const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     const z = await DOCS.unzipText(await f.arrayBuffer(), ['word/document.xml', 'word/footnotes.xml']);
@@ -71,7 +72,7 @@ async function readSourceFile(f) {
     }
     return lines.join('\n\n');
   }
-  if (/\.pdf$/i.test(f.name)) return pdfToText(f);
+  if (/\.pdf$/i.test(f.name)) { const r = await pdfTextOrOcr(f, undefined, 100); readSourceFile.ocr = r.ocr ? r : null; return r.text; }
   return readAs(f, 'readAsText');
 }
 
@@ -193,7 +194,7 @@ function trHome(pg) {
   $('#trPick').onclick = () => $('#trFileIn').click();
   $('#trFileIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; e.target.value = '';
-    try { showBanner(`Membaca ${f.name}…`); src.value = await readSourceFile(f); showBanner(''); if (!$('#trTitleId').value) $('#trTitleId').value = f.name.replace(/\.[^.]+$/, ''); cnt(); if (src.value.replace(/\s/g, '').length < 20) showBanner('Berkas tidak berisi teks (mungkin hasil scan). OCR belum didukung.'); }
+    try { showBanner(`Membaca ${f.name}…`); src.value = await readSourceFile(f); showBanner(''); if (!$('#trTitleId').value) $('#trTitleId').value = f.name.replace(/\.[^.]+$/, ''); cnt(); if (src.value.replace(/\s/g, '').length < 20) showBanner('Berkas tidak berisi teks yang bisa dibaca, termasuk dengan OCR.'); else if (readSourceFile.ocr) { const o = readSourceFile.ocr; showBanner(`Teks dibaca dengan OCR${o.cut ? ` (hanya ${o.cut} dari ${o.all} halaman pertama)` : ''}. Periksa dan perbaiki dulu sebelum diterjemahkan: huruf bisa keliru, terutama teks berharakat.`); } }
     catch (err) { showBanner('Gagal membaca berkas: ' + err.message); }
   };
   $('#trStart').onclick = () => {

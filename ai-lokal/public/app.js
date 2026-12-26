@@ -6,8 +6,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DB = (() => {
   let db;
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('ai-lokal', 5);
-    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
+    const r = indexedDB.open('ai-lokal', 6);
+    r.onupgradeneeded = () => ['chats', 'projects', 'skills', 'schedules', 'works', 'libdocs', 'libchunks', 'ocr'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   const tx = async (s, mode, fn) => {
@@ -365,8 +365,9 @@ async function generate() {
       try {
         const hits = await libSearch(lastUser.content, 6);
         if (hits.length) {
+          const ocrNote = hits.some(h => h.ocr) ? ' Rujukan bertanda (OCR) dibaca dari hasil scan sehingga hurufnya bisa keliru: jangan kutip persis tanpa menyebut bahwa teksnya perlu dicek ke kitab asli.' : '';
           a.docs = [...(a.docs || []), ...hits.map(h => ({ f: libCite(h), t: h.text.slice(0, 240) }))];
-          rag += (rag ? '\n\n' : '') + 'Rujukan dari perpustakaan pengguna (kitab dan buku di komputernya). Jadikan sumber utama bila relevan: sebut sumber dengan nomor [n] beserta nama berkas dan halamannya, dan ikuti istilah serta tata bahasa pada rujukan. Bila rujukan tidak relevan atau tidak cukup, katakan terus terang; jangan mengarang kutipan atau nomor halaman.\n' + hits.map((h, i) => `[${i + 1}] (${libCite(h)})\n${h.text}`).join('\n\n');
+          rag += (rag ? '\n\n' : '') + 'Rujukan dari perpustakaan pengguna (kitab dan buku di komputernya). Jadikan sumber utama bila relevan: sebut sumber dengan nomor [n] beserta nama berkas dan halamannya, dan ikuti istilah serta tata bahasa pada rujukan. Bila rujukan tidak relevan atau tidak cukup, katakan terus terang; jangan mengarang kutipan atau nomor halaman.' + ocrNote + '\n' + hits.map((h, i) => `[${i + 1}] (${libCite(h)})\n${h.text}`).join('\n\n');
         }
       } catch (e) { showBanner('Pencarian perpustakaan gagal: ' + e.message); }
       delete a.status;
@@ -441,9 +442,9 @@ async function addFiles(fileList, target) {
       pending.images.push({ name: f.name, dataUrl: await shrinkImage(f) });
     } else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
       try {
-        showBanner(`Membaca ${f.name}…`); const text = await pdfToText(f); showBanner('');
-        if (text.replace(/\s/g, '').length < 20) showBanner(`“${f.name}” tidak berisi teks (mungkin hasil scan/gambar). OCR belum didukung.`);
-        else { target.files.push({ name: f.name, text }); if (target === pending && text.length > 24000) showBanner(`“${f.name}” besar (${Math.round(text.length / 1000)} rb karakter) dan bisa terpotong oleh konteks model. Untuk dokumen besar, masukkan ke Proyek agar dicari per bagian.`); }
+        showBanner(`Membaca ${f.name}…`); const { text, ocr, cut, all } = await pdfTextOrOcr(f, undefined, 40); showBanner('');
+        if (!text) showBanner(`“${f.name}” tidak berisi teks yang bisa dibaca, termasuk dengan OCR.`);
+        else { target.files.push({ name: f.name, text }); if (ocr) showBanner(`“${f.name}” dibaca dengan OCR${cut ? ` (hanya ${cut} dari ${all} halaman pertama)` : ''}. Hurufnya bisa keliru, terutama teks berharakat.`); if (target === pending && text.length > 24000) showBanner(`“${f.name}” besar (${Math.round(text.length / 1000)} rb karakter) dan bisa terpotong oleh konteks model. Untuk dokumen besar, masukkan ke Proyek agar dicari per bagian.`); }
       } catch (e) { showBanner(`Gagal membaca PDF “${f.name}”: ${e.message}`); }
     } else if (f.type.startsWith('text/') || TEXT_EXT.test(f.name)) {
       if (f.size > 400 * 1024) { showBanner(`“${f.name}” terlalu besar (maks 400 KB per berkas teks).`); continue; }
@@ -622,7 +623,7 @@ $('#pullBtn').onclick = async () => {
 /* ---------- Akses folder ---------- */
 let rootPath = '', folderOn = false, genRoot = '';
 const FS_H = { 'content-type': 'application/json', 'x-ai-lokal': '1' };
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 const OLD_SERVER_MSG = 'Server Open Mind yang berjalan adalah versi lama (belum punya akses folder). Hentikan dengan: lsof -ti tcp:3000 | xargs kill — lalu jalankan lagi: npm start';
 async function fsCall(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: FS_H, body: JSON.stringify(body) } : { headers: FS_H });
