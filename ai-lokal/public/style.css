@@ -333,3 +333,4 @@ button.icon svg,.sendbtn svg,.stopbtn svg,.roundbtn svg,.navitem span svg{displa
 .klib .srow{display:flex;align-items:center;gap:14px;justify-content:space-between}
 .klib .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .klib input#libQ{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.klib button{white-space:nowrap}

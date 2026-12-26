@@ -41,6 +41,7 @@ Variabel opsional: `PORT`, `HOST` (mis. `0.0.0.0` agar bisa diakses dari HP di j
 | Jalankan kode JavaScript dari jawaban (sandbox) | ✅ tombol “Jalankan” |
 | Dipasang sebagai aplikasi (PWA) | ✅ menu browser → Install |
 | Input suara (id-ID), tema gelap | ✅ |
+| Ekspor/impor indeks Perpustakaan antar komputer (`.omlib`) | ✅ tombol Ekspor dan Impor di menu Perpustakaan; tanpa mengindeks atau OCR ulang |
 | OCR PDF hasil scan (Arab, Indonesia), sepenuhnya lokal | ✅ sakelar di menu Perpustakaan; juga untuk lampiran (40 hal.) dan sumber Terjemah Kitab (100 hal.) |
 | Perpustakaan: indeks kitab/buku (pdf berteks, docx, txt, md, html) dari folder komputer sebagai rujukan di obrolan & Terjemah Kitab (bukan melatih ulang model; pakai `ollama pull bge-m3`) | ✅ menu Perpustakaan |
 

@@ -107,3 +107,9 @@
 - Mesin: data `tessdata_fast` + wasm terpisah, disimpan .gz (server mengirim `content-encoding: gzip` untuk `/vendor/*`): 6,8 MB → 2,5 MB.
 - PDF campuran: halaman kosong/berlapisan teks rusak (`pageBad`) di-OCR, sisanya memakai teks asli (`d.part`). Hasil OCR lama (`d.ocr !== OCR_VER`) dibaca ulang otomatis. Store `ocr` di-gzip setelah selesai.
 - Belum: tulisan tangan, halaman melengkung parah, diwan yang seluruh halamannya syair dua lajur bisa terbaca per kolom.
+
+## v3.7 — Ekspor/impor indeks Perpustakaan
+- `public/library-io.js`: berkas `.omlib` = "OMLIB1\n" + rekaman per kitab (JSON + larik biner: teks gzip, vektor int8, kata kunci, hasil OCR). Ditulis/dibaca per kitab. Uji: 30.000 potongan = 70 MB, ±1 detik sekali jalan.
+- Impor: panjang larik divalidasi; kitab yang sudah terindeks di komputer ini didahulukan; berkas terpotong tetap memasukkan bagian yang utuh.
+- Hubungkan folder (`libConnect`): cocokkan path relatif (NFC) + ukuran berkas, bukan waktu ubah. Otomatis bila letaknya sama di dalam home (`/home/x/Maktabah` → `/Users/y/Maktabah`), selain itu lewat tombol. Akar yang belum terhubung (`om-lib-frozen`) bisa dicari tetapi tidak dipindai/diindeks.
+- Pengaman baru di `libScan`: folder yang tiba-tiba kosong (disk belum terpasang) tidak lagi menghapus indeks.

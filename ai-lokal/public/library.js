@@ -69,6 +69,7 @@ async function libScan(root) {
   const j = await fsCall('/fs/lib/list', { path: root }); root = j.root;
   try { const sk = JSON.parse(localStorage.getItem('om-lib-skip') || '{}'); sk[root] = j.skipped || {}; localStorage.setItem('om-lib-skip', JSON.stringify(sk)); } catch {}
   const have = new Map(libDocs.filter(d => d.root === root).map(d => [d.path, d])), seen = new Set();
+  if (have.size && !j.files.length) throw new Error('folder kosong atau disknya belum terpasang; indeks lama dipertahankan'); 
   for (const f of j.files) {
     seen.add(f.p); const d = have.get(f.p);
     if (d && d.size === f.s && d.mtime === f.m && ['ok', 'noText', 'scan'].includes(d.status)) continue;
@@ -112,9 +113,9 @@ async function libPack(chunks, vecs) {
   return rec;
 }
 const isPart = d => d.status === 'ok' && d.part && !d.ocr; // PDF berteks yang sebagian halamannya hasil scan
-const libTodo = () => { const f = s => libDocs.filter(d => d.status === s); return [...f('pending'), ...f('error'), ...(settings.libOcr ? [...f('scan'), ...libDocs.filter(isPart)] : [])]; }; // OCR paling akhir karena lama
+const libTodo = () => { const fz = new Set(libFrozen()), f = s => libDocs.filter(d => d.status === s && !fz.has(d.root)); return [...f('pending'), ...f('error'), ...(settings.libOcr ? [...f('scan'), ...libDocs.filter(d => isPart(d) && !fz.has(d.root))] : [])]; }; // OCR paling akhir karena lama
 async function libIndex() {
-  if (libJob) return; const ctl = new AbortController(), todo = libTodo();
+  if (libJob || libIO) return; const ctl = new AbortController(), todo = libTodo();
   libJob = { t0: Date.now(), ctl, total: todo.length, done: 0, cur: '', model: await libModel(), failed: [] }; libUI();
   try { navigator.storage?.persist?.(); } catch {}
   try {
@@ -200,15 +201,15 @@ const libCite = h => `${h.name}${h.pg ? `, hal. ${h.pg}` : ''}${h.ocr ? ' (OCR)'
 
 /* ---------- Halaman ---------- */
 function pageLibrary(pg) {
-  const roots = libRoots(), st = libStats();
+  const roots = libRoots(), st = libStats(), fz = libFrozen();
   pg.innerHTML = `<div class="pg kt klib"><h1 class="ptitle">Perpustakaan</h1>
     <p class="muted">Pilih folder berisi kitab dan buku (.pdf, .docx, .txt, .md, .html). Berkas diindeks di komputer ini lalu dipakai sebagai <b>rujukan</b> saat obrolan dan menerjemahkan, agar istilah, tata bahasa, dan kedalaman jawaban mengikuti bacaan Anda. Ini bukan melatih ulang model. Berkas hanya dibaca, tidak pernah diubah atau dikirim ke internet.</p>
     <div class="ktrep" id="libHint"></div>
     <div class="srow" style="margin:12px 0"><div><b>Pakai perpustakaan di obrolan</b><div class="muted">Setiap pertanyaan dicarikan rujukannya di buku Anda dan sumbernya ditampilkan. Aktifkan juga “Berpikir” untuk jawaban yang lebih mendalam.</div></div><label class="sw"><input type="checkbox" id="libOnSw" ${libOn ? 'checked' : ''}><i></i></label></div>
     <div class="srow" style="margin:12px 0"><div><b>Baca PDF hasil scan (OCR)</b><div class="muted">Berjalan di prosesor komputer ini dan lama untuk kitab tebal, tetapi bisa dihentikan dan dilanjutkan. Kitab Arab cetakan terbaca baik, dengan atau tanpa harakat. Tulisan tangan tidak didukung.</div><select id="libOcrLang" style="margin-top:6px"><option value="ara">Kitab Arab</option><option value="ind">Buku Indonesia</option><option value="ara+ind">Campuran Arab dan Indonesia (lebih lambat)</option></select></div><label class="sw"><input type="checkbox" id="libOcrSw" ${settings.libOcr ? 'checked' : ''}><i></i></label></div>
-    <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan · ${libMB(st.bytes)}</span></div>
+    <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><button type="button" id="libExp" ${st.ok ? '' : 'disabled'}>${ic('download', 14)} Ekspor</button><button type="button" id="libImp">${ic('upload', 14)} Impor</button><input type="file" id="libImpF" accept=".omlib" hidden><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan · ${libMB(st.bytes)}</span></div>
     <div id="libStatus"></div>
-    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}${s.scan ? ` · ${s.scan} scan (perlu OCR)` : ''}` : 'Belum dipindai'}</div>${libSkipNote(r)}</div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
+    <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span>${fz.includes(r) ? `<button type="button" class="primary" data-a="link">${ic('folder', 14)} Hubungkan folder</button>` : `<button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button>`}<button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}${s.scan ? ` · ${s.scan} scan (perlu OCR)` : ''}` : 'Belum dipindai'}</div>${fz.includes(r) ? '<div class="knote">Hasil impor, belum terhubung ke folder di komputer ini. Pencarian sudah bisa dipakai; hubungkan agar berkas baru ikut terpindai.</div>' : ''}${libSkipNote(r)}</div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
     <h3 style="margin-top:22px">Uji pencarian</h3><div class="row"><input id="libQ" style="flex:1" placeholder="Ketik pertanyaan atau kata kunci, mis. شروط الوضوء"><button type="button" id="libGo">Cari</button></div><div id="libRes" style="margin-top:10px"></div></div>`;
   libUI();
   libModel().then(m => { const el = $('#libHint'); if (el) el.innerHTML = m ? `${ic('check', 14)} Pencarian makna aktif dengan model <b>${esc(m)}</b> + kata kunci.${/bge-m3/.test(m) ? '' : ' Untuk teks Arab yang lebih baik, jalankan <code>ollama pull bge-m3</code> lalu pindai ulang.'}` : `${ic('alert', 14)} Model embedding belum terpasang: hanya pencarian kata kunci. Untuk pencarian makna (termasuk Arab) jalankan <code>ollama pull bge-m3</code> di Terminal, lalu klik “Pindai &amp; indeks”.`; });
@@ -216,11 +217,13 @@ function pageLibrary(pg) {
   $('#libOcrLang').value = ocrLang(); $('#libOcrLang').onchange = e => { settings.ocrLang = e.target.value; saveSettings(); };
   $('#libOcrSw').onchange = e => { settings.libOcr = e.target.checked; saveSettings(); libUI(); if (settings.libOcr && libStats().scan) libIndex(); };
   $('#libAdd').onclick = () => { browseCb = async p => { const root = await libScan(p); const l = libRoots(); if (!l.includes(root)) setLibRoots([...l, root]); renderPage(); libIndex(); }; openBrowse(); };
-  $('#libAll').onclick = async () => { try { for (const r of libRoots()) await libScan(r); renderPage(); libIndex(); } catch (e) { showBanner('Pemindaian gagal: ' + e.message); } };
+  $('#libExp').onclick = libExportUI; $('#libImp').onclick = () => $('#libImpF').click(); $('#libImpF').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) libImportUI(f); };
+  $('#libAll').onclick = async () => { try { for (const r of libRoots()) if (!libFrozen().includes(r)) await libScan(r); renderPage(); libIndex(); } catch (e) { showBanner('Pemindaian gagal: ' + e.message); } };
   $('#libRoots').onclick = async e => {
-    const b = e.target.closest('[data-a]'); if (!b) return; const root = b.closest('[data-root]').dataset.root;
-    if (b.dataset.a === 'scan') { try { await libScan(root); renderPage(); libIndex(); } catch (err) { showBanner('Pemindaian gagal: ' + err.message); } }
-    else if (b.dataset.a === 'rm') { if (!confirm('Hapus indeks folder ini? Berkas aslinya tidak disentuh.')) return; for (const d of libDocs.filter(x => x.root === root)) { await DB.del('libdocs', d.id); await DB.del('libchunks', d.id); await DB.del('ocr', d.id); } libDocs = libDocs.filter(x => x.root !== root); setLibRoots(libRoots().filter(r => r !== root)); LIBC = null; renderPage(); }
+    const b = e.target.closest('[data-a]'); if (!b) return; const root = b.closest('[data-root]').dataset.root; if (libIO) return;
+    if (b.dataset.a === 'link') libConnectUI(root);
+    else if (b.dataset.a === 'scan') { try { await libScan(root); renderPage(); libIndex(); } catch (err) { showBanner('Pemindaian gagal: ' + err.message); } }
+    else if (b.dataset.a === 'rm') { if (!confirm('Hapus indeks folder ini? Berkas aslinya tidak disentuh.')) return; for (const d of libDocs.filter(x => x.root === root)) { await DB.del('libdocs', d.id); await DB.del('libchunks', d.id); await DB.del('ocr', d.id); } libDocs = libDocs.filter(x => x.root !== root); setLibRoots(libRoots().filter(r => r !== root)); setFrozen(root, false); LIBC = null; renderPage(); }
   };
   const go = async () => {
     const q = $('#libQ').value.trim(); if (!q) return; $('#libRes').textContent = 'Mencari…';
