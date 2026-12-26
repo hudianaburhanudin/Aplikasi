@@ -78,7 +78,8 @@ Dengan Apple ID gratis, aplikasi berhenti bisa dibuka setelah **7 hari**; tekan 
 Semua hasil bisa dikumpulkan ke folder `hasil/` di Mac dengan `remolife/kumpulkan.sh`.
 
 ## Susunan di ponsel
-Layar komputer di atas, area sentuh di bawahnya, lalu dek dan lima tab. Ketuk tab yang aktif untuk menutup dek.
+Layar komputer di atas, area sentuh di bawahnya, lalu dek dan lima tab. Saat dibuka, seluruh layar adalah area sentuh;
+tombol di sudut membuka papan ketik atau dek, dan mengetuk tab yang aktif kembali ke area sentuh penuh.
 Di iPad atau ponsel miring, tab pindah ke kiri dan dek ke kanan.
 
 - **Gerak**: dek berbentuk tetikus (tombol Kiri/Kanan bisa ditahan untuk menyeret, roda untuk menggulir),

@@ -55,12 +55,13 @@ body.tanpaatas #atas>*{display:none}
 #tirai{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;background:var(--alas)}
 #tirai b{font-size:19px}#tirai span{color:var(--samar);max-width:30ch}
 body:not([data-tersambung]) #tirai{display:flex}
-#exit{display:none;position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:2;width:48px;height:48px;border-radius:14px;background:var(--marigold);color:var(--tinta);place-items:center}
-body.focus{grid-template-rows:0 minmax(0,1fr) 0 0!important;grid-template-columns:0 minmax(0,1fr) 0!important}
-body.focus:not(.lebar){grid-template-columns:minmax(0,1fr)!important}
+#pojok{display:none;position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:2;gap:8px}
+#pojok button{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:var(--dek);color:var(--teks)}
+#pojok #exit{background:var(--marigold);color:var(--tinta)}
 body.focus #atas,body.focus #dek,body.focus #tab{display:none}
-body.focus #stage{margin:0;border-radius:0;padding:0}
-body.focus #exit{display:grid}
+body.focus #stage{position:fixed;inset:env(safe-area-inset-top) 0 0;margin:0;border-radius:0}
+body.focus #petunjuk{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+body.focus #pojok{display:flex}
 
 /* ---- dek dan tab: tab aktif menyatu dengan dek di atasnya ---- */
 #dek{margin:10px 10px 0;background:var(--dek);border-radius:18px;padding:12px;max-height:min(44dvh,400px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -70,13 +71,11 @@ body[data-buka=atur] #dek{border-bottom-right-radius:0}
 body.ketik #dek{border-radius:18px}
 #dek>section{display:none;flex-direction:column;gap:10px}
 #dek>section.show{display:flex}
-body.tutup #dek{display:none}
 #tab{display:grid;grid-template-columns:repeat(5,1fr);padding:0 10px calc(env(safe-area-inset-bottom) + 8px)}
 #tab button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 0 9px;font-size:12px;font-weight:600;color:var(--samar);border-radius:0 0 16px 16px;position:relative}
 #tab button.on{background:var(--dek);color:var(--teks)}
 #tab button.on svg{color:var(--marigold)}
 [data-theme=siang] #tab button.on svg{color:#a86a00}
-body.tutup #tab button.on{background:none}
 body.ketik #tab{display:none}
 body.ketik #dek{margin-bottom:10px}
 
@@ -171,7 +170,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 @media (prefers-reduced-motion:no-preference){.tuts,.ubin{transition:background-color .12s}}
 </style>
 </head>
-<body data-buka="gerak">
+<body data-buka="gerak" class="focus">
 <svg hidden><defs>
   <symbol id="i-gerak" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="6.5"/><path d="M12 6.5v4"/></symbol>
   <symbol id="i-ketik" viewBox="0 0 24 24"><path d="M4 7V4.5h10V7M9 4.5v15M6.5 19.5h5M18.500 9v11M16.500 9h4M16.500 20h4"/></symbol>
@@ -311,7 +310,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     <dl class="cara" id="s-cara" hidden>
       <dt>Geser 1 jari</dt><dd>menggerakkan kursor</dd><dt>Ketuk</dt><dd>klik</dd><dt>Ketuk 2 jari</dt><dd>klik kanan</dd>
       <dt>Geser 2 jari</dt><dd>menggulir</dd><dt>Cubit</dt><dd>memperbesar</dd><dt>Tahan, geser</dt><dd>menyeret</dd>
-      <dt>Tahan Kiri</dt><dd>menyeret dengan jari lain</dd><dt>Tab aktif</dt><dd>ketuk lagi untuk menutup dek</dd>
+      <dt>Tahan Kiri</dt><dd>menyeret dengan jari lain</dd><dt>Tab aktif</dt><dd>ketuk lagi agar seluruh layar jadi area sentuh</dd>
     </dl>
   </section>
 </div>
@@ -323,7 +322,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
   <button data-tab="kirim"><svg><use href="#i-kirim"/></svg>Kirim</button>
   <button data-tab="atur"><svg><use href="#i-atur"/></svg>Atur</button>
 </nav>
-<button id="exit" aria-label="Tampilkan kendali"><svg><use href="#i-susut"/></svg></button>
+<div id="pojok">
+  <button id="bKetik" aria-label="Ketik"><svg><use href="#i-ketik"/></svg></button>
+  <button id="exit" aria-label="Tampilkan kendali"><svg><use href="#i-gerak"/></svg></button>
+</div>
 
 <div id="login">
   <h1>RemoLife</h1>
@@ -836,22 +838,28 @@ $("bMic").onclick = () => {
   $("bMic").classList.add("on"); listening.start();
 };
 
-// ---- tab: ketuk tab yang aktif untuk menutup dek ----
+// ---- area sentuh penuh: keadaan awal; ketuk tab yang aktif untuk kembali ke sini ----
+function penuh(on) {
+  document.body.classList.toggle("focus", on);
+  localStorage.setItem("rl-penuh", on ? 1 : 0);
+  if (on) box.blur();
+}
+document.body.classList.toggle("focus", localStorage.getItem("rl-penuh") !== "0");
 let aktif = "gerak";
 function buka(nama) {
-  const sama = nama === aktif && !document.body.classList.contains("tutup");
-  document.body.classList.toggle("tutup", sama);
+  if (nama === aktif && !document.body.classList.contains("focus")) { penuh(true); return; }
+  penuh(false);
   aktif = document.body.dataset.buka = nama;
-  document.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === nama); b.setAttribute("aria-expanded", b.dataset.tab === nama && !sama); });
+  document.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === nama); b.setAttribute("aria-expanded", b.dataset.tab === nama); });
   document.querySelectorAll("#dek>section").forEach(d => d.classList.toggle("show", d.id === "d-" + nama));
   $("dek").scrollTop = 0;
-  if (nama === "ketik" && !sama) { reset(); box.focus(); } else box.blur();
+  if (nama === "ketik") { reset(); box.focus(); } else box.blur();
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => buka(b.dataset.tab));
 document.querySelectorAll("[data-bagian]").forEach(b => b.onclick = () => document.querySelectorAll("[data-bagian]").forEach(x => {
   x.classList.toggle("on", x === b); $(x.dataset.bagian).hidden = x !== b;
 }));
-$("sinyal").onclick = () => { if (aktif !== "atur" || document.body.classList.contains("tutup")) buka("atur"); document.querySelector("[data-bagian=s-sambung]").click(); $("bCheck").click(); };
+$("sinyal").onclick = () => { if (aktif !== "atur") buka("atur"); document.querySelector("[data-bagian=s-sambung]").click(); $("bCheck").click(); };
 
 // Keyboard ponsel: susutkan halaman ke bagian yang terlihat (iOS tidak melakukannya sendiri).
 const vv = window.visualViewport, tinggi = {};
@@ -944,8 +952,7 @@ const leaveApp = window.webkit?.messageHandlers?.leave ? () => webkit.messageHan
 if (leaveApp) { $("bLeave").hidden = false; $("bLeave").onclick = leaveApp; }
 // Tombol Kembali Android: mundur selangkah dulu sebelum keluar.
 window.remolifeBack = () => {
-  if (document.body.classList.contains("focus")) document.body.classList.remove("focus");
-  else if (aktif !== "gerak") buka("gerak");
+  if (!document.body.classList.contains("focus")) penuh(true);
   else return false;
   return true;
 };
@@ -981,8 +988,9 @@ addEventListener("keydown", e => {
 });
 
 // ---- seluruh layar menjadi area sentuh ----
-$("bFocus").onclick = () => { document.body.classList.add("focus"); toast("Seluruh layar jadi area sentuh"); };
-$("exit").onclick = () => document.body.classList.remove("focus");
+$("bFocus").onclick = () => penuh(true);
+$("exit").onclick = () => penuh(false);
+$("bKetik").onclick = () => { penuh(true); buka("ketik"); };
 
 // ---- papan klip dan berkas ----
 $("clipSet").onclick = () => send({t: "clip_set", s: $("clip").value});
