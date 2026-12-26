@@ -99,3 +99,11 @@
 - Perpustakaan: PDF tanpa teks berstatus `scan`; OCR hanya bila sakelar aktif, dikerjakan setelah semua berkas berteks. Hasil per halaman disimpan di store `ocr` (DB v6), dapat dilanjutkan. Rujukan ditandai "(OCR)" dan model diminta tidak mengutip persis.
 - Perbaikan: penanda `[Halaman N]` dulu dihitung sebagai teks sehingga PDF scan gagal dengan galat; `sw.js` dulu meng-cache isi `/fs/` (menyalin seluruh kitab), kini dikecualikan dan cache lama dihapus.
 - Belum: PDF campuran (sebagian halaman scan) hanya dibaca halaman yang berteks.
+
+## v3.6 — OCR disempurnakan dan diperkecil
+- Akar masalah OCR Arab di Tesseract adalah pemotongan baris, bukan pengenalan huruf. `public/ocr-prep.js` (Web Worker, tanpa pustaka): ambang lokal → komponen terhubung → pelurusan ±5° → buang bingkai/garis/noda → pisah catatan pinggir dan dua kolom → baris lewat garis dasar tulisan (titik/harakat ikut huruf terdekat) → pangkas atas-bawah rapat → Tesseract PSM 13 per baris → alinea.
+- Pangkasan rapat paling berpengaruh (pengenal menskalakan tinggi gambar): harakat 11,5% → 5% huruf salah. Yang dicoba dan DITOLAK karena memperburuk: menghapus harakat dari gambar, menambah tepi, menggandakan resolusi, pembacaan ulang berdasar keyakinan (manfaat kecil, waktu 2×).
+- Uji (OpenITI OCR_GS_Data, scan kitab asli, CC BY-NC-SA: hanya untuk uji, tidak disertakan; halaman dirakit dari baris asli, baris yang tidak dipakai menyetel): lurus 14,8% → 4,7%; miring 1,9° + kotor 12,9% → 6,0%; kata utuh benar ±73% → ±85%.
+- Mesin: data `tessdata_fast` + wasm terpisah, disimpan .gz (server mengirim `content-encoding: gzip` untuk `/vendor/*`): 6,8 MB → 2,5 MB.
+- PDF campuran: halaman kosong/berlapisan teks rusak (`pageBad`) di-OCR, sisanya memakai teks asli (`d.part`). Hasil OCR lama (`d.ocr !== OCR_VER`) dibaca ulang otomatis. Store `ocr` di-gzip setelah selesai.
+- Belum: tulisan tangan, halaman melengkung parah, diwan yang seluruh halamannya syair dua lajur bisa terbaca per kolom.

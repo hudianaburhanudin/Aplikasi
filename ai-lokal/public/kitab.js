@@ -194,7 +194,7 @@ function trHome(pg) {
   $('#trPick').onclick = () => $('#trFileIn').click();
   $('#trFileIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; e.target.value = '';
-    try { showBanner(`Membaca ${f.name}…`); src.value = await readSourceFile(f); showBanner(''); if (!$('#trTitleId').value) $('#trTitleId').value = f.name.replace(/\.[^.]+$/, ''); cnt(); if (src.value.replace(/\s/g, '').length < 20) showBanner('Berkas tidak berisi teks yang bisa dibaca, termasuk dengan OCR.'); else if (readSourceFile.ocr) { const o = readSourceFile.ocr; showBanner(`Teks dibaca dengan OCR${o.cut ? ` (hanya ${o.cut} dari ${o.all} halaman pertama)` : ''}. Periksa dan perbaiki dulu sebelum diterjemahkan: huruf bisa keliru, terutama teks berharakat.`); } }
+    try { showBanner(`Membaca ${f.name}…`); src.value = await readSourceFile(f); showBanner(''); if (!$('#trTitleId').value) $('#trTitleId').value = f.name.replace(/\.[^.]+$/, ''); cnt(); if (src.value.replace(/\s/g, '').length < 20) showBanner('Berkas tidak berisi teks yang bisa dibaca, termasuk dengan OCR.'); else if (readSourceFile.ocr) { const o = readSourceFile.ocr; showBanner(`Teks dibaca dengan OCR${o.cut ? ` (hanya ${o.cut} dari ${o.all} halaman pertama)` : ''}. Periksa dan perbaiki dulu sebelum diterjemahkan: beberapa huruf bisa keliru.`); } }
     catch (err) { showBanner('Gagal membaca berkas: ' + err.message); }
   };
   $('#trStart').onclick = () => {

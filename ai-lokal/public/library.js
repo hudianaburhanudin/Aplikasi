@@ -57,9 +57,10 @@ async function libBytes(root, p) {
 async function libLoad() {
   libDocs = await DB.all('libdocs');
   for (const d of libDocs) if (d.status === 'ok' && d.fmt !== LIB_FMT) { d.status = 'pending'; await DB.put('libdocs', d); } // format lama (v3.2) → indeks ulang dalam format padat
+  for (const d of libDocs) if (d.ocr && d.ocr !== OCR_VER) { d.status = 'scan'; delete d.ocr; await DB.put('libdocs', d); } // mutu OCR naik → baca ulang
   for (const d of libDocs) if (/\.pdf$/i.test(d.name) && !d.ocr && (d.status === 'noText' || (d.status === 'error' && /undefined/.test(d.error || '')))) { d.status = 'scan'; delete d.error; await DB.put('libdocs', d); } // hasil scan dari versi tanpa OCR
 }
-const libStats = root => { const d = libDocs.filter(x => !root || x.root === root); return { files: d.length, ok: d.filter(x => x.status === 'ok').length, bad: d.filter(x => x.status === 'noText' || x.status === 'error').length, chunks: d.reduce((a, x) => a + (x.n || 0), 0), bytes: d.reduce((a, x) => a + (x.bytes || 0), 0), pending: d.filter(x => x.status === 'pending').length, scan: d.filter(x => x.status === 'scan').length }; };
+const libStats = root => { const d = libDocs.filter(x => !root || x.root === root); return { files: d.length, ok: d.filter(x => x.status === 'ok').length, bad: d.filter(x => x.status === 'noText' || x.status === 'error').length, chunks: d.reduce((a, x) => a + (x.n || 0), 0), bytes: d.reduce((a, x) => a + (x.bytes || 0), 0), pending: d.filter(x => x.status === 'pending').length, scan: d.filter(x => x.status === 'scan' || isPart(x)).length }; };
 async function libModel() {
   try { const names = ((await (await fetch('/api/tags')).json()).models || []).map(m => m.name); const has = m => names.find(n => n === m || n.startsWith(m + ':')); return has(settings.libEmb || 'bge-m3') || has(settings.emb) || null; }
   catch { return null; }
@@ -110,7 +111,8 @@ async function libPack(chunks, vecs) {
   rec.bytes = z.byteLength + pg.byteLength + len.byteLength + off.byteLength + rec.th.byteLength + rec.tf.byteLength + (rec.q?.byteLength || 0) + (rec.sc?.byteLength || 0);
   return rec;
 }
-const libTodo = () => { const f = s => libDocs.filter(d => d.status === s); return [...f('pending'), ...f('error'), ...(settings.libOcr ? f('scan') : [])]; }; // OCR paling akhir karena lama
+const isPart = d => d.status === 'ok' && d.part && !d.ocr; // PDF berteks yang sebagian halamannya hasil scan
+const libTodo = () => { const f = s => libDocs.filter(d => d.status === s); return [...f('pending'), ...f('error'), ...(settings.libOcr ? [...f('scan'), ...libDocs.filter(isPart)] : [])]; }; // OCR paling akhir karena lama
 async function libIndex() {
   if (libJob) return; const ctl = new AbortController(), todo = libTodo();
   libJob = { t0: Date.now(), ctl, total: todo.length, done: 0, cur: '', model: await libModel(), failed: [] }; libUI();
@@ -119,13 +121,15 @@ async function libIndex() {
     for (const d of todo) {
       if (ctl.signal.aborted) break; libJob.cur = d.name; libUI();
       try {
-        let text, scan = d.status === 'scan', bytes = await libBytes(d.root, d.path);
+        let text, scan = d.status === 'scan' || isPart(d), bytes = await libBytes(d.root, d.path);
         if (scan) {
-          text = (await ocrPdf(new File([bytes], d.name), { key: d.id, stamp: d.size + ':' + d.mtime, signal: ctl.signal, onProgress: p => { if (!libJob) return; libJob.cur = `${d.name} (OCR halaman ${p.done}/${p.total}${p.left ? `, sisa ${libEta(p.left)}` : ''})`; libUI(); } })).text;
-          d.ocr = true;
+          text = (await ocrPdf(new File([bytes], d.name), { have: d.part ? splitPages(await libExtract(d.name, bytes)) : {}, key: d.id, stamp: d.size + ':' + d.mtime, signal: ctl.signal, onProgress: p => { if (!libJob) return; libJob.cur = `${d.name} (OCR hal. ${p.done}/${p.total}${p.left ? `, sisa ${libEta(p.left)}` : ''})`; libUI(); } })).text;
+          d.ocr = OCR_VER; delete d.part;
         } else {
           text = await libExtract(d.name, bytes); bytes = null;
-          if (/\.pdf$/i.test(d.name) && bareLen(text) < 30) { d.status = 'scan'; d.n = 0; d.bytes = 0; delete d.error; await DB.put('libdocs', d); if (settings.libOcr) todo.push(d); else libJob.done++; libUI(); continue; }
+          const pdf = /\.pdf$/i.test(d.name), np = pdf ? Object.keys(splitPages(text)).length : 0, bp = pdf ? badPages(text) : 0; delete d.part;
+          if (bp >= 3 && bp > np * .1 && bp < np) d.part = bp;
+          if (pdf && (bareLen(text) < 30 || bp === np)) { d.status = 'scan'; d.n = 0; d.bytes = 0; delete d.error; await DB.put('libdocs', d); if (settings.libOcr) todo.push(d); else libJob.done++; libUI(); continue; }
         }
         bytes = null;
         const chunks = bareLen(text) < 30 ? [] : chunkDoc(text); text = null;
@@ -140,7 +144,7 @@ async function libIndex() {
             } catch (e) { if (e.name === 'AbortError') throw e; libJob.note = 'Embedding gagal (' + e.message + '); memakai pencarian kata kunci saja untuk sebagian berkas.'; }
           }
           const rec = await libPack(chunks, vecs); rec.id = d.id; rec.model = model;
-          await DB.put('libchunks', rec); d.status = 'ok'; d.n = chunks.length; d.emb = !!vecs; d.model = model; d.fmt = LIB_FMT; d.bytes = rec.bytes;
+          await DB.put('libchunks', rec); d.status = 'ok'; d.n = chunks.length; d.emb = !!vecs; d.model = model; d.fmt = LIB_FMT; d.bytes = rec.bytes; if (settings.libOcr && isPart(d)) { todo.push(d); libJob.total++; }
         }
         delete d.error;
       } catch (e) { if (e.name === 'AbortError') { break; } d.status = 'error'; d.error = e.message; libJob.failed.push(d); }
@@ -201,7 +205,7 @@ function pageLibrary(pg) {
     <p class="muted">Pilih folder berisi kitab dan buku (.pdf, .docx, .txt, .md, .html). Berkas diindeks di komputer ini lalu dipakai sebagai <b>rujukan</b> saat obrolan dan menerjemahkan, agar istilah, tata bahasa, dan kedalaman jawaban mengikuti bacaan Anda. Ini bukan melatih ulang model. Berkas hanya dibaca, tidak pernah diubah atau dikirim ke internet.</p>
     <div class="ktrep" id="libHint"></div>
     <div class="srow" style="margin:12px 0"><div><b>Pakai perpustakaan di obrolan</b><div class="muted">Setiap pertanyaan dicarikan rujukannya di buku Anda dan sumbernya ditampilkan. Aktifkan juga “Berpikir” untuk jawaban yang lebih mendalam.</div></div><label class="sw"><input type="checkbox" id="libOnSw" ${libOn ? 'checked' : ''}><i></i></label></div>
-    <div class="srow" style="margin:12px 0"><div><b>Baca PDF hasil scan (OCR)</b><div class="muted">Berjalan di prosesor komputer ini dan lama untuk kitab tebal, tetapi bisa dihentikan dan dilanjutkan. Teks Arab tanpa harakat terbaca baik; teks berharakat banyak yang keliru.</div><select id="libOcrLang" style="margin-top:6px"><option value="ara">Kitab Arab</option><option value="ind">Buku Indonesia</option><option value="ara+ind">Campuran Arab dan Indonesia (lebih lambat)</option></select></div><label class="sw"><input type="checkbox" id="libOcrSw" ${settings.libOcr ? 'checked' : ''}><i></i></label></div>
+    <div class="srow" style="margin:12px 0"><div><b>Baca PDF hasil scan (OCR)</b><div class="muted">Berjalan di prosesor komputer ini dan lama untuk kitab tebal, tetapi bisa dihentikan dan dilanjutkan. Kitab Arab cetakan terbaca baik, dengan atau tanpa harakat. Tulisan tangan tidak didukung.</div><select id="libOcrLang" style="margin-top:6px"><option value="ara">Kitab Arab</option><option value="ind">Buku Indonesia</option><option value="ara+ind">Campuran Arab dan Indonesia (lebih lambat)</option></select></div><label class="sw"><input type="checkbox" id="libOcrSw" ${settings.libOcr ? 'checked' : ''}><i></i></label></div>
     <div class="row" style="margin-bottom:10px"><button type="button" class="primary" id="libAdd">${ic('plus', 14)} Tambah folder</button><button type="button" id="libAll" ${roots.length ? '' : 'disabled'}>${ic('refresh', 14)} Pindai &amp; indeks semua</button><span class="spacer"></span><span class="muted">${st.ok} berkas · ${st.chunks} potongan · ${libMB(st.bytes)}</span></div>
     <div id="libStatus"></div>
     <div id="libRoots">${roots.map(r => { const s = libStats(r); return `<div class="ktcard" data-root="${esc(r)}"><div class="kth"><span>${I.folder}</span><b style="word-break:break-all">${esc(r)}</b><span class="spacer"></span><button type="button" class="ghost" data-a="scan">${ic('refresh', 14)} Pindai</button><button type="button" class="ghost" data-a="rm">${ic('trash', 14)} Hapus</button></div><div class="muted">${s.files ? `${s.ok} terindeks · ${s.chunks} potongan · ${libMB(s.bytes)}${s.bad ? ` · ${s.bad} bermasalah` : ''}${s.pending ? ` · ${s.pending} menunggu` : ''}${s.scan ? ` · ${s.scan} scan (perlu OCR)` : ''}` : 'Belum dipindai'}</div>${libSkipNote(r)}</div>`; }).join('') || '<div class="muted" style="padding:24px 0">Belum ada folder. Klik “Tambah folder”.</div>'}</div>
@@ -232,7 +236,7 @@ function libUI() {
   if (j) h += `<div class="ktrep"><p style="margin:0 0 6px">${ic('clock', 15)} Mengindeks ${j.done}/${j.total} berkas${j.done >= 3 ? ` · sisa ${libEta((Date.now() - j.t0) / j.done * (j.total - j.done))}` : ''} — ${esc(j.cur)}</p><div class="ktbar"><div class="meter"><i style="width:${Math.round(j.done / Math.max(1, j.total) * 100)}%"></i></div><button type="button" id="libStop">${ic('stop', 13)} Hentikan</button></div>${j.model ? '' : '<div class="knote">Tanpa model embedding: hanya kata kunci.</div>'}${j.note ? `<div class="knote">${esc(j.note)}</div>` : ''}</div>`;
   else if (settings.libOcr && st.scan) h += `<div class="ktacts"><button type="button" class="primary" id="libResume">${ic('play', 14)} Lanjutkan (${st.pending + st.scan} berkas, ${st.scan} dengan OCR)</button></div>`;
   else if (st.pending) h += `<div class="ktacts"><button type="button" class="primary" id="libResume">${ic('play', 14)} Lanjutkan mengindeks (${st.pending} berkas)</button></div>`;
-  if (st.scan && !settings.libOcr) h += `<div class="ktrep">${ic('info', 14)} ${st.scan} PDF hasil scan belum terbaca. Aktifkan “Baca PDF hasil scan (OCR)” di atas untuk mengindeksnya.</div>`;
+  if (st.scan && !settings.libOcr) h += `<div class="ktrep">${ic('info', 14)} ${st.scan} PDF hasil scan (seluruhnya atau sebagian) belum terbaca. Aktifkan “Baca PDF hasil scan (OCR)” di atas untuk mengindeksnya.</div>`;
   if (bad.length) h += `<details class="ktrep"><summary>${bad.length} berkas tidak terindeks</summary><ul class="kiss">${bad.slice(0, 40).map(d => `<li><b>${esc(d.name)}</b> — ${d.status === 'noText' ? 'tidak ada teks yang bisa dibaca' : esc(d.error || 'galat')}</li>`).join('')}</ul></details>`;
   el.innerHTML = h;
   $('#libStop')?.addEventListener('click', () => libJob?.ctl.abort()); $('#libResume')?.addEventListener('click', () => libIndex());
