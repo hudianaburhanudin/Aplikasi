@@ -50,6 +50,10 @@ def load_token(reset=False):
     return token
 
 
+class NoScreen(Exception):
+    """Tidak ada layar aktif, mis. tutup laptop tertutup."""
+
+
 def sct():
     global _sct
     if _sct is None:
@@ -63,7 +67,11 @@ def monitors():
 
 def grab(index, max_width, quality, last_hash):
     """Kembalikan (monitor, jpeg atau None bila layar tidak berubah, hash)."""
+    global _sct
     mons = sct().monitors[1:]
+    if not mons:  # mss mengingat daftar kosong; buang supaya pulih saat layar menyala
+        _sct = None
+        raise NoScreen("Layar komputer mati. Buka tutup laptop atau nyalakan monitornya.")
     mon = dict(mons[index if 0 <= index < len(mons) else 0])
     shot = sct().grab(mon)
     digest = hashlib.blake2b(shot.bgra, digest_size=12).digest() + bytes([quality]) + max_width.to_bytes(2, "big")
@@ -180,7 +188,8 @@ async def send_frames(ws, s):
     except Exception as e:  # mis. izin Screen Recording belum diberikan
         print("Gagal menangkap layar:", e, file=sys.stderr)
         if not ws.closed:
-            await ws.send_json({"t": "error", "s": "Layar tidak bisa ditangkap. Cek izin di komputer."})
+            text = str(e) if isinstance(e, NoScreen) else "Layar tidak bisa ditangkap. Cek izin di komputer."
+            await ws.send_json({"t": "error", "s": text})
             await ws.close()
 
 
